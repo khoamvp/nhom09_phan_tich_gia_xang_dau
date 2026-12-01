@@ -1,0 +1,8 @@
+# Phiên bản dự kiến cho Python 3.11; kiểm tra và tạo lại bằng pip freeze trước khi nộp.
+pandas==2.2.3
+numpy==1.26.4
+requests==2.32.3
+PyYAML==6.0.2
+xlrd==2.0.1
+matplotlib==3.9.2
+pytest==8.3.4

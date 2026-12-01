@@ -1,0 +1,250 @@
+# Cấu hình dự kiến. Giá trị null cần xác nhận trong notebook.
+# Nhóm 09: điền MSSV, kiểm tra định dạng ngày, đơn vị, giấy phép và độ phủ.
+seed: 20262
+nhom: "09"
+thanh_vien: []
+duong_dan:
+  du_lieu: data
+  interim: data/interim/bang_tho.csv
+  bang_sach: data/processed/gia_xang_dau.csv
+  dau_tho: data/processed/gia_dau_tho.csv
+  thanh_pham: data/processed/gia_thanh_pham.csv
+  bang_ket_qua: ket_qua/bang
+  hinh: ket_qua/hinh
+  tom_tat: ket_qua/tom_tat.json
+  nhat_ky: ket_qua/nhat_ky.log
+  audit: ket_qua/bang/a1_cac_buoc_lam_sach.csv
+nguon:
+  eia:
+    tep: raw/eia
+    pattern: page_*.json
+    mapping_chuoi:
+      RBRTE: brent
+      EER_EPMRU_PF4_Y35NY_DPG: gasoline_us
+      EER_EPD2DXL0_PF4_Y35NY_DPG: diesel_us
+    url: https://api.eia.gov/v2/petroleum/pri/spt/data/
+    frequency: daily
+    start: '2018-08-01'
+    page_size: 1000
+    timeout: 30
+    cot_ngay: period
+    cot_gia: value
+    cot_chuoi: series
+    cot_don_vi: units
+    khu_vuc: khong_ro
+    cot_bat_buoc:
+    - period
+    - series
+    - value
+    - units
+    dinh_dang_ngay: null
+    gia_tri_na: null
+  pvoil:
+    tep: raw/raw_pvoil_oilprice.csv
+    cot_ngay: date
+    khu_vuc: khong_ro
+    mapping_chuoi:
+      xang_e5_ron_92_ii: e5_ron92
+      dau_do_0_05s_ii: diesel_vn
+    url: https://raw.githubusercontent.com/KanaxNguyen/Oil_Price_Crawl/main/data_raw/raw_pvoil_oilprice.csv
+    don_vi: VND/lit
+    cot_bat_buoc:
+    - date
+    - xang_e5_ron_92_ii
+    - dau_do_0_05s_ii
+    dinh_dang_ngay: null
+    gia_tri_na: null
+    dau_thap_phan: null
+    dau_hang_nghin: null
+  petrolimex:
+    tep: raw/raw_petrolimex_oilprice.csv
+    cot_ngay: date
+    khu_vuc: zone1
+    mapping_chuoi:
+      xang_e5_ron_92_ii_zone1_price: e5_ron92
+      do_0_05s_ii_zone1_price: diesel_vn
+    url: https://raw.githubusercontent.com/KanaxNguyen/Oil_Price_Crawl/main/data_raw/raw_petrolimex_oilprice.csv
+    don_vi: VND/lit
+    cot_bat_buoc:
+    - date
+    - xang_e5_ron_92_ii_zone1_price
+    - do_0_05s_ii_zone1_price
+    dinh_dang_ngay: null
+    gia_tri_na: null
+    dau_thap_phan: null
+    dau_hang_nghin: null
+  treasury:
+    tep: raw/usd_vnd.csv
+    tien_te: Vietnam-Dong
+    url: https://fiscaldata.treasury.gov/datasets/treasury-reporting-rates-exchange/
+    cot_ngay: effective_date
+    cot_tien_te: country_currency_desc
+    cot_gia: exchange_rate
+    don_vi: VND/USD
+    cot_bat_buoc:
+    - effective_date
+    - country_currency_desc
+    - exchange_rate
+    dinh_dang_ngay: null
+    gia_tri_na: null
+    dau_thap_phan: null
+    dau_hang_nghin: null
+  gpr:
+    tep: external/gpr_daily.xls
+    url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
+    cot_ngay: DAY
+    cot_gia: GPRD
+    sheet: null
+    don_vi: index
+    cot_bat_buoc:
+    - DAY
+    - GPRD
+    dinh_dang_ngay: null
+    gia_tri_na: null
+  oxcgrt:
+    tep: external/oxcgrt.csv
+    jurisdiction: NAT_TOTAL
+    url: https://raw.githubusercontent.com/OxCGRT/covid-policy-dataset/main/data/OxCGRT_compact_national_v1.csv
+    cot_ngay: Date
+    cot_quoc_gia: CountryCode
+    cot_jurisdiction: Jurisdiction
+    cot_gia: StringencyIndex_Average
+    don_vi: index
+    cot_bat_buoc:
+    - Date
+    - CountryCode
+    - Jurisdiction
+    - StringencyIndex_Average
+    dinh_dang_ngay: null
+    gia_tri_na: null
+thoi_gian:
+  bat_dau: '2018-08-22'
+  ket_thuc: '2026-04-16'
+su_kien:
+  covid_2020:
+    bat_dau: '2020-01-30'
+    ket_thuc: '2020-06-30'
+  nga_ukraine_2022:
+    bat_dau: '2022-02-24'
+    ket_thuc: '2022-08-31'
+  iran_hormuz_2026:
+    bat_dau: '2026-02-28'
+    ket_thuc: '2026-04-16'
+phan_tich:
+  nguon_vn_chinh: pvoil
+  nguon_vn_doi_chieu: petrolimex
+  so_phien_nam: 252
+  cua_so_truot: 7
+  tuoi_ty_gia_toi_da_ngay: 120
+  tuoi_moc_my_toi_da_ngay: 7
+  tuoi_moc_vn_toi_da_ngay: 30
+  min_loi_suat_su_kien: 5
+  min_loi_suat_thang: 10
+  min_cap_thang: 12
+  min_quan_sat_cuc_tri: 2
+  nhom_mo_ta:
+  - ma_chuoi
+  - nguon
+  ma_doi_chung: doi_chung
+  ma_ngoai_pham_vi: ngoai_pham_vi
+  cap_so_sanh:
+    xang:
+    - gasoline_us
+    - e5_ron92
+    diesel:
+    - diesel_us
+    - diesel_vn
+  vung_tuong_duong_da_xac_minh: false
+quy_doi:
+  lit_mot_thung: 158.987294928
+  lit_mot_gallon_my: 3.785411784
+bieu_do:
+  dpi: 150
+  ten_tep:
+    dien_bien: h1_dien_bien_gia.png
+    brent: h2_bien_dong_brent.png
+    boi_canh: h3_tuong_quan_boi_canh.png
+    ty_so: h4_muc_tang_giam.png
+    tuong_quan_gia: h5_tuong_quan_gia.png
+cau_hoi: Trong giai đoạn 22/08/2018–16/04/2026, giá dầu thô Brent biến động mạnh gấp bao nhiêu lần trong
+  ba cú sốc lớn so với giai đoạn đối chứng, và mức tăng giảm giá bán lẻ xăng E5 RON92, diesel 0.05S tại
+  Việt Nam bằng bao nhiêu phần so với mức tăng giảm của các sản phẩm tương ứng tại New York Harbor khi
+  cùng quy đổi về VND/lít?
+schema:
+  raw:
+  - nguon
+  - tep
+  - ngay
+  - chuoi
+  - gia_tri
+  - don_vi
+  - khu_vuc
+  sach:
+  - ngay
+  - ma_chuoi
+  - nguon
+  - khu_vuc
+  - loai_san_pham
+  - nhom_nhien_lieu
+  - thi_truong
+  - gia_goc
+  - don_vi
+  - ngay_ty_gia
+  - ty_gia
+  - gia_vnd_lit
+  - gpr
+  - stringency
+  - so_quoc_gia
+  - su_kien
+  - nam
+  - thang
+  khoa_gia:
+  - ngay
+  - ma_chuoi
+  - nguon
+  - khu_vuc
+  cot_ngay_sach:
+  - ngay
+  - ngay_ty_gia
+  audit:
+  - gia_tri_thieu
+  - ban_ghi_trung
+  - kieu_sai
+  - danh_muc_chuan_hoa
+phan_loai:
+  brent:
+    loai_san_pham: dau_tho
+    nhom_nhien_lieu: dau_tho
+    thi_truong: quoc_te
+    don_vi: usd_thung
+  gasoline_us:
+    loai_san_pham: thanh_pham
+    nhom_nhien_lieu: xang
+    thi_truong: my
+    don_vi: usd_gallon
+  diesel_us:
+    loai_san_pham: thanh_pham
+    nhom_nhien_lieu: diesel
+    thi_truong: my
+    don_vi: usd_gallon
+  e5_ron92:
+    loai_san_pham: thanh_pham
+    nhom_nhien_lieu: xang
+    thi_truong: viet_nam
+    don_vi: vnd_lit
+  diesel_vn:
+    loai_san_pham: thanh_pham
+    nhom_nhien_lieu: diesel
+    thi_truong: viet_nam
+    don_vi: vnd_lit
+mapping_don_vi:
+  $/BBL: usd_thung
+  $/GAL: usd_gallon
+  VND/lit: vnd_lit
+bang_ket_qua:
+  mo_ta: b1_thong_ke_mo_ta.csv
+  bien_dong: b2_bien_dong_su_kien.csv
+  ty_so: b3_ty_so_bien_dong.csv
+  tuong_quan_gia: b4_tuong_quan_gia.csv
+  tuong_quan_boi_canh: b5_tuong_quan_boi_canh.csv
+  doi_chieu: b6_doi_chieu_gia_viet_nam.csv

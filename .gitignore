@@ -1,0 +1,8 @@
+data/
+ket_qua/
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+*.py[cod]
