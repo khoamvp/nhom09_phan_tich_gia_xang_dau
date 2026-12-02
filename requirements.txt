@@ -6,3 +6,4 @@ PyYAML==6.0.2
 xlrd==2.0.1
 matplotlib==3.9.2
 pytest==8.3.4
+ipykernel==6.27.0
