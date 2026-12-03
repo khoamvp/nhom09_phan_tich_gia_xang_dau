@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import NguonDuLieu
+from .lop_co_so import NguonDuLieu ,DoAnError, DuLieuKhongHopLeError
 
 
 class NapEIA(NguonDuLieu):
@@ -155,9 +155,6 @@ class NapTyGia(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         super().__init__('treasury', duong_dan)
         self.cau_hinh = cau_hinh
@@ -173,12 +170,41 @@ class NapTyGia(NguonDuLieu):
 
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
-
-        Gợi ý triển khai:
-            Lọc Vietnam-Dong theo YAML; giữ ngày hiệu lực, tỷ giá gốc và đơn vị VND/USD; chưa
-                ghép theo ngày giá.
         """
-        pass
+        
+        if not self.duong_dan.is_file():
+            raise DoAnError(f"Không tìm thấy file tỷ giá: {self.duong_dan}")
+
+        try:
+            df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
+        except Exception as err:
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
+
+        thong_tin = self.cau_hinh["nguon"][self.ten]
+        self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
+
+        cot_ngay = thong_tin["cot_ngay"]
+        cot_tien_te = thong_tin["cot_tien_te"]
+        cot_gia = thong_tin["cot_gia"]
+        tien_te = thong_tin["tien_te"]
+
+        df_lay_viet_nam= df[df[cot_tien_te].str.strip() == tien_te]
+
+        ket_qua = pd.DataFrame(
+            {
+                "nguon": self.ten,
+                "tep": self.duong_dan.name,
+                "ngay": df_lay_viet_nam[cot_ngay],
+                "chuoi": "usd_vnd",
+                "gia_tri": df_lay_viet_nam[cot_gia],
+                "don_vi": thong_tin["don_vi"],
+                "khu_vuc": "",
+            }
+        )
+
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+        return ket_qua[cot_chuan].reset_index(drop=True)
+        
 
 
 class NapGPR(NguonDuLieu):
