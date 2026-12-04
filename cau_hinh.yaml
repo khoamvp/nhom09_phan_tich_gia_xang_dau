@@ -52,10 +52,12 @@ nguon:
     - date
     - xang_e5_ron_92_ii
     - dau_do_0_05s_ii
-    dinh_dang_ngay: null
-    gia_tri_na: null
-    dau_thap_phan: null
-    dau_hang_nghin: null
+    dinh_dang_ngay: '%Y-%m-%d'
+    gia_tri_na:
+    - ''
+    - NA
+    dau_thap_phan: .
+    dau_hang_nghin: ''
   petrolimex:
     tep: raw/raw_petrolimex_oilprice.csv
     cot_ngay: date
@@ -69,10 +71,12 @@ nguon:
     - date
     - xang_e5_ron_92_ii_zone1_price
     - do_0_05s_ii_zone1_price
-    dinh_dang_ngay: null
-    gia_tri_na: null
-    dau_thap_phan: null
-    dau_hang_nghin: null
+    dinh_dang_ngay: '%Y-%m-%d'
+    gia_tri_na:
+    - ''
+    - NA
+    dau_thap_phan: .
+    dau_hang_nghin: ''
   treasury:
     tep: raw/usd_vnd.csv
     tien_te: Vietnam-Dong
