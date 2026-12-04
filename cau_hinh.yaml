@@ -77,14 +77,14 @@ nguon:
     tep: raw/usd_vnd.csv
     tien_te: Vietnam-Dong
     url: https://fiscaldata.treasury.gov/datasets/treasury-reporting-rates-exchange/
-    cot_ngay: effective_date
-    cot_tien_te: country_currency_desc
-    cot_gia: exchange_rate
+    cot_ngay: Effective Date
+    cot_tien_te: Country - Currency Description
+    cot_gia: Exchange Rate
     don_vi: VND/USD
     cot_bat_buoc:
-    - effective_date
-    - country_currency_desc
-    - exchange_rate
+    - Effective Date
+    - Country - Currency Description
+    - Exchange Rate
     dinh_dang_ngay: null
     gia_tri_na: null
     dau_thap_phan: null

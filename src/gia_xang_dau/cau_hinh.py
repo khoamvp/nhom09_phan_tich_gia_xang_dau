@@ -118,3 +118,6 @@ class CauHinh:
             Dùng cho thao tác ngẫu nhiên nếu có và ghi vào JSON kết quả.
         """
         return self._du_lieu["seed"]
+
+
+
