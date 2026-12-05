@@ -143,9 +143,7 @@ class NapGiaVietNam(NguonDuLieu):
                 giá thiếu để đếm lỗi.
         """
         cfg_nguon = self._lay_cau_hinh_nguon()
-        if not self.duong_dan.exists() or not self.duong_dan.is_file():
-            raise DoAnError(f"{self.ten}: không tìm thấy tệp dữ liệu {self.duong_dan}")
-
+        self.kiem_tra_file()
         try:
             df_tho = pd.read_csv(
                 self.duong_dan,
