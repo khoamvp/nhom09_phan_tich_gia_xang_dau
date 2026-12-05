@@ -187,9 +187,7 @@ class NapTyGia(NguonDuLieu):
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
         """
         
-        if not self.duong_dan.is_file():
-            raise DoAnError(f"Không tìm thấy file tỷ giá: {self.duong_dan}")
-
+        self.kiem_tra_tep()
         try:
             df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
         except Exception as err:
@@ -213,7 +211,7 @@ class NapTyGia(NguonDuLieu):
                 "chuoi": "usd_vnd",
                 "gia_tri": df_lay_viet_nam[cot_gia],
                 "don_vi": thong_tin["don_vi"],
-                "khu_vuc": "",
+                "khu_vuc": thong_tin["khu_vuc"],
             }
         )
 
@@ -238,9 +236,6 @@ class NapGPR(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         super().__init__('gpr', duong_dan)
         self.cau_hinh = cau_hinh
@@ -257,10 +252,35 @@ class NapGPR(NguonDuLieu):
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
 
-        Gợi ý triển khai:
-            Chọn sheet và cột ngày, chỉ số theo cấu hình; giữ token gốc, chưa tổng hợp tháng.
+       
         """
-        pass
+        
+        self.kiem_tra_tep()
+        thong_tin = self.cau_hinh["nguon"]["gpr"]
+        ten_sheet = thong_tin.get("sheet", 0)
+        try:
+            df = pd.read_excel(
+                self.duong_dan,
+                sheet_name=ten_sheet,
+                dtype=str,
+                keep_default_na=False,
+            )
+        except Exception as err:
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
+        self.kiem_tra_cot(df,thong_tin["cot_bat_buoc"])
+        ket_qua = pd.DataFrame(
+            {
+                "nguon": self.ten,
+                "tep": self.duong_dan.name,
+                "ngay": df[thong_tin["cot_ngay"]].str.strip(),
+                "chuoi": thong_tin.get("chuoi", "GPRD"),
+                "gia_tri": df[thong_tin["cot_gia"]].str.strip(),
+                "don_vi": thong_tin["don_vi"],
+                "khu_vuc": thong_tin.get("khu_vuc", "toan_cau"),
+            }
+        )
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+        return ket_qua[cot_chuan].reset_index(drop=True)
 
 
 class NapOxCGRT(NguonDuLieu):
@@ -281,9 +301,7 @@ class NapOxCGRT(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
+       
         """
         super().__init__('oxcgrt', duong_dan)
         self.cau_hinh = cau_hinh
@@ -304,7 +322,38 @@ class NapOxCGRT(NguonDuLieu):
             Chọn các cột cần thiết, lọc NAT_TOTAL theo YAML, giữ mã quốc gia trong khu_vuc; chưa
                 tính trung bình.
         """
-        pass
+        self.kiem_tra_tep()
+        try:
+            df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
+        except Exception as err:
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
+        
+        thong_tin = self.cau_hinh["nguon"][self.ten]
+        self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
+        
+        cot_ngay = thong_tin["cot_ngay"]
+        cot_quoc_gia = thong_tin["cot_quoc_gia"]
+        cot_gia = thong_tin["cot_gia"]
+        cot_jurisdiction = thong_tin["cot_jurisdiction"]
+
+        cap_loc = thong_tin.get("Jurisdiction", "NAT_TOTAL")
+        df_loc = df[df[cot_jurisdiction].str.strip() == cap_loc]
+
+        ket_qua = pd.DataFrame(
+            {
+                "nguon": self.ten,
+                "tep": self.duong_dan.name,
+                "ngay": df_loc[cot_ngay].str.strip(),
+                "chuoi": thong_tin.get("chuoi", cot_gia),
+                "gia_tri": df_loc[cot_gia].str.strip(),
+                "don_vi": thong_tin["don_vi"],
+                "khu_vuc": df_loc[cot_quoc_gia].str.strip(),
+            }
+        )
+        
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+        return ket_qua[cot_chuan].reset_index(drop=True)
+        
 
 class BoNapDuLieu:
     """Điều phối các bộ nạp và nối dữ liệu thô."""

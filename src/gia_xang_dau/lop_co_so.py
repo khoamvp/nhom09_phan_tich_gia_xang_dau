@@ -42,6 +42,17 @@ class NguonDuLieu(ABC):
     def doc(self) -> pd.DataFrame:
         """Đọc dữ liệu nguồn theo giao diện chung."""
         pass
+    
+    
+    def kiem_tra_tep(self) -> None:
+        """Kiểm tra tệp nguồn có tồn tại và là tệp hợp lệ hay không.
+
+        Ngoại lệ:
+            DocAnError: Khi không tìm thấy tệp tại đường dẫn 
+        """
+        if not self.duong_dan.is_file():
+            raise DoAnError(f"Không tìm thấy tệp dữ liệu ({self.ten}): {self.duong_dan}")
+        
 
     def kiem_tra_file(self) -> None:
         """Kiểm tra tệp có tồn tại hay không."""
