@@ -89,6 +89,7 @@ nguon:
     cot_tien_te: Country - Currency Description
     cot_gia: Exchange Rate
     don_vi: VND/USD
+    khu_vuc: VietNam
     cot_bat_buoc:
     - Effective Date
     - Country - Currency Description
@@ -98,19 +99,20 @@ nguon:
     dau_thap_phan: null
     dau_hang_nghin: null
   gpr:
-    tep: external/gpr_daily.xls
+    tep: external/gpr_daily_recent.xls
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
     cot_ngay: DAY
     cot_gia: GPRD
-    sheet: null
+    sheet: Sheet1
     don_vi: index
+    khu_vuc: toan_cau
     cot_bat_buoc:
     - DAY
     - GPRD
     dinh_dang_ngay: null
     gia_tri_na: null
   oxcgrt:
-    tep: external/oxcgrt.csv
+    tep: external/OxCGRT_compact_national_v1.csv
     jurisdiction: NAT_TOTAL
     url: https://raw.githubusercontent.com/OxCGRT/covid-policy-dataset/main/data/OxCGRT_compact_national_v1.csv
     cot_ngay: Date

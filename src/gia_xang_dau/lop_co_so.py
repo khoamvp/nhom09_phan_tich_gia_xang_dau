@@ -42,7 +42,7 @@ class NguonDuLieu(ABC):
     def doc(self) -> pd.DataFrame:
         """Đọc dữ liệu nguồn theo giao diện chung."""
         pass
-
+    
     def kiem_tra_file(self) -> None:
         """Kiểm tra tệp có tồn tại hay không."""
         if not self.duong_dan.is_file():
