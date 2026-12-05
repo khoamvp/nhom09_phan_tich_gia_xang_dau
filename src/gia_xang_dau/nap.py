@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 
+from asyncio.log import logger
 from pathlib import Path
-
+from urllib import response
+import json
 import pandas as pd
 
 from .cau_hinh import CauHinh
@@ -18,62 +20,75 @@ class NapEIA(NguonDuLieu):
     """
 
     def __init__(self, duong_dan: Path, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
-
-        Tham số:
-            duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
-            cau_hinh: Đối tượng CauHinh dùng chung.
-
-        Trả về:
-            Không trả về giá trị.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
-        """
+        """Khởi tạo đối tượng và lưu các phụ thuộc."""
+        if cau_hinh is None:
+            raise DuLieuKhongHopLeError("Cấu hình không được None")
         super().__init__('eia', duong_dan)
         self.cau_hinh = cau_hinh
-
+        
     def doc(self) -> pd.DataFrame:
-        """Nạp toàn bộ trang JSON EIA đã tải.
+        """Nạp toàn bộ trang JSON EIA đã tải."""
 
-        Tham số:
-            Không có tham số bổ sung.
+        pattern = self.cau_hinh["nguon"][self.ten]["pattern"]
+        ds_tep = sorted(self.duong_dan.glob(pattern)) 
+        if not ds_tep:
+            raise DoAnError(
+                f"Không tìm thấy trang JSON EIA trong {self.duong_dan}"
+            )
+        ds_df = []
+        for tep in ds_tep:
+            df_trang = self._doc_trang(tep)
+            ds_df.append(df_trang)
+        ket_qua = pd.concat(ds_df, ignore_index=True)
 
-        Trả về:
-            DataFrame raw của EIA.
+        if ket_qua.empty:
+            raise DuLieuKhongHopLeError("Dữ liệu EIA rỗng")
 
-        Ngoại lệ:
-            DoAnError: Khi không tìm thấy hoặc không đọc được trang; ThieuCotError: Khi thiếu
-                cột.
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+        self.kiem_tra_cot(ket_qua, cot_chuan)
 
-        Gợi ý triển khai:
-            Tìm các tệp theo pattern trong YAML, gọi _doc_trang(), nối dọc, giữ mã series và
-                ngày gốc. Không gọi API khi chạy offline.
-        """
-        pass
+        return ket_qua[cot_chuan]   
 
     def _doc_trang(self, duong_dan: Path) -> pd.DataFrame:
-        """Đọc một trang JSON EIA.
+        """Đọc một trang JSON EIA."""
 
-        Tham số:
-            duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
+        try:
+            with duong_dan.open("r", encoding="utf-8") as tep:
+                du_lieu = json.load(tep)
+                data = du_lieu["response"]["data"]
+            
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise DoAnError(f"Không đọc được JSON từ {duong_dan}") from e
 
-        Trả về:
-            DataFrame raw của một trang.
+        if not isinstance(data, list) or not data:
+            raise DuLieuKhongHopLeError(f"Trang dữ liệu không hợp lệ hoặc rỗng: {duong_dan}")
+        
+        if not all(isinstance(dong, dict) for dong in data):
+            raise DuLieuKhongHopLeError(f"Bản ghi JSON không hợp lệ: {duong_dan}")
 
-        Ngoại lệ:
-            DoAnError: Khi cấu trúc JSON không hợp lệ hoặc không đọc được.
+        df = pd.DataFrame(data)
 
-        Gợi ý triển khai:
-            Lấy response.data, kiểm tra trường theo YAML, chuyển về bảy cột raw; giữ giá trị
-                thiếu.
-        """
-        pass
+        mapping = self.cau_hinh["nguon"][self.ten]["mapping_khu_vuc"]
 
+        cot_bat_buoc = ["period", "series", "value", "units"]
+        self.kiem_tra_cot(df, cot_bat_buoc)
+        df = df.rename(columns={
+            "period": "ngay",
+            "series": "chuoi",
+            "value": "gia_tri",
+            "units": "don_vi"
+        })
+
+        df["ngay"] = df["ngay"].astype("string")
+        df["gia_tri"] = df["gia_tri"].astype("string")
+
+        df["nguon"] = self.ten
+        df["tep"] = duong_dan.name
+        df["khu_vuc"] = df["chuoi"].map(mapping)
+
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+
+        return df[cot_chuan]
 
 class NapGiaVietNam(NguonDuLieu):
     """Nạp một CSV giá bán lẻ PVOIL hoặc Petrolimex. Dùng mapping theo nguồn để chuyển bảng ngang
@@ -291,70 +306,54 @@ class NapOxCGRT(NguonDuLieu):
         """
         pass
 
-
 class BoNapDuLieu:
-    """Điều phối danh sách bộ nạp qua giao diện doc(). Nối dọc sáu nguồn thành một bảng thô, không
-    xử lý nghiệp vụ làm sạch.
-    """
+    """Điều phối các bộ nạp và nối dữ liệu thô."""
 
     def __init__(self, cac_nguon: list[NguonDuLieu]) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
+        if not isinstance(cac_nguon, list) or not cac_nguon:
+            raise DuLieuKhongHopLeError("Danh sách nguồn không hợp lệ")
 
-        Tham số:
-            cac_nguon: Danh sách các đối tượng NguonDuLieu.
+        for nguon in cac_nguon:
+            if not isinstance(nguon, NguonDuLieu):
+                raise DuLieuKhongHopLeError("Bộ nạp không hợp lệ")
 
-        Trả về:
-            Không trả về giá trị.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
-        """
         self.cac_nguon = cac_nguon
 
     @classmethod
-    def tu_cau_hinh(
-        cls, duong_dan: Path, cau_hinh: CauHinh
-    ) -> "BoNapDuLieu":
-        """Tạo các bộ nạp từ cấu hình.
+    def tu_cau_hinh(cls, duong_dan: Path, cau_hinh: CauHinh) -> "BoNapDuLieu":
+        if not isinstance(duong_dan, Path):
+            raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
 
-        Tham số:
-            duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
-            cau_hinh: Đối tượng CauHinh dùng chung.
+        if not isinstance(cau_hinh, CauHinh):
+            raise DuLieuKhongHopLeError("Cấu hình không hợp lệ")
 
-        Trả về:
-            Đối tượng BoNapDuLieu chứa các bộ nạp.
+        nguon = cau_hinh["nguon"]
 
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+        nap_eia = NapEIA(duong_dan / nguon["eia"]["tep"], cau_hinh)
+        nap_pvoil = NapGiaVietNam("pvoil", duong_dan / nguon["pvoil"]["tep"], cau_hinh)
+        nap_petrolimex = NapGiaVietNam("petrolimex", duong_dan / nguon["petrolimex"]["tep"], cau_hinh)
+        nap_ty_gia = NapTyGia(duong_dan / nguon["treasury"]["tep"], cau_hinh)
+        nap_gpr = NapGPR(duong_dan / nguon["gpr"]["tep"], cau_hinh)
+        nap_oxcgrt = NapOxCGRT(duong_dan / nguon["oxcgrt"]["tep"], cau_hinh)
 
-        Gợi ý triển khai:
-            Ghép đường dẫn gốc với đường dẫn nguồn; tạo sáu đối tượng, gồm hai đối tượng
-                NapGiaVietNam.
-        """
-        pass
+        cac_nguon = [nap_eia, nap_pvoil, nap_petrolimex, nap_ty_gia, nap_gpr, nap_oxcgrt]
+        return cls(cac_nguon)
 
     def doc_tat_ca(self) -> pd.DataFrame:
-        """Nạp và nối dọc tất cả nguồn.
+        cac_bang = []
+        cac_cot = ["nguon", "tep", "ngay", "chuoi", "gia_tri", "don_vi", "khu_vuc"]
 
-        Tham số:
-            Không có tham số bổ sung.
-
-        Trả về:
-            DataFrame raw chung.
-
-        Ngoại lệ:
-            DoAnError: Khi một nguồn không đọc được hoặc dữ liệu không hợp lệ.
-
-        Gợi ý triển khai:
-            Gọi doc() đa hình cho từng bộ nạp; kiểm tra schema bảy cột, ghi số dòng theo nguồn
-                và không loại trùng ở đây.
-        """
-        pass
+        for nguon in self.cac_nguon:
+            logger.info("Đang nạp %r", nguon)
+            df = nguon.doc()
+            
+            if df.empty:
+                raise DuLieuKhongHopLeError(f"Nguồn {nguon.ten} không có dữ liệu")
+            logger.info("Nguồn %s: %d dòng", nguon.ten, len(df))
+        
+            cac_bang.append(df[cac_cot])
+        ket_qua = pd.concat(cac_bang, ignore_index=True)
+        return ket_qua
 
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
