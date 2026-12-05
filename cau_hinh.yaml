@@ -22,6 +22,10 @@ nguon:
       RBRTE: brent
       EER_EPMRU_PF4_Y35NY_DPG: gasoline_us
       EER_EPD2DXL0_PF4_Y35NY_DPG: diesel_us
+    mapping_khu_vuc:
+      RBRTE: europe
+      EER_EPMRU_PF4_Y35NY_DPG: new_york_harbor
+      EER_EPD2DXL0_PF4_Y35NY_DPG: new_york_harbor
     url: https://api.eia.gov/v2/petroleum/pri/spt/data/
     frequency: daily
     start: '2018-08-01'
@@ -81,14 +85,14 @@ nguon:
     tep: raw/usd_vnd.csv
     tien_te: Vietnam-Dong
     url: https://fiscaldata.treasury.gov/datasets/treasury-reporting-rates-exchange/
-    cot_ngay: effective_date
-    cot_tien_te: country_currency_desc
-    cot_gia: exchange_rate
+    cot_ngay: Effective Date
+    cot_tien_te: Country - Currency Description
+    cot_gia: Exchange Rate
     don_vi: VND/USD
     cot_bat_buoc:
-    - effective_date
-    - country_currency_desc
-    - exchange_rate
+    - Effective Date
+    - Country - Currency Description
+    - Exchange Rate
     dinh_dang_ngay: null
     gia_tri_na: null
     dau_thap_phan: null
@@ -131,6 +135,13 @@ su_kien:
   nga_ukraine_2022:
     bat_dau: '2022-02-24'
     ket_thuc: '2022-08-31'
+  israel_hamas_2023:
+    bat_dau: '2023-10-07'
+    ket_thuc: '2023-12-31'
+
+  israel_iran_2025:
+    bat_dau: '2025-06-13'
+    ket_thuc: '2025-06-24'
   iran_hormuz_2026:
     bat_dau: '2026-02-28'
     ket_thuc: '2026-04-16'
@@ -170,10 +181,11 @@ bieu_do:
     boi_canh: h3_tuong_quan_boi_canh.png
     ty_so: h4_muc_tang_giam.png
     tuong_quan_gia: h5_tuong_quan_gia.png
-cau_hoi: Trong giai đoạn 22/08/2018–16/04/2026, giá dầu thô Brent biến động mạnh gấp bao nhiêu lần trong
-  ba cú sốc lớn so với giai đoạn đối chứng, và mức tăng giảm giá bán lẻ xăng E5 RON92, diesel 0.05S tại
-  Việt Nam bằng bao nhiêu phần so với mức tăng giảm của các sản phẩm tương ứng tại New York Harbor khi
-  cùng quy đổi về VND/lít?
+cau_hoi: >-
+  Trong giai đoạn 22/08/2018–16/04/2026, độ biến động của giá dầu thô Brent trong các sự kiện kinh
+  tế – địa chính trị bằng bao nhiêu lần so với giai đoạn đối chứng, và mức tăng, giảm giá bán lẻ
+  xăng E5 RON92, diesel 0.05S tại Việt Nam bằng bao nhiêu phần so với các sản phẩm tương ứng tại
+  New York Harbor khi cùng quy đổi về VND/lít?
 schema:
   raw:
   - nguon

@@ -17,41 +17,16 @@ class CauHinh:
     """
 
     def __init__(self, du_lieu: dict[str, object]) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
-
-        Tham số:
-            du_lieu: Dictionary cấu hình đã đọc từ YAML.
-
-        Trả về:
-            Không trả về giá trị.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
-        """
+        """Khởi tạo đối tượng và lưu các phụ thuộc."""
+        if not isinstance(du_lieu, dict):
+            raise DuLieuKhongHopLeError("Cấu hình phải là một dictionary")
+        
         self._du_lieu = du_lieu
         self.kiem_tra()
 
     @classmethod
     def tu_tep(cls, duong_dan: str | Path) -> "CauHinh":
-        """Đọc YAML và tạo đối tượng cấu hình.
-
-        Tham số:
-            duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
-
-        Trả về:
-            Đối tượng CauHinh.
-
-        Ngoại lệ:
-            DoAnError: Khi đọc hoặc phân tích YAML thất bại.
-
-        Gợi ý triển khai:
-            Dùng yaml.safe_load; kiểm tra nội dung là mapping và chuyển lỗi đọc/parse sang ngoại
-                lệ của đồ án.
-        """
+        """Đọc YAML và tạo đối tượng cấu hình."""
         try:
             with Path(duong_dan).open(encoding="utf-8") as tep:
                 du_lieu = yaml.safe_load(tep)
@@ -61,60 +36,58 @@ class CauHinh:
             raise DuLieuKhongHopLeError("Cấu hình phải là một dictionary")
         return cls(du_lieu)
 
+
     def kiem_tra(self) -> None:
-        """Kiểm tra tính hợp lệ của cấu hình.
+        """Kiểm tra tính hợp lệ của cấu hình."""
 
-        Tham số:
-            Không có tham số bổ sung.
+        # 1. Kiểm tra khóa và kiểu dữ liệu
+        cac_khoa = {
+            "seed": int,
+            "duong_dan": dict,
+            "nguon": dict,
+            "schema": dict,
+            "thoi_gian": dict,
+            "su_kien": dict,
+            "phan_tich": dict,
+            "quy_doi": dict,
+            "bieu_do": dict
+        }
 
-        Trả về:
-            Không trả về giá trị.
+        for khoa, kieu in cac_khoa.items():
+            if khoa not in self._du_lieu:
+                raise DuLieuKhongHopLeError(f"Thiếu khóa: {khoa}")
 
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            if type(self._du_lieu[khoa]) is not kieu:
+                raise DuLieuKhongHopLeError(f"Sai kiểu dữ liệu: {khoa}")
 
-        Gợi ý triển khai:
-            Kiểm tra khóa, kiểu, ngưỡng dương, đường dẫn tương đối, mốc ngày và sự kiện không
-                chồng lấn. Chưa yêu cầu có dữ liệu thật.
-        """
-        pass
+        # 2. Kiểm tra ngưỡng phân tích chính
+        for khoa in ["so_phien_nam", "cua_so_truot", "min_cap_thang"]:
+            gia_tri = self._du_lieu["phan_tich"].get(khoa)
+
+            if type(gia_tri) is not int or gia_tri <= 0:
+                raise DuLieuKhongHopLeError(f"Ngưỡng không hợp lệ: {khoa}")
+
+        # 3. Kiểm tra đường dẫn tương đối
+        for khoa, duong_dan in self["duong_dan"].items():
+            if not isinstance(duong_dan, str) or not duong_dan.strip():
+                raise DuLieuKhongHopLeError(f"Đường dẫn không hợp lệ: {khoa}")
+
+            if Path(duong_dan).is_absolute():
+                raise DuLieuKhongHopLeError(f"Đường dẫn phải tương đối: {khoa}")
+
 
 
     def __getitem__(self, khoa: str) -> object:
-        """Đọc một mục cấu hình qua cú pháp đối tượng[khoa].
+        """Đọc một mục cấu hình qua cú pháp đối tượng[khoa]."""
 
-        Tham số:
-            khoa: Tên mục trong cấu hình.
-
-        Trả về:
-            Giá trị tương ứng với khóa.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Kiểm tra khóa tồn tại trước khi trả nội dung.
-        """
         if khoa not in self._du_lieu:
             raise DuLieuKhongHopLeError(f"Thiếu khóa cấu hình: {khoa}")
         return self._du_lieu[khoa]
 
     @property
     def seed(self) -> int:
-        """Cung cấp seed cố định của project.
-
-        Tham số:
-            Không có tham số bổ sung.
-
-        Trả về:
-            Số nguyên seed.
-
-        Ngoại lệ:
-            Không có ngoại lệ riêng nếu cấu hình đã hợp lệ.
-
-        Gợi ý triển khai:
-            Dùng cho thao tác ngẫu nhiên nếu có và ghi vào JSON kết quả.
-        """
+        """Cung cấp seed cố định của project."""
         return self._du_lieu["seed"]
+
+
+
