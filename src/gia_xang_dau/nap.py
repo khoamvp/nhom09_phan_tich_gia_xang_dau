@@ -281,7 +281,7 @@ class NapTyGia(NguonDuLieu):
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
         """
         
-        self.kiem_tra_tep()
+        self.kiem_tra_file()
         try:
             df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
         except Exception as err:
@@ -349,7 +349,7 @@ class NapGPR(NguonDuLieu):
        
         """
         
-        self.kiem_tra_tep()
+        self.kiem_tra_file()
         thong_tin = self.cau_hinh["nguon"]["gpr"]
         ten_sheet = thong_tin.get("sheet", 0)
         try:
@@ -416,7 +416,7 @@ class NapOxCGRT(NguonDuLieu):
             Chọn các cột cần thiết, lọc NAT_TOTAL theo YAML, giữ mã quốc gia trong khu_vuc; chưa
                 tính trung bình.
         """
-        self.kiem_tra_tep()
+        self.kiem_tra_file()
         try:
             df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
         except Exception as err:
