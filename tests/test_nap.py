@@ -23,7 +23,6 @@ def test_nap_du_lieu_hop_le() -> None:
     pass
 
 
-@pytest.mark.skip(reason="Chưa cài đặt phần ba bảng tra cứu và test thiếu tệp")
 def test_nap_du_lieu_thieu_tep(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -45,9 +44,10 @@ def test_nap_du_lieu_thieu_tep(
         shutil.copytree(thu_muc_mau, ban_sao_mau)
 
         duong_dan_nguon = ban_sao_mau / cau_hinh_nguon["tep"]
+        assert duong_dan_nguon.exists(), (f"Thiếu fixture của nguồn {ten_nguon}")
         if duong_dan_nguon.is_dir():
             shutil.rmtree(duong_dan_nguon)
-        elif duong_dan_nguon.exists():
+        else:
             duong_dan_nguon.unlink()
 
         with pytest.raises(DoAnError):
