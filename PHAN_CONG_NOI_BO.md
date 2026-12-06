@@ -25,11 +25,11 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 
 #### Danh — Giá Việt Nam
 
-- [ ] Notebook: tải và khảo sát CSV PVOIL, Petrolimex; xác định cột giá, định dạng ngày/số, NA, vùng giá và độ phủ.
-- [ ] `NapGiaVietNam`: `_chuyen_dang_doc()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
-- [ ] YAML: bổ sung mapping và định dạng thực tế của hai nguồn; không tự đoán vùng giá.
-- [ ] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.  
-- [ ] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
+- [x] Notebook: tải và khảo sát CSV PVOIL, Petrolimex; xác định cột giá, định dạng ngày/số, NA, vùng giá và độ phủ.
+- [x] `NapGiaVietNam`: `_chuyen_dang_doc()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
+- [x] YAML: bổ sung mapping và định dạng thực tế của hai nguồn; không tự đoán vùng giá.
+- [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
+- [x] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
 
 #### Đạt — Ba bảng tra cứu
 

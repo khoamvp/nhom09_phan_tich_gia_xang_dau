@@ -11,7 +11,7 @@ import json
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import NguonDuLieu ,DoAnError, DuLieuKhongHopLeError
+from .lop_co_so import DoAnError, DuLieuKhongHopLeError, NguonDuLieu
 
 
 class NapEIA(NguonDuLieu):

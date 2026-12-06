@@ -17,10 +17,34 @@ from gia_xang_dau.lop_co_so import ThieuCotError, DoAnError  # noqa: E402
 from gia_xang_dau.nap import BoNapDuLieu, NapGiaVietNam, nap_du_lieu  # noqa: E402
 
 
-@pytest.mark.skip(reason="Chưa cài đặt phần BoNapDuLieu tổng hợp sáu nguồn")
 def test_nap_du_lieu_hop_le() -> None:
     """Kiểm thử: Tạo fixture sáu nguồn nhỏ; kiểm tra bảy cột raw, tổng dòng và giữ token gốc."""
-    pass
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    thu_muc_mau = THU_MUC_GOC / "tests" / "du_lieu_mau"
+
+    bo_nap = BoNapDuLieu.tu_cau_hinh(thu_muc_mau, cau_hinh)
+    tong_dong_ky_vong = sum(len(nguon.doc()) for nguon in bo_nap.cac_nguon)
+    df = bo_nap.doc_tat_ca()
+
+    # 1. Đúng 7 cột chuẩn schema.raw
+    assert list(df.columns) == cau_hinh["schema"]["raw"]
+
+    # 2. Đủ 6 nguồn và tổng số dòng bằng đúng tổng dòng của 6 nguồn thành phần
+    assert set(df["nguon"]) == {
+        "eia",
+        "pvoil",
+        "petrolimex",
+        "treasury",
+        "gpr",
+        "oxcgrt",
+    }
+    assert len(df) == tong_dong_ky_vong
+
+    # 3. Giữ nguyên token gốc ('NA', chuỗi thập phân, nhãn cột gốc), không sinh chuỗi giả 'nan'
+    assert "NA" in set(df[df["nguon"] == "petrolimex"]["gia_tri"])
+    assert "2.096" in set(df[df["nguon"] == "eia"]["gia_tri"])
+    assert "xang_e5_ron_92_ii" in set(df[df["nguon"] == "pvoil"]["chuoi"])
+    assert int((df["gia_tri"] == "nan").sum()) == 0
 
 
 def test_nap_du_lieu_thieu_tep(
@@ -106,15 +130,14 @@ def test_nap_du_lieu_thieu_cot(
     with pytest.raises(ThieuCotError, match="date"):
         NapGiaVietNam("pvoil", tep_thieu_ngay, cau_hinh).doc()
 
-    # 5. Khi BoNapDuLieu và đủ 6 nguồn fixture đã tích hợp, kiểm tra luôn qua hàm public nap_du_lieu
-    bo_nap = BoNapDuLieu.tu_cau_hinh(thu_muc_mau, cau_hinh)
-    if bo_nap is not None and (thu_muc_mau / "external").exists():
+    # 5. Khi hàm public nap_du_lieu đã cài đặt, kiểm tra luôn qua nap_du_lieu
+    monkeypatch.chdir(THU_MUC_GOC)
+    assert (thu_muc_mau / "external").exists() and nap_du_lieu(thu_muc_mau) is not None:
         ban_sao_mau = tmp_path / "du_lieu_mau"
         shutil.copytree(thu_muc_mau, ban_sao_mau)
         (ban_sao_mau / "raw" / "raw_pvoil_oilprice.csv").write_text(
             "date,xang_e5_ron_92_ii\n2022-03-01,25000\n",
             encoding="utf-8",
         )
-        monkeypatch.chdir(THU_MUC_GOC)
         with pytest.raises(ThieuCotError, match="dau_do_0_05s_ii"):
             nap_du_lieu(ban_sao_mau)
