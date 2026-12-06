@@ -29,7 +29,7 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 - [x] `NapGiaVietNam`: `_chuyen_dang_doc()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
 - [x] YAML: bổ sung mapping và định dạng thực tế của hai nguồn; không tự đoán vùng giá.
 - [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
-- [ ] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
+- [x] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
 
 #### Đạt — Ba bảng tra cứu
 
