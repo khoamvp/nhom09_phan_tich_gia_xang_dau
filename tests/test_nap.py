@@ -132,7 +132,7 @@ def test_nap_du_lieu_thieu_cot(
 
     # 5. Khi hàm public nap_du_lieu đã cài đặt, kiểm tra luôn qua nap_du_lieu
     monkeypatch.chdir(THU_MUC_GOC)
-    if (thu_muc_mau / "external").exists() and nap_du_lieu(thu_muc_mau) is not None:
+    assert (thu_muc_mau / "external").exists() and nap_du_lieu(thu_muc_mau) is not None:
         ban_sao_mau = tmp_path / "du_lieu_mau"
         shutil.copytree(thu_muc_mau, ban_sao_mau)
         (ban_sao_mau / "raw" / "raw_pvoil_oilprice.csv").write_text(
