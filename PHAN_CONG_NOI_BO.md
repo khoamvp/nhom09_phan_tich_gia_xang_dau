@@ -22,8 +22,6 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 - [ ] `CauHinh.kiem_tra()` — kiểm tra cấu hình; hoàn thiện `tu_tep()`, `__getitem__()` và `seed` nếu cần.
 - [ ] `lop_co_so.py`: hoàn thiện ba class ngoại lệ và `NguonDuLieu` (`doc()`, `kiem_tra_cot()`, `__repr__()`).
 - [ ] `BoNapDuLieu`: `tu_cau_hinh()`, `doc_tat_ca()` — tạo sáu bộ nạp, gọi `doc()` và concat.
-- [ ] Public `nap_du_lieu()`; CLI `_luu_csv()`, `chay_nap()` — lưu bảng thô vào interim, không ghi raw/external.
-- [ ] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
 
 #### Danh — Giá Việt Nam
 
@@ -31,6 +29,7 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 - [x] `NapGiaVietNam`: `_chuyen_dang_doc()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
 - [x] YAML: bổ sung mapping và định dạng thực tế của hai nguồn; không tự đoán vùng giá.
 - [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
+- [ ] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
 
 #### Đạt — Ba bảng tra cứu
 
@@ -38,7 +37,10 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 - [ ] `NapTyGia.doc()` — lọc Vietnam-Dong, giữ ngày hiệu lực và tỷ giá gốc.
 - [ ] `NapGPR.doc()` — đọc ngày và GPRD từ Excel.
 - [ ] `NapOxCGRT.doc()` — lọc `NAT_TOTAL`, giữ ngày, quốc gia và Stringency; chưa tổng hợp theo ngày.
-- [ ] YAML và fixture CSV/XLS nhỏ cho ba nguồn; test `test_nap_du_lieu_thieu_tep()`.
+- [ ] YAML và fixture CSV/XLS nhỏ cho ba nguồn; test `test_nap_du_lieu_thieu_tep()`.  
+- [ ] Public `nap_du_lieu()`; CLI `_luu_csv()`, `chay_nap()` — lưu bảng thô vào interim, không ghi raw/external.
+
+
 
 **Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` gồm 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
 
