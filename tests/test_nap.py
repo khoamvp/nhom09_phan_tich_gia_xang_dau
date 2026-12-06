@@ -13,7 +13,7 @@ if str(THU_MUC_GOC / "src") not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
 from gia_xang_dau.cau_hinh import CauHinh  # noqa: E402
-from gia_xang_dau.lop_co_so import ThieuCotError  # noqa: E402
+from gia_xang_dau.lop_co_so import ThieuCotError, DoAnError  # noqa: E402
 from gia_xang_dau.nap import BoNapDuLieu, NapGiaVietNam, nap_du_lieu  # noqa: E402
 
 
@@ -24,9 +24,34 @@ def test_nap_du_lieu_hop_le() -> None:
 
 
 @pytest.mark.skip(reason="Chưa cài đặt phần ba bảng tra cứu và test thiếu tệp")
-def test_nap_du_lieu_thieu_tep() -> None:
+def test_nap_du_lieu_thieu_tep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Kiểm thử: Thiếu tệp nguồn đã cấu hình; dùng pytest.raises(DoAnError)."""
-    pass
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    thu_muc_mau = THU_MUC_GOC / "tests" / "du_lieu_mau"
+    monkeypatch.chdir(THU_MUC_GOC)
+
+    # 1. Thư mục đầu vào trống hoàn toàn -> DoAnError
+    with pytest.raises(DoAnError):
+        BoNapDuLieu.tu_cau_hinh(tmp_path, cau_hinh).doc_tat_ca()
+
+    with pytest.raises(DoAnError):
+        nap_du_lieu(tmp_path)
+
+    # 2. Lần lượt xóa từng nguồn trong bộ 6 nguồn fixture -> nguồn nào thiếu cũng báo DoAnError
+    for ten_nguon, cau_hinh_nguon in cau_hinh["nguon"].items():
+        ban_sao_mau = tmp_path / f"thieu_{ten_nguon}"
+        shutil.copytree(thu_muc_mau, ban_sao_mau)
+
+        duong_dan_nguon = ban_sao_mau / cau_hinh_nguon["tep"]
+        if duong_dan_nguon.is_dir():
+            shutil.rmtree(duong_dan_nguon)
+        elif duong_dan_nguon.exists():
+            duong_dan_nguon.unlink()
+
+        with pytest.raises(DoAnError):
+            nap_du_lieu(ban_sao_mau)
 
 
 def test_nap_du_lieu_thieu_cot(
