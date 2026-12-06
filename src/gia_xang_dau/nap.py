@@ -511,8 +511,20 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     Ngoại lệ:
         DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
 
-    Gợi ý triển khai:
-        Tạo BoNapDuLieu với đường dẫn và cấu hình, gọi doc_tat_ca(); không ghi tệp. Wrapper chỉ
-            tạo đối tượng và gọi phương thức, không chứa thuật toán.
     """
-    pass
+    
+    if isinstance(duong_dan, str):
+        if not duong_dan.strip():
+            raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
+        thu_muc = Path(duong_dan)
+    elif isinstance(duong_dan, Path):
+        thu_muc = duong_dan
+    else:
+        raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
+
+    tep_cau_hinh = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
+    cau_hinh = CauHinh.tu_tep(tep_cau_hinh)
+
+    bo_nap = BoNapDuLieu.tu_cau_hinh(thu_muc, cau_hinh)
+    return bo_nap.doc_tat_ca()
+    

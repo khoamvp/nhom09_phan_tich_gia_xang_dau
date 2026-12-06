@@ -9,6 +9,12 @@ import pandas as pd
 
 from src.gia_xang_dau.cau_hinh import CauHinh
 from src.gia_xang_dau.phan_tich import PhanTichGia
+from src.gia_xang_dau.lop_co_so import DoAnError, DuLieuKhongHopLeError
+from src.gia_xang_dau.nap import BoNapDuLieu
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 
 def _luu_csv(df: pd.DataFrame, duong_dan: str | Path) -> None:
@@ -24,10 +30,31 @@ def _luu_csv(df: pd.DataFrame, duong_dan: str | Path) -> None:
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
 
-    Gợi ý triển khai:
-        Tạo thư mục đích nếu cần, ghi UTF-8, giữ schema; không ghi raw/external.
     """
-    pass
+    if isinstance(duong_dan, str):
+        if not duong_dan.strip():
+            raise DuLieuKhongHopLeError("Đường dẫn lưu tệp không hợp lệ")        
+        tep_dich = Path(duong_dan)        
+    elif isinstance(duong_dan, Path):
+            tep_dich = duong_dan
+    else:
+        raise DuLieuKhongHopLeError("Đường dẫn lưu tệp không hợp lệ")
+    
+        cac_phan = {phan.lower() for phan in tep_dich.resolve().parts}
+        if "raw" in cac_phan or "external" in cac_phan:
+            raise DuLieuKhongHopLeError(
+                f"Không được phép ghi dữ liệu vào thư mục raw hoặc external: {tep_dich}"
+            )
+        if tep_dich.exists() and tep_dich.is_dir():
+            raise DuLieuKhongHopLeError(f"Đường dẫn đích là thư mục, không phải tệp: {tep_dich}")
+    
+        try:
+            tep_dich.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(tep_dich, index=False, encoding="utf-8")
+        except OSError as err:
+            raise DoAnError(f"Lỗi khi lưu tệp CSV {tep_dich}: {err}") from err
+    
+    
 
 
 def chay_nap(cau_hinh: CauHinh) -> pd.DataFrame:
@@ -41,11 +68,33 @@ def chay_nap(cau_hinh: CauHinh) -> pd.DataFrame:
 
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    Gợi ý triển khai:
-        Dùng cấu hình đã chọn để tạo bộ nạp, lưu interim/bang_tho.csv và ghi nhật ký.
     """
-    pass
+    if not isinstance(cau_hinh, CauHinh):
+        raise DuLieuKhongHopLeError("Cấu hình không hợp lệ")
+
+    goc = Path(__file__).resolve().parent
+    try:
+        muc_duong_dan = cau_hinh["duong_dan"]
+        thu_muc_du_lieu = goc / muc_duong_dan.get("du_lieu", "data")
+        tep_bang_tho = goc / muc_duong_dan.get("interim", "data/interim/bang_tho.csv")
+    except (KeyError, TypeError):
+        thu_muc_du_lieu = goc / "data"
+        tep_bang_tho = thu_muc_du_lieu / "interim/bang_tho.csv"
+
+    logger.info("Bắt đầu giai đoạn nạp dữ liệu từ %s", thu_muc_du_lieu)
+    bo_nap = BoNapDuLieu.tu_cau_hinh(thu_muc_du_lieu, cau_hinh)
+    df_raw = bo_nap.doc_tat_ca()
+
+    _luu_csv(df_raw, tep_bang_tho)
+    logger.info(
+        "Hoàn thành giai đoạn nạp: %d dòng, đã lưu tại %s",
+        len(df_raw),
+        tep_bang_tho,
+    )
+    return df_raw
+    
+    
+        
 
 
 def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
