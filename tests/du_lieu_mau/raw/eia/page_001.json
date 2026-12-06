@@ -1,0 +1,74 @@
+{
+  "response": {
+    "total": "10",
+    "dateFormat": "YYYY-MM-DD",
+    "frequency": "daily",
+    "data": [
+      {
+        "period": "2018-08-01",
+        "duoarea": "Y35NY",
+        "area-name": "NEW YORK CITY",
+        "product": "EPD2DXL0",
+        "product-name": "No 2 Diesel Low Sulfur (0-15 ppm)",
+        "process": "PF4",
+        "process-name": "Spot Price FOB",
+        "series": "EER_EPD2DXL0_PF4_Y35NY_DPG",
+        "series-description": "New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price (Dollars per Gallon)",
+        "value": "2.096",
+        "units": "$/GAL"
+      },
+      {
+        "period": "2018-08-01",
+        "duoarea": "Y35NY",
+        "area-name": "NEW YORK CITY",
+        "product": "EPMRU",
+        "product-name": "Conventional Regular Gasoline",
+        "process": "PF4",
+        "process-name": "Spot Price FOB",
+        "series": "EER_EPMRU_PF4_Y35NY_DPG",
+        "series-description": "New York Harbor Conventional Gasoline Regular Spot Price FOB (Dollars per Gallon)",
+        "value": "2.067",
+        "units": "$/GAL"
+      },
+      {
+        "period": "2018-08-01",
+        "duoarea": "ZEU",
+        "area-name": "NA",
+        "product": "EPCBRENT",
+        "product-name": "UK Brent Crude Oil",
+        "process": "PF4",
+        "process-name": "Spot Price FOB",
+        "series": "RBRTE",
+        "series-description": "Europe Brent Spot Price FOB (Dollars per Barrel)",
+        "value": "72.28",
+        "units": "$/BBL"
+      },
+      {
+        "period": "2018-08-02",
+        "duoarea": "Y35NY",
+        "area-name": "NEW YORK CITY",
+        "product": "EPD2DXL0",
+        "product-name": "No 2 Diesel Low Sulfur (0-15 ppm)",
+        "process": "PF4",
+        "process-name": "Spot Price FOB",
+        "series": "EER_EPD2DXL0_PF4_Y35NY_DPG",
+        "series-description": "New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price (Dollars per Gallon)",
+        "value": "2.127",
+        "units": "$/GAL"
+      },
+      {
+        "period": "2018-08-02",
+        "duoarea": "Y35NY",
+        "area-name": "NEW YORK CITY",
+        "product": "EPMRU",
+        "product-name": "Conventional Regular Gasoline",
+        "process": "PF4",
+        "process-name": "Spot Price FOB",
+        "series": "EER_EPMRU_PF4_Y35NY_DPG",
+        "series-description": "New York Harbor Conventional Gasoline Regular Spot Price FOB (Dollars per Gallon)",
+        "value": "2.082",
+        "units": "$/GAL"
+      }
+    ]
+  }
+}
