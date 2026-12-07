@@ -17,23 +17,72 @@ class GhepDuLieu:
     """
 
     def __init__(self, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
+        """Khởi tạo đối tượng và lưu các phụ thuộc
 
         Tham số:
-            cau_hinh: Đối tượng CauHinh dùng chung.
+            cau_hinh: Đối tượng CauHinh dùng chung
 
         Trả về:
-            Không trả về giá trị.
+            Không trả về giá trị
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
+        if not isinstance(cau_hinh, CauHinh):
+            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
         self.cau_hinh = cau_hinh
+        
+        
+    def kiem_tra_bang(self, df, nguon_cho_phep=None, cot_bat_buoc=None, ten_bang=""):
+        """Kiểm tra bảng dữ liệu: không rỗng, đủ cột và thuộc đúng 1 nguồn hợp lệ.
 
+        Tham số:
+            df: DataFrame cần kiểm tra.
+            nguon_cho_phep: Tập tên nguồn được phép  cả 6 nguồn của dự án
+            cot_bat_buoc: Danh sách cột bắt buộc  lấy schema.raw từ cấu hình
+            ten_bang: Tên định danh của bảng để báo lỗi cho rõ
+
+        Trả về:
+            Cặp (ten_nguon, bang_sao) đã sắp xếp đúng thứ tự cột.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi bảng rỗng, thiếu cột hoặc sai nguồn.
+        """
+        
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError(f"Bảng '{ten_bang}' không phải DataFrame hoặc đang rỗng")
+        
+        if cot_bat_buoc is None:
+            cot_bat_buoc = self.cau_hinh["schema"]["raw"]
+
+        if nguon_cho_phep is None:
+            nguon_cho_phep = set(self.cau_hinh["nguon"].keys())
+
+        cot_thieu = []
+        for cot in cot_bat_buoc:
+            if cot not in df.columns:
+                cot_thieu.append(cot)
+        if cot_thieu:
+            raise DuLieuKhongHopLeError(f"Bảng '{ten_bang}' thiếu cột bắt buộc: {cot_thieu}")
+
+        bang_sao = df[cot_bat_buoc].copy()
+
+        cac_nguon = set(bang_sao["nguon"].dropna().astype(str).unique())
+        if len(cac_nguon) != 1:
+            raise DuLieuKhongHopLeError(
+                f"Bảng '{ten_bang}' phải thuộc đúng 1 nguồn riêng biệt"
+            )
+
+        ten_nguon = next(iter(cac_nguon))
+        if ten_nguon not in nguon_cho_phep:
+            raise DuLieuKhongHopLeError(
+                f"Nguồn '{ten_nguon}' của bảng '{ten_bang}' không nằm trong {nguon_cho_phep}"
+            )
+
+        return ten_nguon, bang_sao
+            
+            
     def noi_bang_gia(self, cac_bang_gia: list[pd.DataFrame]) -> pd.DataFrame:
         """Nối ba bảng giá đã làm sạch.
 
@@ -47,13 +96,52 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Dùng concat cho EIA, PVOIL và Petrolimex; kiểm tra khóa nghiệp vụ và tổng số dòng;
-                giữ nguồn riêng.
         """
+        nguon_ky_vong = {"eia", "pvoil", "petrolimex"}
+        cac_bang_hop_le = []
+        nguon_da_thay = set()
 
-        pass
+        for i, bang in enumerate(cac_bang_gia):
+            ten_nguon, bang_sao = self.kiem_tra_bang(
+                bang,
+                nguon_cho_phep=nguon_ky_vong,
+                ten_bang=f"bang_gia[{i}]",
+            )
+            if ten_nguon in nguon_da_thay:
+                raise DuLieuKhongHopLeError(
+                    f"Nguồn bị trùng lặp giữa các bảng đầu vào: {ten_nguon}"
+                )
 
+            nguon_da_thay.add(ten_nguon)
+            cac_bang_hop_le.append(bang_sao)
+
+        if nguon_da_thay != nguon_ky_vong:
+            raise DuLieuKhongHopLeError(
+                f"Thiếu nguồn giá bắt buộc"
+            )
+
+        tong_dong_ky_vong = sum(len(bang) for bang in cac_bang_hop_le)
+        df_gia = pd.concat(cac_bang_hop_le, ignore_index=True)
+
+        if len(df_gia) != tong_dong_ky_vong:
+            raise DuLieuKhongHopLeError(
+                f"Tổng số dòng sau concat ({len(df_gia)}) không khớp tổng đầu vào ({tong_dong_ky_vong})"
+            )
+
+        khoa_nghiep_vu = ["ngay", "chuoi", "nguon", "khu_vuc"]
+        if df_gia[khoa_nghiep_vu].isna().any().any():
+            raise DuLieuKhongHopLeError(
+                "Khóa nghiệp vụ (ngay, chuoi, nguon, khu_vuc) chứa giá trị rỗng"
+            )
+
+        if df_gia.duplicated(subset=khoa_nghiep_vu).any():
+            raise DuLieuKhongHopLeError(
+                "Phát hiện bản ghi trùng khóa nghiệp vụ (ngay, chuoi, nguon, khu_vuc) sau khi nối bảng giá"
+            )
+
+        return df_gia
+    
+    
     def tong_hop_oxcgrt(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tổng hợp Stringency Index theo ngày.
 
@@ -71,7 +159,18 @@ class GhepDuLieu:
             Kiểm tra khóa ngày–quốc gia; tính trung bình các nước có dữ liệu hợp lệ và số quốc
                 gia. Không điền 0 ngoài độ phủ.
         """
-        pass
+        ten_nguon, df_ox = self.kiem_tra_bang(df, nguon_cho_phep={"oxcgrt"}, ten_bang="oxcgrt")
+        
+        df_hop_le = df_ox.dropna(subset=["gia_tri"])
+        if df_hop_le.empty:
+            raise DuLieuKhongHopLeError("Dữ liệu OxCGRT không có giá trị Stringency hợp lệ")
+
+        df_ket_qua = df_hop_le.groupby("ngay", as_index=False).agg(
+            stringency=("gia_tri", "mean"),
+            so_quoc_gia=("gia_tri", "count"),
+        )
+
+        return df_ket_qua[["ngay", "stringency", "so_quoc_gia"]]
 
     def ghep_ty_gia(self, gia: pd.DataFrame, ty_gia: pd.DataFrame) -> pd.DataFrame:
         """Ghép tỷ giá vào toàn bộ bảng giá.
