@@ -7,6 +7,8 @@ from __future__ import annotations
 import pandas as pd
 
 from .cau_hinh import CauHinh
+from .lop_co_so import DoAnError, DuLieuKhongHopLeError, ThieuCotError
+
 
 
 class GhepDuLieu:
@@ -49,6 +51,7 @@ class GhepDuLieu:
             Dùng concat cho EIA, PVOIL và Petrolimex; kiểm tra khóa nghiệp vụ và tổng số dòng;
                 giữ nguồn riêng.
         """
+
         pass
 
     def tong_hop_oxcgrt(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -230,7 +233,28 @@ class LamSachDuLieu:
         Gợi ý triển khai:
             Kiểm tra schema raw, bảng rỗng và mã nguồn; sao chép từng bảng để không sửa input.
         """
-        pass
+        if df.empty:
+                raise DuLieuKhongHopLeError("Bảng dữ liệu thô rỗng")
+        cac_cot = self.cau_hinh["schema"]["raw"]
+        cot_thieu = set(cac_cot) - set(df.columns)
+        if cot_thieu:
+                raise ThieuCotError(f"Bảng thô thiếu cột: {sorted(cot_thieu)}")
+
+        nguon_hop_le = set(self.cau_hinh["nguon"])
+
+        if not df["nguon"].isin(nguon_hop_le).all():
+            raise DuLieuKhongHopLeError("Bảng thô chứa mã nguồn không hợp lệ")
+
+        cac_bang = {}
+        for nguon, bang in df.groupby("nguon"):
+            cac_bang[nguon] = bang.copy()
+        nguon_thieu = nguon_hop_le - set(cac_bang)
+
+        if nguon_thieu:
+            raise DuLieuKhongHopLeError(f"Bảng thô thiếu nguồn: {sorted(nguon_thieu)}")
+
+
+        
 
     def chuyen_kieu(
         self, df: pd.DataFrame, nguon: str
@@ -320,9 +344,7 @@ class LamSachDuLieu:
         """
         pass
 
-    def lam_sach_tung_nguon(
-        self, df: pd.DataFrame, nguon: str
-    ) -> tuple[pd.DataFrame, dict[str, int]]:
+    def lam_sach_tung_nguon(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, dict[str, int]]:
         """Điều phối làm sạch một nguồn.
 
         Tham số:
@@ -340,7 +362,21 @@ class LamSachDuLieu:
             Nhận diện thiếu gốc, đổi kiểu, chuẩn hóa, bỏ trùng và xử lý dòng lỗi theo quy tắc
                 README; tránh đếm hai lần.
         """
-        pass
+        bang = df.copy()
+
+        bang, so_thieu = self.xu_ly_thieu(bang, nguon)
+        bang, so_sai_kieu = self.chuyen_kieu(bang, nguon)
+        bang, so_chuan_hoa = self.chuan_hoa(bang, nguon)
+        bang, so_trung = self.bo_trung(bang, nguon)
+
+        thong_ke = {
+            "gia_tri_thieu": so_thieu,
+            "ban_ghi_trung": so_trung,
+            "kieu_sai": so_sai_kieu,
+            "danh_muc_chuan_hoa": so_chuan_hoa
+        }
+
+        return bang, thong_ke
 
     def _chay_co_thong_ke(
         self, df: pd.DataFrame
