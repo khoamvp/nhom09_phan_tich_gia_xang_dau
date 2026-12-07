@@ -18,42 +18,45 @@ logger = logging.getLogger(__name__)
 
 
 def _luu_csv(df: pd.DataFrame, duong_dan: str | Path) -> None:
-    """Lưu bảng CSV.
+    """Lưu bảng CSV vào đường dẫn được chỉ định."""
 
-    Tham số:
-        df: DataFrame đầu vào theo hợp đồng của phương thức.
-        duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
-
-    Trả về:
-        Không trả về giá trị.
-
-    Ngoại lệ:
-        DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    """
     if isinstance(duong_dan, str):
         if not duong_dan.strip():
-            raise DuLieuKhongHopLeError("Đường dẫn lưu tệp không hợp lệ")        
-        tep_dich = Path(duong_dan)        
-    elif isinstance(duong_dan, Path):
-            tep_dich = duong_dan
-    else:
-        raise DuLieuKhongHopLeError("Đường dẫn lưu tệp không hợp lệ")
-    
-        cac_phan = {phan.lower() for phan in tep_dich.resolve().parts}
-        if "raw" in cac_phan or "external" in cac_phan:
             raise DuLieuKhongHopLeError(
-                f"Không được phép ghi dữ liệu vào thư mục raw hoặc external: {tep_dich}"
+                "Đường dẫn lưu tệp không hợp lệ"
             )
-        if tep_dich.exists() and tep_dich.is_dir():
-            raise DuLieuKhongHopLeError(f"Đường dẫn đích là thư mục, không phải tệp: {tep_dich}")
-    
-        try:
-            tep_dich.parent.mkdir(parents=True, exist_ok=True)
-            df.to_csv(tep_dich, index=False, encoding="utf-8")
-        except OSError as err:
-            raise DoAnError(f"Lỗi khi lưu tệp CSV {tep_dich}: {err}") from err
-    
+        tep_dich = Path(duong_dan)
+
+    elif isinstance(duong_dan, Path):
+        tep_dich = duong_dan
+
+    else:
+        raise DuLieuKhongHopLeError(
+            "Đường dẫn lưu tệp không hợp lệ"
+        )
+
+    cac_phan = {
+        phan.lower() for phan in tep_dich.resolve().parts
+    }
+
+    if "raw" in cac_phan or "external" in cac_phan:
+        raise DuLieuKhongHopLeError(
+            f"Không được phép ghi dữ liệu vào thư mục raw hoặc external: {tep_dich}"
+        )
+
+    if tep_dich.exists() and tep_dich.is_dir():
+        raise DuLieuKhongHopLeError(
+            f"Đường dẫn đích là thư mục, không phải tệp: {tep_dich}"
+        )
+
+    try:
+        tep_dich.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(tep_dich, index=False, encoding="utf-8")
+
+    except OSError as err:
+        raise DoAnError(
+            f"Lỗi khi lưu tệp CSV {tep_dich}: {err}"
+        ) from err
     
 
 
@@ -209,32 +212,69 @@ def chay_tat_ca(cau_hinh: CauHinh) -> None:
 
 
 def main() -> int:
-    """Điểm vào CLI.
+    """Điểm vào CLI, điều phối giai đoạn và xử lý ngoại lệ."""
 
-    Tham số:
-        Không có tham số bổ sung.
+    bo_tham_so = argparse.ArgumentParser(
+        description="Phân tích biến động giá xăng dầu"
+    )
 
-    Trả về:
-        Số nguyên mã thoát: 0 thành công, khác 0 khi lỗi.
-
-    Ngoại lệ:
-        DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    Gợi ý triển khai:
-        Đọc argparse, cấu hình, logging, gọi giai đoạn; bắt ngoại lệ và trả mã thoát, không in
-            traceback.
-    """
-    bo_tham_so = argparse.ArgumentParser(description="Phân tích biến động giá xăng dầu")
     bo_tham_so.add_argument(
         "--giai-doan",
         choices=["nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca"],
         default="tat-ca",
     )
-    bo_tham_so.add_argument("--cau-hinh", default="cau_hinh.yaml")
+
+    bo_tham_so.add_argument(
+        "--cau-hinh",
+        default="cau_hinh.yaml"
+    )
+
     tham_so = bo_tham_so.parse_args()
-    # TODO: Đọc cấu hình, điều phối giai đoạn, ghi nhật ký và xử lý lỗi.
-    print(f"Chưa triển khai giai đoạn: {tham_so.giai_doan}", file=sys.stderr)
-    return 1
+
+    goc = Path(__file__).resolve().parent
+
+    try:
+        # 1. Kiểm tra giai đoạn đã triển khai
+        if tham_so.giai_doan != "nap":
+            raise DoAnError(
+                f"Chưa triển khai giai đoạn: {tham_so.giai_doan}"
+            )
+
+        # 2. Đọc cấu hình
+        tep_cau_hinh = goc / tham_so.cau_hinh
+        cau_hinh = CauHinh.tu_tep(tep_cau_hinh)
+
+        # 3. Thiết lập logging
+        tep_log = goc / "ket_qua" / "nhat_ky.log"
+        tep_log.parent.mkdir(parents=True, exist_ok=True)
+
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s - %(levelname)s - %(message)s",
+            handlers=[
+                logging.FileHandler(
+                    tep_log,
+                    encoding="utf-8"
+                ),
+                logging.StreamHandler()
+            ]
+        )
+
+        # 4. Chạy giai đoạn nạp dữ liệu
+        chay_nap(cau_hinh)
+
+        # 5. Thông báo thành công
+        print("[xong] nap")
+
+        return 0
+
+    except DoAnError as err:
+        logger.error("%s", err)
+        return 1
+
+    except Exception as err:
+        logger.error("Lỗi không dự kiến: %s", err)
+        return 1
 
 
 if __name__ == "__main__":
