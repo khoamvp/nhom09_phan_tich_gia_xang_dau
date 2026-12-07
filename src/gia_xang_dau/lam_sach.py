@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 
+import logging
+
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DoAnError, DuLieuKhongHopLeError, ThieuCotError
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -256,93 +260,339 @@ class LamSachDuLieu:
 
         
 
+    # Hàm phụ dùng chung cho bốn thao tác làm sạch từng nguồn.
+    # Ba nguồn tra cứu sau khi chuẩn hóa chỉ còn cột ngày và cột giá trị với tên dưới đây.
+    CAU_TRUC_TRA_CUU = {
+        "treasury": ("ngay_ty_gia", "ty_gia"),
+        "gpr": ("ngay", "gpr"),
+        "oxcgrt": ("ngay", "stringency"),
+    }
+
+    def _lay_cau_hinh_nguon(self, nguon: str) -> dict[str, object]:
+        """Lấy cấu hình YAML của một nguồn dữ liệu.
+
+        Tham số:
+            nguon: Mã nguồn, ví dụ pvoil.
+
+        Trả về:
+            Dictionary cấu hình của nguồn.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi mã nguồn không có trong cấu hình.
+        """
+        cac_nguon = self.cau_hinh["nguon"]
+        if nguon not in cac_nguon:
+            raise DuLieuKhongHopLeError(f"Mã nguồn không có trong cấu hình: {nguon}")
+        return cac_nguon[nguon]
+
+    def _kiem_tra_bang_tho(self, df: pd.DataFrame, nguon: str) -> None:
+        """Kiểm tra bảng thô của một nguồn có đủ cột raw và không rỗng.
+
+        Tham số:
+            df: Bảng thô của một nguồn.
+            nguon: Mã nguồn dùng để ghi thông báo lỗi.
+
+        Trả về:
+            Không trả về giá trị.
+
+        Ngoại lệ:
+            ThieuCotError: Khi thiếu cột raw bắt buộc.
+            DuLieuKhongHopLeError: Khi bảng rỗng.
+        """
+        cot_thieu = [cot for cot in self.cau_hinh["schema"]["raw"] if cot not in df.columns]
+        if cot_thieu:
+            raise ThieuCotError(f"{nguon}: thiếu cột {cot_thieu}")
+        if df.empty:
+            raise DuLieuKhongHopLeError(f"{nguon}: bảng rỗng")
+
+    def _la_thieu(self, cot: pd.Series, cfg_nguon: dict[str, object]) -> pd.Series:
+        """Đánh dấu các ô thiếu gốc: ô trống thật hoặc token thiếu khai báo trong YAML.
+
+        Tham số:
+            cot: Cột cần kiểm tra.
+            cfg_nguon: Cấu hình của nguồn, đọc khóa gia_tri_na.
+
+        Trả về:
+            Series bool, True ở ô thiếu.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng.
+        """
+        token_thieu = cfg_nguon.get("gia_tri_na") or [""]
+        return cot.isna() | cot.astype(str).str.strip().isin(token_thieu)
+
+    def _chuan_hoa_nhan(
+        self, cot: pd.Series, mapping: dict[str, str], nguon: str, ten_cot: str
+    ) -> tuple[pd.Series, int]:
+        """Đổi nhãn về mã chuẩn theo mapping YAML.
+
+        Nhãn chính thức của nguồn (khóa mapping) hoặc đã là mã chuẩn (giá trị mapping)
+        không bị tính là lỗi. Chỉ ô viết khác (thừa khoảng trắng, sai hoa thường) mới đếm.
+
+        Tham số:
+            cot: Cột nhãn cần chuẩn hóa.
+            mapping: Dictionary nhãn gốc sang mã chuẩn.
+            nguon: Mã nguồn dùng để ghi thông báo lỗi.
+            ten_cot: Tên cột dùng để ghi thông báo lỗi.
+
+        Trả về:
+            Tuple gồm cột mã chuẩn và số ô nhãn phải sửa.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi gặp nhãn không nhận diện được.
+        """
+        def dang_so_sanh(nhan: object) -> str:
+            return str(nhan).strip().casefold()
+
+        bang_tra = {dang_so_sanh(ma): ma for ma in mapping.values()}
+        bang_tra.update({dang_so_sanh(nhan): ma for nhan, ma in mapping.items()})
+        ma_chuan = cot.map(dang_so_sanh).map(bang_tra)
+
+        la_nhan_la = ma_chuan.isna()
+        if la_nhan_la.any():
+            nhan_la = sorted(cot[la_nhan_la].astype(str).unique())
+            raise DuLieuKhongHopLeError(f"{nguon}: cột {ten_cot} có nhãn lạ {nhan_la}")
+
+        nhan_chinh_thuc = list(mapping.keys()) + list(mapping.values())
+        so_sua = int((~cot.isin(nhan_chinh_thuc)).sum())
+        return ma_chuan, so_sua
+
+    def _chuan_hoa_khu_vuc(self, cot: pd.Series) -> tuple[pd.Series, int]:
+        """Bỏ khoảng trắng thừa; vùng để trống ghi khong_ro (không suy diễn là vùng 1).
+
+        Tham số:
+            cot: Cột khu_vuc cần chuẩn hóa.
+
+        Trả về:
+            Tuple gồm cột khu_vuc đã chuẩn hóa và số ô phải sửa.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng.
+        """
+        goc = cot.fillna("").astype(str)
+        sach = goc.str.strip().replace("", "khong_ro")
+        return sach, int((sach != goc).sum())
+
+    def _cot_khoa(self, nguon: str, cfg_nguon: dict[str, object]) -> list[str]:
+        """Lấy danh sách cột khóa nghiệp vụ của bảng đã chuẩn hóa.
+
+        Tham số:
+            nguon: Mã nguồn.
+            cfg_nguon: Cấu hình của nguồn.
+
+        Trả về:
+            Danh sách tên cột khóa.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi nguồn chưa khai báo cấu trúc bảng sạch.
+        """
+        if "mapping_chuoi" in cfg_nguon:
+            return list(self.cau_hinh["schema"]["khoa_gia"])
+        if nguon in self.CAU_TRUC_TRA_CUU:
+            khoa = [self.CAU_TRUC_TRA_CUU[nguon][0]]
+            if "cot_quoc_gia" in cfg_nguon:
+                khoa.append("khu_vuc")
+            return khoa
+        raise DuLieuKhongHopLeError(f"Chưa khai báo cấu trúc bảng sạch cho nguồn: {nguon}")
+
     def chuyen_kieu(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, int]:
         """Chuẩn hóa kiểu ngày và số theo nguồn.
 
+        Chỉ đếm ô có giá trị nhưng sai định dạng ngày hoặc không phải số. Ô thiếu gốc
+        (đã xử lý ở xu_ly_thieu) không bị đếm lại. Dòng sai kiểu bị loại.
+
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng thô của một nguồn, đã qua xu_ly_thieu.
             nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
 
         Trả về:
             Tuple gồm bảng đã đổi kiểu và số ô sai kiểu đã xử lý.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Dùng định dạng đã khảo sát; đếm token sai kiểu, không đếm ô thiếu gốc hoặc chuyển
-                kiểu hợp lệ là lỗi.
+            ThieuCotError: Khi thiếu cột raw bắt buộc.
+            DuLieuKhongHopLeError: Khi bảng rỗng hoặc YAML thiếu định dạng ngày.
         """
-        pass
+        cfg_nguon = self._lay_cau_hinh_nguon(nguon)
+        self._kiem_tra_bang_tho(df, nguon)
+        dinh_dang_ngay = cfg_nguon.get("dinh_dang_ngay")
+        if not dinh_dang_ngay:
+            raise DuLieuKhongHopLeError(f"{nguon}: YAML chưa khai báo dinh_dang_ngay")
+
+        bang = df.copy()
+        ngay_goc = bang["ngay"]
+        ngay_chuoi = ngay_goc.astype("string").str.strip()
+        ngay_moi = pd.to_datetime(ngay_chuoi, format=dinh_dang_ngay, errors="coerce")
+        loi_ngay = ngay_moi.isna() & ngay_goc.notna()
+
+        gia_goc = bang["gia_tri"]
+        gia_chuoi = gia_goc.astype("string").str.strip()
+        dau_hang_nghin = cfg_nguon.get("dau_hang_nghin")
+        dau_thap_phan = cfg_nguon.get("dau_thap_phan")
+        if dau_hang_nghin:
+            gia_chuoi = gia_chuoi.str.replace(dau_hang_nghin, "", regex=False)
+        if dau_thap_phan and dau_thap_phan != ".":
+            gia_chuoi = gia_chuoi.str.replace(dau_thap_phan, ".", regex=False)
+        gia_moi = pd.to_numeric(gia_chuoi, errors="coerce")
+        loi_gia = gia_moi.isna() & gia_goc.notna()
+
+        so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum())
+        bang["ngay"] = ngay_moi
+        bang["gia_tri"] = gia_moi
+        if cfg_nguon.get("giu_marker_thieu", False):
+            dong_loai = loi_ngay
+        else:
+            dong_loai = loi_ngay | loi_gia
+        bang = bang[~dong_loai].reset_index(drop=True)
+        logger.info(
+            "%s - chuyen_kieu: vào %d dòng, ra %d dòng, %d ô sai kiểu",
+            nguon, len(df), len(bang), so_sai_kieu,
+        )
+        return bang, so_sai_kieu
 
     def xu_ly_thieu(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, int]:
-        """Xử lý giá trị thiếu theo trường áp dụng.
+        """Xử lý giá trị thiếu theo trường áp dụng (ngày và giá trị).
+
+        Ô thiếu gốc là ô trống hoặc token khai báo trong gia_tri_na của YAML. Dòng thiếu
+        ngày hoặc thiếu giá bị loại; riêng nguồn có giu_marker_thieu (EIA) thì dòng thiếu giá
+        được giữ làm marker phiên lỗi để không nối lợi suất qua phiên đó. Không dropna toàn
+        bảng nên cột chỉ số bối cảnh thiếu không làm mất dòng giá.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng thô của một nguồn.
             nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
 
         Trả về:
             Tuple gồm bảng sau xử lý và số ô thiếu gốc đã xử lý.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Nhận diện NA gốc trước parse; loại quan sát không hợp lệ khi cần, giữ marker phiên
-                EIA đã xác định. Không dropna toàn bảng.
+            ThieuCotError: Khi thiếu cột raw bắt buộc.
+            DuLieuKhongHopLeError: Khi bảng rỗng hoặc cột ngày, giá trị thiếu hoàn toàn.
         """
-        pass
+        cfg_nguon = self._lay_cau_hinh_nguon(nguon)
+        self._kiem_tra_bang_tho(df, nguon)
+
+        bang = df.copy()
+        thieu_ngay = self._la_thieu(bang["ngay"], cfg_nguon)
+        thieu_gia = self._la_thieu(bang["gia_tri"], cfg_nguon)
+        if thieu_ngay.all():
+            raise DuLieuKhongHopLeError(f"{nguon}: cột ngay thiếu toàn bộ")
+        if thieu_gia.all():
+            raise DuLieuKhongHopLeError(f"{nguon}: cột gia_tri thiếu toàn bộ")
+
+        so_thieu = int(thieu_ngay.sum() + thieu_gia.sum())
+        bang.loc[thieu_ngay, "ngay"] = None
+        bang.loc[thieu_gia, "gia_tri"] = None
+        if cfg_nguon.get("giu_marker_thieu", False):
+            dong_loai = thieu_ngay
+        else:
+            dong_loai = thieu_ngay | thieu_gia
+        bang = bang[~dong_loai].reset_index(drop=True)
+        logger.info(
+            "%s - xu_ly_thieu: vào %d dòng, ra %d dòng, %d ô thiếu gốc",
+            nguon, len(df), len(bang), so_thieu,
+        )
+        return bang, so_thieu
 
     def chuan_hoa(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, int]:
-        """Chuẩn hóa danh mục và đơn vị.
+        """Chuẩn hóa danh mục, đơn vị, vùng và đưa về cột của bảng sạch từng nguồn.
+
+        Bảng giá (EIA, PVOIL, Petrolimex) có cột ngay, ma_chuoi, nguon, khu_vuc, gia_goc,
+        don_vi. Treasury còn ngay_ty_gia, ty_gia; GPR còn ngay, gpr; OxCGRT còn ngay,
+        khu_vuc, stringency. Đổi tên cột kỹ thuật không được tính vào số lỗi.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng của một nguồn, đã qua chuyen_kieu.
             nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
 
         Trả về:
-            Tuple gồm bảng chuẩn hóa và số ô danh mục đã xử lý.
+            Tuple gồm bảng chuẩn hóa và số ô danh mục đã sửa.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Dùng mapping YAML cho nhãn sản phẩm, đơn vị, vùng; đếm nhãn cần sửa thực sự và kiểm
-                tra mã không nhận diện.
+            ThieuCotError: Khi thiếu cột raw bắt buộc.
+            DuLieuKhongHopLeError: Khi gặp mã chuỗi, đơn vị lạ hoặc nguồn chưa khai báo.
         """
-        pass
+        cfg_nguon = self._lay_cau_hinh_nguon(nguon)
+        self._kiem_tra_bang_tho(df, nguon)
+        bang = df.copy()
+
+        if "mapping_chuoi" in cfg_nguon:
+            ma_chuoi, so_chuoi = self._chuan_hoa_nhan(
+                bang["chuoi"], cfg_nguon["mapping_chuoi"], nguon, "chuoi"
+            )
+            don_vi, so_don_vi = self._chuan_hoa_nhan(
+                bang["don_vi"], self.cau_hinh["mapping_don_vi"], nguon, "don_vi"
+            )
+            khu_vuc, so_khu_vuc = self._chuan_hoa_khu_vuc(bang["khu_vuc"])
+            ket_qua = pd.DataFrame(
+                {
+                    "ngay": bang["ngay"],
+                    "ma_chuoi": ma_chuoi,
+                    "nguon": bang["nguon"],
+                    "khu_vuc": khu_vuc,
+                    "gia_goc": bang["gia_tri"],
+                    "don_vi": don_vi,
+                }
+            )
+            so_sua = so_chuoi + so_don_vi + so_khu_vuc
+        elif nguon in self.CAU_TRUC_TRA_CUU:
+            cot_ngay, cot_gia_tri = self.CAU_TRUC_TRA_CUU[nguon]
+            ket_qua = pd.DataFrame({cot_ngay: bang["ngay"]})
+            so_sua = 0
+            if "cot_quoc_gia" in cfg_nguon:
+                ket_qua["khu_vuc"], so_sua = self._chuan_hoa_khu_vuc(bang["khu_vuc"])
+            ket_qua[cot_gia_tri] = bang["gia_tri"]
+        else:
+            raise DuLieuKhongHopLeError(f"Chưa khai báo cấu trúc bảng sạch cho nguồn: {nguon}")
+
+        ket_qua = ket_qua.reset_index(drop=True)
+        logger.info("%s - chuan_hoa: %d dòng, %d ô danh mục đã sửa", nguon, len(ket_qua), so_sua)
+        return ket_qua, so_sua
 
     def bo_trung(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, int]:
-        """Xử lý bản ghi trùng theo khóa của từng nguồn.
+        """Xử lý bản ghi trùng theo khóa nghiệp vụ của từng nguồn.
+
+        Chỉ xóa bản sao giống hệt (cùng khóa và cùng giá trị). Cùng khóa nhưng khác giá trị là
+        mâu thuẫn nên báo lỗi, không tự lấy trung bình.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng đã chuẩn hóa của một nguồn (đầu ra của chuan_hoa).
             nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
 
         Trả về:
-            Tuple gồm bảng sau bỏ trùng và số dòng trùng đã xử lý.
+            Tuple gồm bảng sau bỏ trùng và số dòng trùng đã loại.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Bỏ bản sao giống nhau; kiểm tra khóa có giá mâu thuẫn, không tự lấy trung bình; ghi
-                số dòng loại.
+            ThieuCotError: Khi thiếu cột khóa.
+            DuLieuKhongHopLeError: Khi bảng rỗng hoặc có khóa trùng nhưng giá trị khác nhau.
         """
-        pass
+        cfg_nguon = self._lay_cau_hinh_nguon(nguon)
+        if df.empty:
+            raise DuLieuKhongHopLeError(f"{nguon}: bảng rỗng")
+        cot_khoa = self._cot_khoa(nguon, cfg_nguon)
+        cot_thieu = [cot for cot in cot_khoa if cot not in df.columns]
+        if cot_thieu:
+            raise ThieuCotError(f"{nguon}: thiếu cột khóa {cot_thieu}")
+
+        bang = df.drop_duplicates().reset_index(drop=True)
+        so_trung = len(df) - len(bang)
+        so_dong_mau_thuan = int(bang.duplicated(subset=cot_khoa, keep=False).sum())
+        if so_dong_mau_thuan:
+            raise DuLieuKhongHopLeError(
+                f"{nguon}: {so_dong_mau_thuan} dòng trùng khóa {cot_khoa} nhưng khác giá trị"
+            )
+        logger.info(
+            "%s - bo_trung: vào %d dòng, ra %d dòng, %d bản sao đã loại",
+            nguon, len(df), len(bang), so_trung,
+        )
+        return bang, so_trung
 
     def lam_sach_tung_nguon(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, dict[str, int]]:
         """Điều phối làm sạch một nguồn.
