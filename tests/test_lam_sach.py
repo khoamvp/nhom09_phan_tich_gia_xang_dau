@@ -116,9 +116,39 @@ def test_lam_sach_tai_lap(bang_tho) -> None:
     pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
 
 
-def test_lam_sach_merge_khong_nhan_dong() -> None:
+def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
     """Kiểm thử: Fixture OxCGRT nhiều nước/ngày; kiểm tra merge không nhân số dòng giá."""
-    pass
+    bo_sung = pd.DataFrame(
+        [
+            # Thêm nhiều quốc gia khác trong cùng ngày 2020-04-01
+            ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "40", "index", "JPN"],
+            ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "100", "index", "GBR"],
+            # Thêm một ngày khác (2020-04-02) có 1 dòng giá và nhiều nước OxCGRT
+            ["eia", "eia.json", "2020-04-02", "RBRTE", "82", "$/BBL", "europe"],
+            ["gpr", "gpr_daily.xls", "20200402", "GPRD", "110", "index", "toan_cau"],
+            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "65", "index", "VNM"],
+            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "85", "index", "USA"],
+            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "45", "index", "JPN"],
+        ],
+        columns=bang_tho.columns,
+    )
+    df_tho = pd.concat([bang_tho, bo_sung], ignore_index=True)
+
+    df_sach = lam_sach(df_tho)
+
+    # 7 dòng giá ngày 2020-04-01 + 1 dòng giá ngày 2020-04-02 = 8 dòng, không bị nhân theo số nước
+    assert len(df_sach) == 8
+    assert not df_sach.duplicated(subset=["ngay", "ma_chuoi", "nguon", "khu_vuc"]).any()
+
+    ngay_1 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-01")]
+    assert len(ngay_1) == 7
+    assert (ngay_1["so_quoc_gia"] == 4).all()
+    assert (ngay_1["stringency"] == pytest.approx(70.0)).all()
+
+    ngay_2 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-02")]
+    assert len(ngay_2) == 1
+    assert ngay_2["so_quoc_gia"].iloc[0] == 3
+    assert ngay_2["stringency"].iloc[0] == pytest.approx(65.0)
 
 
 def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
@@ -148,9 +178,27 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:
     """Kiểm thử: Fixture raw không lỗi; kiểm tra bốn số đếm đều 0, không nhầm NA cấu trúc là lỗi."""
-    pass
+    
 
 
 def test_ghep_ty_gia_khong_dung_tuong_lai() -> None:
     """Kiểm thử: Hai mốc hiệu lực bao quanh ngày giá; chỉ được chọn tỷ giá không sau ngày giá."""
-    pass
+    df_khong_ty_gia = bang_tho[bang_tho["nguon"] != "treasury"].copy()
+
+    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 2020-03-30 và 2020-04-02
+    moc_ty_gia = pd.DataFrame(
+        [
+            ["treasury", "usd_vnd.csv", "2020-03-30", "Vietnam-Dong", "23000", "VND/USD", "viet_nam"],
+            ["treasury", "usd_vnd.csv", "2020-04-02", "Vietnam-Dong", "25000", "VND/USD", "viet_nam"],
+        ],
+        columns=bang_tho.columns,
+    )
+    df_tho = pd.concat([df_khong_ty_gia, moc_ty_gia], ignore_index=True)
+
+    df_sach = lam_sach(df_tho)
+
+    # Dù 2020-04-02 gần hơn 2020-03-30, vẫn chỉ được chọn mốc quá khứ 23000
+    assert (df_sach["ty_gia"] == 23000).all()
+    assert (df_sach["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
+    assert (df_sach["ngay_ty_gia"] <= df_sach["ngay"]).all()
+    
