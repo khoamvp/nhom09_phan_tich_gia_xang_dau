@@ -71,9 +71,10 @@ class GhepDuLieu:
         if nguon_da_thay != nguon_ky_vong:
             raise DuLieuKhongHopLeError("Thiếu nguồn giá bắt buộc")
         
-        # thực hiện nối 3 bảng gia lại với nhau
+        # thực hiện nối 3 bảng gia lại với nhau va doi ten gia tri thanh gia goc
         tong_dong_ky_vong = sum(len(bang) for bang in cac_bang_hop_le)
         df_gia = pd.concat(cac_bang_hop_le, ignore_index=True)
+        df_gia.rename(columns={"gia_tri": "gia_goc","chuoi":"ma_chuoi"})
 
         if len(df_gia) != tong_dong_ky_vong:
             raise DuLieuKhongHopLeError(
@@ -153,9 +154,7 @@ class GhepDuLieu:
         #sắp ngày k merge_asof backward
         df_gia = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
 
-        df_ty_gia = (
-            ty_gia[["ngay", "gia_tri"]]
-            .copy()
+        df_ty_gia = (ty_gia[["ngay", "gia_tri"]].copy()
             .rename(columns={"ngay": "ngay_ty_gia", "gia_tri": "ty_gia"})
             .sort_values("ngay_ty_gia", kind="mergesort")
             .reset_index(drop=True)
@@ -239,55 +238,95 @@ class GhepDuLieu:
         """Quy đổi giá về VND/lít.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu.
+            DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Đọc hệ số thùng/gallon từ YAML, nhân tỷ giá cho giá USD; giá VN giữ nguyên. Không
-                ghi đè giá gốc.
+                thức
         """
-        pass
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá không hợp lệ hoặc đang rỗng")
+        
+        df_gia=df.copy()
+        thung=self.cau_hinh["quy_doi"]["lit_mot_thung"]
+        gallon=self.cau_hinh["quy_doi"]["lit_mot_gallon_my"]
+        if thung <= 0 or gallon <= 0:
+            raise DuLieuKhongHopLeError("Hệ số quy đổi thể tích phải lớn hơn 0")
+        dv_thung , dv_gal, dv_vnd = self.cau_hinh["mapping_don_vi"].values()
+        df_gia["gia_vnd_lit"] = float("nan")
+        la_vnd = df_gia["don_vi"] == dv_vnd
+        la_thung = df_gia["don_vi"] == dv_thung
+        la_gallon = df_gia["don_vi"] == dv_gal
+        
+        df_gia.loc[la_vnd, "gia_vnd_lit"] = df_gia.loc[la_vnd, "gia_goc"]
+        df_gia.loc[la_thung, "gia_vnd_lit"] = (
+            df_gia.loc[la_thung, "gia_goc"] * df_gia.loc[la_thung, "ty_gia"] / thung
+        )
+        df_gia.loc[la_gallon, "gia_vnd_lit"] = (
+            df_gia.loc[la_gallon, "gia_goc"] * df_gia.loc[la_gallon, "ty_gia"] / gallon
+        )
+
+        return df_gia
+                
 
     def phan_loai(self, df: pd.DataFrame) -> pd.DataFrame:
         """Phân loại từng chuỗi giá.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            Bảng giá có các cột phân loại.
+            Bảng giá có các cột phân loại
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+                thức
 
         Gợi ý triển khai:
             Dùng mapping YAML để gắn loại sản phẩm, nhóm nhiên liệu, thị trường và đơn vị; báo
-                mã lạ.
+                mã lạ
         """
-        pass
+        
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá không hợp lệ hoặc đang rỗng")
+
+        bang_phan_loai = self.cau_hinh["phan_loai"]
+        ma_hien_co = set(df["ma_chuoi"].astype(str).unique())
+        ma_la = ma_hien_co - set(bang_phan_loai.keys())
+        if ma_la:
+            raise DuLieuKhongHopLeError(
+                f"Phát hiện mã chuỗi lạ chưa khai báo trong cấu hình"
+            )
+
+        df_gia = df.copy()
+        cac_cot_phan_loai = bang_phan_loai["brent"].keys()
+        for ten_cot in cac_cot_phan_loai:
+            for ma,thong_tin in bang_phan_loai.items():
+                anh_xa = {ma: thong_tin[ten_cot]}
+                df_gia[ten_cot] = df_gia["ma_chuoi"].map(anh_xa)
+        return df_gia
+         
+                
+        
 
     def gan_su_kien(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Gắn sự kiện, năm và tháng theo ngày.
+        """Gắn sự kiện, năm và tháng theo ngày
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            Bảng giá có su_kien, nam, thang.
+            Bảng giá có su_kien, nam, thang
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+                thức
 
         Gợi ý triển khai:
-            Đọc cửa sổ sự kiện từ YAML; phân biệt đối chứng và dữ liệu đệm ngoài phạm vi.
+            Đọc cửa sổ sự kiện từ YAML; phân biệt đối chứng và dữ liệu đệm ngoài phạm vi
         """
         pass
 
