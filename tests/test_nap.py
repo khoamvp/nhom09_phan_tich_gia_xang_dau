@@ -1,7 +1,8 @@
 """Kiểm thử giai đoạn nạp dữ liệu."""
 
 from __future__ import annotations
-
+import os
+import stat
 import shutil
 import sys
 from pathlib import Path
@@ -70,8 +71,18 @@ def test_nap_du_lieu_thieu_tep(
         duong_dan_nguon = ban_sao_mau / cau_hinh_nguon["tep"]
         assert duong_dan_nguon.exists(), (f"Thiếu fixture của nguồn {ten_nguon}")
         if duong_dan_nguon.is_dir():
+            for muc in [duong_dan_nguon, *duong_dan_nguon.rglob("*")]: 
+                os.chmod(muc, stat.S_IWRITE)
+                """Giải thích:
+                - rglob("*"): tìm mọi file và thư mục con ở mọi cấp
+                -[duong_dan_nguon, *...]:
+                    +Tạo một danh sách gồm chính thư mục gốc và tất cả những gì nằm bên trong nó. 
+                    +Dấu * có tác dụng trải kết quả của rglob vào danh sách
+                -os.chmod(muc, stat.S_IWRITE) cho phép ghi vào từng mục (giống bỏ read-only trên file trong window)."""
+                
             shutil.rmtree(duong_dan_nguon)
         else:
+            os.chmod(duong_dan_nguon, stat.S_IWRITE)
             duong_dan_nguon.unlink()
 
         with pytest.raises(DoAnError):
