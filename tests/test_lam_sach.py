@@ -10,14 +10,21 @@ import pandas as pd
 import pytest
 
 THU_MUC_GOC = Path(__file__).resolve().parent.parent
+GOC = THU_MUC_GOC
 if str(THU_MUC_GOC / "src") not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
 from gia_xang_dau.cau_hinh import CauHinh  # noqa: E402
-from gia_xang_dau.lam_sach import GhepDuLieu, LamSachDuLieu  # noqa: E402
-from gia_xang_dau.lop_co_so import DuLieuKhongHopLeError  # noqa: E402
-
-
+from gia_xang_dau.lam_sach import (  # noqa: E402
+    GhepDuLieu,
+    LamSachDuLieu,
+    lam_sach,
+    thong_ke_lam_sach,
+)
+from gia_xang_dau.lop_co_so import (  # noqa: E402
+    DuLieuKhongHopLeError,
+    ThieuCotError,
+)
 def _tao_raw_sach_6_nguon() -> pd.DataFrame:
     """Tạo bảng raw mẫu đủ 6 nguồn, không có khuyết tật để kiểm thử."""
     return pd.DataFrame(
@@ -80,22 +87,88 @@ def _tao_raw_sach_6_nguon() -> pd.DataFrame:
     )
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_lam_sach_hop_le() -> None:
-    """Kiểm thử: Fixture hợp lệ có sáu nguồn; kiểm tra schema sạch, đơn vị, khóa và dữ liệu ghép."""
-    pass
+
+@pytest.fixture
+def bang_tho():
+    cot = ["nguon", "tep", "ngay", "chuoi", "gia_tri", "don_vi", "khu_vuc"]
+
+    du_lieu = [
+        ["eia", "eia.json", "2020-04-01", "RBRTE", "80", "$/BBL", "europe"],
+        ["eia", "eia.json", "2020-04-01", "EER_EPMRU_PF4_Y35NY_DPG", "2", "$/GAL", "new_york_harbor"],
+        ["eia", "eia.json", "2020-04-01", "EER_EPD2DXL0_PF4_Y35NY_DPG", "3", "$/GAL", "new_york_harbor"],
+        ["pvoil", "pvoil.csv", "2020-04-01", "xang_e5_ron_92_ii", "20000", "VND/lit", "khong_ro"],
+        ["pvoil", "pvoil.csv", "2020-04-01", "dau_do_0_05s_ii", "18000", "VND/lit", "khong_ro"],
+        ["petrolimex", "petrolimex.csv", "2020-04-01", "xang_e5_ron_92_ii_zone1_price", "21000", "VND/lit", "zone1"],
+        ["petrolimex", "petrolimex.csv", "2020-04-01", "do_0_05s_ii_zone1_price", "19000", "VND/lit", "zone1"],
+        ["treasury", "usd_vnd.csv", "2020-03-31", "Vietnam-Dong", "23000", "VND/USD", "viet_nam"],
+        ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],
+        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "60", "index", "VNM"],
+        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "80", "index", "USA"]
+    ]
+
+    return pd.DataFrame(du_lieu, columns=cot)
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
+def test_lam_sach_hop_le(bang_tho) -> None:
+    """Kiểm tra schema sạch, đơn vị, khóa và dữ liệu ghép."""
+
+    cau_hinh = CauHinh.tu_tep(GOC / "cau_hinh.yaml")
+    df_sach = lam_sach(bang_tho)
+
+    # Kiểm tra kiểu dữ liệu trả về
+    assert isinstance(df_sach, pd.DataFrame)
+
+    # Kiểm tra schema sạch
+    assert list(df_sach.columns) == cau_hinh["schema"]["sach"]
+
+    # Kiểm tra số dòng giá
+    assert len(df_sach) == 7
+
+    # Kiểm tra chỉ còn ba nguồn giá
+    assert set(df_sach["nguon"]) == {"eia", "pvoil", "petrolimex"}
+
+    # Kiểm tra khóa không trùng
+    khoa = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
+    assert not df_sach.duplicated(subset=khoa).any()
+
+    # Kiểm tra đơn vị đã chuẩn hóa
+    assert set(df_sach["don_vi"]) == {"usd_thung", "usd_gallon", "vnd_lit"}
+
+    # Kiểm tra dữ liệu được ghép
+    assert (df_sach["gpr"] == 100).all()
+    assert (df_sach["stringency"] == 70).all()
+    assert (df_sach["so_quoc_gia"] == 2).all()
+
+    # Kiểm tra quy đổi giá Brent
+    brent = df_sach[df_sach["ma_chuoi"] == "brent"].iloc[0]
+    assert brent["ty_gia"] == 23000
+    assert brent["gia_vnd_lit"] == pytest.approx(80 * 23000 / cau_hinh["quy_doi"]["lit_mot_thung"])
+
+
 def test_lam_sach_bang_rong() -> None:
-    """Kiểm thử: DataFrame rỗng; kiểm tra DuLieuKhongHopLeError bằng pytest.raises."""
-    pass
+    """Kiểm tra DataFrame rỗng."""
 
+    df = pd.DataFrame(columns=[
+        "nguon", "tep", "ngay", "chuoi",
+        "gia_tri", "don_vi", "khu_vuc"
+    ])
+    with pytest.raises(DuLieuKhongHopLeError):
+        lam_sach(df)
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
 def test_lam_sach_thieu_cot() -> None:
-    """Kiểm thử: Bỏ một cột raw bắt buộc; kiểm tra ThieuCotError."""
-    pass
+    """Kiểm tra bảng thô thiếu cột bắt buộc."""
+
+    df = pd.DataFrame({
+        "nguon": ["eia"],
+        "tep": ["eia.json"],
+        "ngay": ["2020-04-01"],
+        "chuoi": ["RBRTE"],
+        "don_vi": ["$/BBL"],
+        "khu_vuc": ["europe"]
+    })
+
+    with pytest.raises(ThieuCotError):
+        lam_sach(df)
 
 
 def test_lam_sach_cot_toan_thieu() -> None:
@@ -137,18 +210,20 @@ def test_lam_sach_cot_toan_thieu() -> None:
         bo_lam_sach.xu_ly_thieu(df_thieu_ngay, "pvoil")
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_lam_sach_khong_sua_input() -> None:
-    """Kiểm thử: Sao chép bảng trước khi clean; dùng assert_frame_equal để kiểm tra input không
-    đổi.
-    """
-    pass
+def test_lam_sach_khong_sua_input(bang_tho) -> None:
+    """Kiểm tra bảng thô không bị thay đổi sau khi làm sạch."""
 
+    ban_sao = bang_tho.copy(deep=True)
+    lam_sach(bang_tho)
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_lam_sach_tai_lap() -> None:
-    """Kiểm thử: Gọi hai lần trên cùng dữ liệu; so sánh hai bảng kết quả."""
-    pass
+    pd.testing.assert_frame_equal(bang_tho, ban_sao)
+
+def test_lam_sach_tai_lap(bang_tho) -> None:
+    """Kiểm tra hai lần làm sạch cho cùng kết quả."""
+    df_sach_1 = lam_sach(bang_tho)
+    df_sach_2 = lam_sach(bang_tho)
+
+    pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
 
 
 @pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
@@ -157,10 +232,29 @@ def test_lam_sach_merge_khong_nhan_dong() -> None:
     pass
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_thong_ke_lam_sach_tinh_tay() -> None:
-    """Kiểm thử: Fixture lỗi biết trước đáp số; đối chiếu đúng bốn khóa và số nguyên tính tay."""
-    pass
+def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
+    """Kiểm tra thống kê bốn loại khuyết tật bằng đáp số tính tay."""
+
+    du_lieu_loi = pd.DataFrame([
+        ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],
+        ["gpr", "gpr_daily.xls", "20200402", "GPRD", "", "index", "toan_cau"],
+        ["gpr", "gpr_daily.xls", "20200403", "GPRD", "abc", "index", "toan_cau"]
+    ], columns=bang_tho.columns)
+
+    df_tho = pd.concat([bang_tho, du_lieu_loi], ignore_index=True)
+
+    df_sach = lam_sach(df_tho)
+    thong_ke = thong_ke_lam_sach(df_tho, df_sach)
+
+    mong_doi = {
+        "gia_tri_thieu": 1,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 1,
+        "danh_muc_chuan_hoa": 14
+    }
+
+    assert thong_ke == mong_doi
+    assert all(type(gia_tri) is int for gia_tri in thong_ke.values())
 
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:

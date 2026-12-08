@@ -11,6 +11,8 @@ from src.gia_xang_dau.cau_hinh import CauHinh
 from src.gia_xang_dau.phan_tich import PhanTichGia
 from src.gia_xang_dau.lop_co_so import DoAnError, DuLieuKhongHopLeError
 from src.gia_xang_dau.nap import BoNapDuLieu
+from src.gia_xang_dau.lam_sach import LamSachDuLieu, GhepDuLieu
+from src.gia_xang_dau.phan_tich import BangGia
 import logging
 
 logger = logging.getLogger(__name__)
@@ -116,7 +118,66 @@ def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
         Đọc interim đúng kiểu raw, gọi bao_cao_lam_sach(); lưu bảng chung, hai bảng chuyên biệt
             và bảng thống kê.
     """
-    pass
+def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
+    """Chạy giai đoạn làm sạch."""
+
+    if not isinstance(cau_hinh, CauHinh):
+        raise DuLieuKhongHopLeError("Cấu hình không hợp lệ")
+
+    goc = Path(__file__).resolve().parent
+
+    # 1. Lấy các đường dẫn từ cấu hình
+    muc_duong_dan = cau_hinh["duong_dan"]
+    tep_bang_tho = goc / muc_duong_dan["interim"]
+    tep_bang_sach = goc / muc_duong_dan["bang_sach"]
+    tep_dau_tho = goc / muc_duong_dan["dau_tho"]
+    tep_thanh_pham = goc / muc_duong_dan["thanh_pham"]
+    tep_audit = goc / muc_duong_dan["audit"]
+
+    # 2. Đọc bảng thô
+    if not tep_bang_tho.is_file():
+        raise DoAnError(f"Không tìm thấy bảng thô: {tep_bang_tho}")
+
+    logger.info("Bắt đầu giai đoạn làm sạch")
+
+    try:
+        df_tho = pd.read_csv(tep_bang_tho, dtype=str, keep_default_na=False)
+    except (OSError, ValueError) as err:
+        raise DoAnError(f"Lỗi khi đọc bảng thô: {err}") from err
+
+    # 3. Khởi tạo bộ ghép và bộ làm sạch
+    bo_ghep = GhepDuLieu(cau_hinh)
+    bo_lam_sach = LamSachDuLieu(cau_hinh, bo_ghep)
+
+    # 4. Chạy quy trình làm sạch
+    df_sach, thong_ke, audit = bo_lam_sach.bao_cao_lam_sach(df_tho)
+
+    # 5. Sử dụng BangGia để kiểm tra và phân chia bảng
+    bang_gia = BangGia(df_sach, cau_hinh)
+
+    df_sach = bang_gia.lay_tat_ca()
+    df_dau_tho = bang_gia.lay_gia_dau_tho()
+    df_thanh_pham = bang_gia.lay_gia_thanh_pham()
+
+    # 6. Kiểm tra số dòng sau khi phân chia
+    if len(df_dau_tho) + len(df_thanh_pham) != len(df_sach):
+        raise DuLieuKhongHopLeError("Số dòng hai bảng chuyên biệt không khớp bảng sạch chung")
+
+    # 7. Lưu các bảng kết quả
+    _luu_csv(df_sach, tep_bang_sach)
+    _luu_csv(df_dau_tho, tep_dau_tho)
+    _luu_csv(df_thanh_pham, tep_thanh_pham)
+    _luu_csv(audit, tep_audit)
+
+    # 8. Ghi nhật ký
+    logger.info("Số dòng bảng thô: %d", len(df_tho))
+    logger.info("Số dòng bảng sạch: %d", len(df_sach))
+    logger.info("Số dòng bảng dầu thô: %d", len(df_dau_tho))
+    logger.info("Số dòng bảng thành phẩm: %d", len(df_thanh_pham))
+    logger.info("Thống kê làm sạch: %s", thong_ke)
+    logger.info("Hoàn thành giai đoạn làm sạch")
+
+    return df_sach
 
 
 def _tao_phan_tich(cau_hinh: CauHinh) -> PhanTichGia:
