@@ -3,12 +3,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DoAnError, DuLieuKhongHopLeError, ThieuCotError
-
 
 
 class GhepDuLieu:
@@ -93,9 +93,7 @@ class GhepDuLieu:
         """
         pass
 
-    def ghep_boi_canh(
-        self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame
-    ) -> pd.DataFrame:
+    def ghep_boi_canh(self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame) -> pd.DataFrame:
         """Ghép GPR và OxCGRT vào cả hai thị trường.
 
         Tham số:
@@ -233,32 +231,31 @@ class LamSachDuLieu:
         Gợi ý triển khai:
             Kiểm tra schema raw, bảng rỗng và mã nguồn; sao chép từng bảng để không sửa input.
         """
+        if not isinstance(df, pd.DataFrame):
+            raise DuLieuKhongHopLeError("Đầu vào phải là DataFrame")
         if df.empty:
-                raise DuLieuKhongHopLeError("Bảng dữ liệu thô rỗng")
+            raise DuLieuKhongHopLeError("Bảng dữ liệu thô rỗng")
+
         cac_cot = self.cau_hinh["schema"]["raw"]
         cot_thieu = set(cac_cot) - set(df.columns)
         if cot_thieu:
-                raise ThieuCotError(f"Bảng thô thiếu cột: {sorted(cot_thieu)}")
+            raise ThieuCotError(f"Bảng thô thiếu cột: {sorted(cot_thieu)}")
 
         nguon_hop_le = set(self.cau_hinh["nguon"])
-
         if not df["nguon"].isin(nguon_hop_le).all():
             raise DuLieuKhongHopLeError("Bảng thô chứa mã nguồn không hợp lệ")
 
         cac_bang = {}
         for nguon, bang in df.groupby("nguon"):
             cac_bang[nguon] = bang.copy()
-        nguon_thieu = nguon_hop_le - set(cac_bang)
 
+        nguon_thieu = nguon_hop_le - set(cac_bang)
         if nguon_thieu:
             raise DuLieuKhongHopLeError(f"Bảng thô thiếu nguồn: {sorted(nguon_thieu)}")
 
+        return cac_bang
 
-        
-
-    def chuyen_kieu(
-        self, df: pd.DataFrame, nguon: str
-    ) -> tuple[pd.DataFrame, int]:
+    def chuyen_kieu(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Chuẩn hóa kiểu ngày và số theo nguồn.
 
         Tham số:
@@ -278,9 +275,7 @@ class LamSachDuLieu:
         """
         pass
 
-    def xu_ly_thieu(
-        self, df: pd.DataFrame, nguon: str
-    ) -> tuple[pd.DataFrame, int]:
+    def xu_ly_thieu(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Xử lý giá trị thiếu theo trường áp dụng.
 
         Tham số:
@@ -300,9 +295,7 @@ class LamSachDuLieu:
         """
         pass
 
-    def chuan_hoa(
-        self, df: pd.DataFrame, nguon: str
-    ) -> tuple[pd.DataFrame, int]:
+    def chuan_hoa(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Chuẩn hóa danh mục và đơn vị.
 
         Tham số:
@@ -322,9 +315,7 @@ class LamSachDuLieu:
         """
         pass
 
-    def bo_trung(
-        self, df: pd.DataFrame, nguon: str
-    ) -> tuple[pd.DataFrame, int]:
+    def bo_trung(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Xử lý bản ghi trùng theo khóa của từng nguồn.
 
         Tham số:
@@ -363,7 +354,6 @@ class LamSachDuLieu:
                 README; tránh đếm hai lần.
         """
         bang = df.copy()
-
         bang, so_thieu = self.xu_ly_thieu(bang, nguon)
         bang, so_sai_kieu = self.chuyen_kieu(bang, nguon)
         bang, so_chuan_hoa = self.chuan_hoa(bang, nguon)
@@ -378,9 +368,7 @@ class LamSachDuLieu:
 
         return bang, thong_ke
 
-    def _chay_co_thong_ke(
-        self, df: pd.DataFrame
-    ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
+    def _chay_co_thong_ke(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Chạy quy trình làm sạch kèm thống kê chi tiết.
 
         Tham số:
@@ -397,11 +385,43 @@ class LamSachDuLieu:
             Tách sáu nguồn, clean từng nguồn, cộng số lỗi, gọi bộ ghép; lưu số dòng trước/sau và
                 lý do cho từng bước.
         """
-        pass
+        bang_tho = df.copy()
+        cac_bang = self.tach_nguon(bang_tho)
+        cac_bang_sach = {}
+        cac_dong_audit = []
 
-    def bao_cao_lam_sach(
-        self, df: pd.DataFrame
-    ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
+        tong_thong_ke = {
+            "gia_tri_thieu": 0,
+            "ban_ghi_trung": 0,
+            "kieu_sai": 0,
+            "danh_muc_chuan_hoa": 0
+        }
+
+        for nguon, bang in cac_bang.items():
+            bang_sach, thong_ke = self.lam_sach_tung_nguon(bang, nguon)
+            cac_bang_sach[nguon] = bang_sach
+
+            cac_dong_audit.append({
+                "nguon": nguon,
+                "buoc": "tong_hop_lam_sach",
+                "so_dong_vao": len(bang),
+                "so_dong_ra": len(bang_sach),
+                "so_dong_loai": len(bang) - len(bang_sach),
+                "so_o_xu_ly": thong_ke["gia_tri_thieu"] + thong_ke["kieu_sai"] + thong_ke["danh_muc_chuan_hoa"],
+                "ly_do": "Tong hop lam sach tung nguon"
+            })
+
+            for khoa in tong_thong_ke:
+                tong_thong_ke[khoa] += thong_ke[khoa]
+
+        df_sach = self.bo_ghep.ghep_tat_ca(cac_bang_sach)
+        audit = pd.DataFrame(cac_dong_audit)
+
+        return df_sach, tong_thong_ke, audit
+        
+
+
+    def bao_cao_lam_sach(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Cung cấp dữ liệu sạch và thống kê cho CLI.
 
         Tham số:
@@ -418,7 +438,9 @@ class LamSachDuLieu:
             Dùng chung _chay_co_thong_ke(), để CLI tự ghi tệp. Không gọi phương thức private từ
                 ngoài lớp.
         """
-        pass
+        # bao_cao_lam_sach là phương thức public, nhưng _chay_co_thong_ke là private.
+        # việc này cung cấp giao diện công khai cho bên ngoài sử dụng ở file chay.py thay vì truy cập vào  logic nội bộ
+        return self._chay_co_thong_ke(df)
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Trả bảng sạch chung từ bảng thô.
@@ -437,11 +459,11 @@ class LamSachDuLieu:
             Dùng cùng quy trình làm sạch có thống kê; trả bảng sạch duy nhất, không sửa input
                 hay ghi tệp.
         """
-        pass
+        # Mục đích chỉ cung câp giao diện public, nhưng trong chay.py chỉ cần dùng bao_cao_lam_sach để lấy thống kê
+        df_sach, _, _ = self._chay_co_thong_ke(df)
+        return df_sach
 
-    def thong_ke_lam_sach(
-        self, truoc: pd.DataFrame, sau: pd.DataFrame
-    ) -> dict[str, int]:
+    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         """Đếm bốn loại khuyết tật đã xử lý.
 
         Tham số:
@@ -460,9 +482,25 @@ class LamSachDuLieu:
             Tái sử dụng quy tắc từ bảng trước và đối chiếu bảng sau; không chỉ trừ số dòng,
                 không phụ thuộc trạng thái lần chạy trước.
         """
-        pass
+        # Hàm này giúp kiểm tra xem bảng sau có thực sự được tạo ra từ bảng truoc theo đúng quy tắc làm sạch.
+        if not isinstance(sau, pd.DataFrame):
+            raise DuLieuKhongHopLeError("Bảng sau phải là DataFrame")
 
+        df_sach, thong_ke, _ = self._chay_co_thong_ke(truoc)
+        khoa = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
 
+        try:
+            bang_1 = df_sach.sort_values(khoa).reset_index(drop=True)
+            bang_2 = sau.sort_values(khoa).reset_index(drop=True)
+            #check_dtype False: không kiểm tra kiểu dữ liệu, chỉ kiểm tra giá trị
+            #check_like True: không quan tâm đến thứ tự cột, chỉ quan tâm đến giá trị trong các cột
+            pd.testing.assert_frame_equal(bang_1, bang_2, check_dtype=False, check_like=True)
+        except (AssertionError, KeyError) as err:
+            raise DuLieuKhongHopLeError("Bảng sau không khớp kết quả làm sạch") from err
+
+        return thong_ke
+
+# 2 Hàm ngoài hổ trợ người dùng gọi trực tiếp, không cần khai báo LamSachDuLieu hay GhepDuLieu.
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """Làm sạch qua giao diện bắt buộc.
 
@@ -479,7 +517,11 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         Tạo LamSachDuLieu và GhepDuLieu, gọi lam_sach(); không sửa input. Wrapper chỉ tạo đối
             tượng và gọi phương thức, không chứa thuật toán.
     """
-    pass
+    goc = Path(__file__).resolve().parents[2]
+    cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
+    bo_ghep = GhepDuLieu(cau_hinh)
+    bo_lam_sach = LamSachDuLieu(cau_hinh, bo_ghep)
+    return bo_lam_sach.lam_sach(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
@@ -499,4 +541,8 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         Tạo bộ làm sạch, gọi thong_ke_lam_sach(truoc, sau); không dựa vào biến toàn cục. Wrapper
             chỉ tạo đối tượng và gọi phương thức, không chứa thuật toán.
     """
-    pass
+    goc = Path(__file__).resolve().parents[2]
+    cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
+    bo_ghep = GhepDuLieu(cau_hinh)
+    bo_lam_sach = LamSachDuLieu(cau_hinh, bo_ghep)
+    return bo_lam_sach.thong_ke_lam_sach(truoc, sau)
