@@ -41,8 +41,11 @@ nguon:
     - series
     - value
     - units
-    dinh_dang_ngay: null
-    gia_tri_na: null
+    dinh_dang_ngay: '%Y-%m-%d'
+    gia_tri_na:
+    - ''
+    - NA
+    giu_marker_thieu: true
   pvoil:
     tep: raw/raw_pvoil_oilprice.csv
     cot_ngay: date
@@ -94,8 +97,10 @@ nguon:
     - Effective Date
     - Country - Currency Description
     - Exchange Rate
-    dinh_dang_ngay: null
-    gia_tri_na: null
+    dinh_dang_ngay: '%Y-%m-%d'
+    gia_tri_na:
+    - ''
+    - NA
     dau_thap_phan: null
     dau_hang_nghin: null
   gpr:
@@ -109,8 +114,10 @@ nguon:
     cot_bat_buoc:
     - DAY
     - GPRD
-    dinh_dang_ngay: null
-    gia_tri_na: null
+    dinh_dang_ngay: '%Y%m%d'
+    gia_tri_na:
+    - ''
+    - NA
   oxcgrt:
     tep: external/OxCGRT_compact_national_v1.csv
     jurisdiction: NAT_TOTAL
@@ -125,8 +132,10 @@ nguon:
     - CountryCode
     - Jurisdiction
     - StringencyIndex_Average
-    dinh_dang_ngay: null
-    gia_tri_na: null
+    dinh_dang_ngay: '%Y%m%d'
+    gia_tri_na:
+    - ''
+    - NA
 thoi_gian:
   bat_dau: '2018-08-22'
   ket_thuc: '2026-04-16'
