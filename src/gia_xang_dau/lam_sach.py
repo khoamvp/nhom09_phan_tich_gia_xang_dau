@@ -353,20 +353,44 @@ class LamSachDuLieu:
             Nhận diện thiếu gốc, đổi kiểu, chuẩn hóa, bỏ trùng và xử lý dòng lỗi theo quy tắc
                 README; tránh đếm hai lần.
         """
-        bang = df.copy()
-        bang, so_thieu = self.xu_ly_thieu(bang, nguon)
-        bang, so_sai_kieu = self.chuyen_kieu(bang, nguon)
-        bang, so_chuan_hoa = self.chuan_hoa(bang, nguon)
-        bang, so_trung = self.bo_trung(bang, nguon)
-
-        thong_ke = {
-            "gia_tri_thieu": so_thieu,
-            "ban_ghi_trung": so_trung,
-            "kieu_sai": so_sai_kieu,
-            "danh_muc_chuan_hoa": so_chuan_hoa
-        }
-
+        bang, thong_ke, _ = self._lam_sach_tung_nguon_co_audit(df, nguon)
         return bang, thong_ke
+
+    def _lam_sach_tung_nguon_co_audit(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, dict[str, int], list[dict[str, object]]]:
+        """Dùng chung bốn thao tác làm sạch và ghi audit ngay sau từng bước."""
+        bang = df.copy()
+        thong_ke = {
+            "gia_tri_thieu": 0,
+            "ban_ghi_trung": 0,
+            "kieu_sai": 0,
+            "danh_muc_chuan_hoa": 0
+        }
+        cac_dong_audit = []
+
+        cac_buoc = [
+            ("xu_ly_thieu", "gia_tri_thieu", self.xu_ly_thieu, "Xu ly gia tri thieu goc"),
+            ("chuyen_kieu", "kieu_sai", self.chuyen_kieu, "Xu ly o sai kieu"),
+            ("chuan_hoa", "danh_muc_chuan_hoa", self.chuan_hoa, "Chuan hoa danh muc va don vi"),
+            ("bo_trung", "ban_ghi_trung", self.bo_trung, "Loai ban ghi trung")
+        ]
+
+        for buoc, khoa, thao_tac, ly_do in cac_buoc:
+            so_dong_vao = len(bang)
+            bang, so_loi = thao_tac(bang, nguon)
+            thong_ke[khoa] = int(so_loi)
+            so_dong_ra = len(bang)
+
+            cac_dong_audit.append({
+                "nguon": nguon,
+                "buoc": buoc,
+                "so_dong_vao": so_dong_vao,
+                "so_dong_ra": so_dong_ra,
+                "so_dong_loai": so_dong_vao - so_dong_ra,
+                "so_o_xu_ly": 0 if khoa == "ban_ghi_trung" else int(so_loi),
+                "ly_do": ly_do
+            })
+
+        return bang, thong_ke, cac_dong_audit
 
     def _chay_co_thong_ke(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Chạy quy trình làm sạch kèm thống kê chi tiết.
@@ -385,8 +409,7 @@ class LamSachDuLieu:
             Tách sáu nguồn, clean từng nguồn, cộng số lỗi, gọi bộ ghép; lưu số dòng trước/sau và
                 lý do cho từng bước.
         """
-        bang_tho = df.copy()
-        cac_bang = self.tach_nguon(bang_tho)
+        cac_bang = self.tach_nguon(df)
         cac_bang_sach = {}
         cac_dong_audit = []
 
@@ -398,8 +421,9 @@ class LamSachDuLieu:
         }
 
         for nguon, bang in cac_bang.items():
-            bang_sach, thong_ke = self.lam_sach_tung_nguon(bang, nguon)
+            bang_sach, thong_ke, audit_nguon = self._lam_sach_tung_nguon_co_audit(bang, nguon)
             cac_bang_sach[nguon] = bang_sach
+            cac_dong_audit.extend(audit_nguon)
 
             cac_dong_audit.append({
                 "nguon": nguon,
@@ -414,12 +438,35 @@ class LamSachDuLieu:
             for khoa in tong_thong_ke:
                 tong_thong_ke[khoa] += thong_ke[khoa]
 
+        # Chỉ ba nguồn giá được nối thành bảng giá chung.
+        so_dong_gia = sum(len(cac_bang_sach[nguon]) for nguon in ("eia", "pvoil", "petrolimex"))
         df_sach = self.bo_ghep.ghep_tat_ca(cac_bang_sach)
+        if len(df_sach) != so_dong_gia:
+            raise DuLieuKhongHopLeError("So dong bang gia thay doi sau khi ghep")
+
+        # Audit tra cứu từ kết quả ghép; không cộng vào bốn số lỗi raw.
+        # Không khớp mốc tỷ giá gồm cả trường hợp không có mốc trong ngưỡng cho phép.
+        cac_khong_khop = {
+            "treasury": df_sach["ngay_ty_gia"].isna(),
+            "gpr": ~df_sach["ngay"].isin(cac_bang_sach["gpr"]["ngay"]),
+            "oxcgrt": ~df_sach["ngay"].isin(cac_bang_sach["oxcgrt"].loc[cac_bang_sach["oxcgrt"]["stringency"].notna(), "ngay"])
+        }
+        cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency"}
+        for nguon, khong_khop in cac_khong_khop.items():
+            so_khong_khop = int(khong_khop.sum())
+            so_thieu_tra_cuu = int(df_sach[cac_cot_tra_cuu[nguon]].isna().sum())
+            cac_dong_audit.append({
+                "nguon": nguon,
+                "buoc": "ghep_tra_cuu",
+                "so_dong_vao": so_dong_gia,
+                "so_dong_ra": len(df_sach),
+                "so_dong_loai": 0,
+                "so_o_xu_ly": 0,
+                "ly_do": f"So dong khong khop: {so_khong_khop}; so dong thieu gia tri tra cuu: {so_thieu_tra_cuu}"
+            })
+
         audit = pd.DataFrame(cac_dong_audit)
-
         return df_sach, tong_thong_ke, audit
-        
-
 
     def bao_cao_lam_sach(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Cung cấp dữ liệu sạch và thống kê cho CLI.
@@ -495,7 +542,7 @@ class LamSachDuLieu:
             #check_dtype False: không kiểm tra kiểu dữ liệu, chỉ kiểm tra giá trị
             #check_like True: không quan tâm đến thứ tự cột, chỉ quan tâm đến giá trị trong các cột
             pd.testing.assert_frame_equal(bang_1, bang_2, check_dtype=False, check_like=True)
-        except (AssertionError, KeyError) as err:
+        except (AssertionError, KeyError, TypeError, ValueError) as err:
             raise DuLieuKhongHopLeError("Bảng sau không khớp kết quả làm sạch") from err
 
         return thong_ke
