@@ -49,13 +49,11 @@ class GhepDuLieu:
 
         """
          # Kiểm tra df truyền vào có chứa nguồn đang xét không
-        nguon_ky_vong = set(self.cau_hinh["schema"]["nguon_gia"])
+        nguon_ky_vong = {"eia","pvoil","petrolimex"}
         cac_bang_hop_le = []
         nguon_da_thay = set()
 
         for i, bang in enumerate(cac_bang_gia):
-            if not isinstance(bang, pd.DataFrame) or bang.empty:
-                raise DuLieuKhongHopLeError(f"Bảng bang_gia[{i}] không hợp lệ hoặc đang rỗng")
             cac_nguon = set(bang["nguon"].dropna().astype(str).unique())
             ten_nguon = next(iter(cac_nguon))
             if ten_nguon not in nguon_ky_vong:
@@ -96,9 +94,6 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Kiểm tra khóa ngày–quốc gia; tính trung bình các nước có dữ liệu hợp lệ và số quốc
-                gia. Không điền 0 ngoài độ phủ.
         """
         # Kiểm tra df truyền vào có chứa nguồn đang xét không
         if not isinstance(df, pd.DataFrame) or df.empty:
@@ -136,9 +131,6 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Sắp ngày, dùng merge_asof backward theo mốc hiệu lực; ngưỡng độ cũ lấy YAML. Giữ
-                ngày tỷ giá và số dòng giá.
         """
         # kiểm tra df truyền vào
         if not isinstance(gia, pd.DataFrame) or gia.empty:
@@ -227,9 +219,7 @@ class GhepDuLieu:
         )
 
         if len(df_ket_qua) != len(df_gia):
-            raise DuLieuKhongHopLeError(
-                f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})"
-            )
+            raise DuLieuKhongHopLeError(f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})")
 
         return df_ket_qua
         
@@ -242,10 +232,6 @@ class GhepDuLieu:
 
         Trả về:
             DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức
         """
         if not isinstance(df, pd.DataFrame) or df.empty:
             raise DuLieuKhongHopLeError("Bảng giá không hợp lệ hoặc đang rỗng")
@@ -284,10 +270,6 @@ class GhepDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức
-
-        Gợi ý triển khai:
-            Dùng mapping YAML để gắn loại sản phẩm, nhóm nhiên liệu, thị trường và đơn vị; báo
-                mã lạ
         """
         
         if not isinstance(df, pd.DataFrame) or df.empty:
@@ -325,10 +307,37 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức
 
-        Gợi ý triển khai:
-            Đọc cửa sổ sự kiện từ YAML; phân biệt đối chứng và dữ liệu đệm ngoài phạm vi
         """
-        pass
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá không hợp lệ hoặc đang rỗng")
+
+
+        cau_hinh_su_kien = self.cau_hinh.get("su_kien")
+        df_gia = df.copy()
+        ngay=df["ngay"]
+        cac_khoang = []
+        for ten_su_kien, moc in cau_hinh_su_kien.items():
+            bat_dau = pd.to_datetime(moc["bat_dau"], errors="coerce")
+            ket_thuc = pd.to_datetime(moc["ket_thuc"], errors="coerce")
+            if pd.isna(bat_dau) or pd.isna(ket_thuc) or bat_dau > ket_thuc:
+                raise DuLieuKhongHopLeError(f"Khoảng thời gian sự kiện '{ten_su_kien}' không hợp lệ")
+            cac_khoang.append((bat_dau, ket_thuc, ten_su_kien))
+
+        cac_khoang.sort(key=lambda x: x[0])
+        for i in range(1, len(cac_khoang)):
+            if cac_khoang[i][0] <= cac_khoang[i - 1][1]:
+                raise DuLieuKhongHopLeError("Các khoảng thời gian sự kiện bị chồng lấn")
+
+        df_gia["su_kien"] = None
+        df_gia["nam"] = ngay.dt.year
+        df_gia["thang"] = ngay.dt.month
+
+        for bat_dau, ket_thuc, ten_su_kien in cac_khoang:
+            thuoc_su_kien = (ngay >= bat_dau) & (ngay<= ket_thuc)
+            df_gia.loc[thuoc_su_kien, "su_kien"] = ten_su_kien
+
+        return df_gia
+        
 
     def ghep_tat_ca(self, cac_bang: dict[str, pd.DataFrame]) -> pd.DataFrame:
         """Điều phối việc hợp nhất sáu nguồn đã sạch.
@@ -342,12 +351,29 @@ class GhepDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Nối bảng giá, tổng hợp OxCGRT, ghép ba bảng tra cứu, quy đổi, phân loại, gắn sự kiện
-                và kiểm tra schema cuối.
         """
-        pass
+        du_nguon = self.cau_hinh["nguon"].keys()
+        if not isinstance(cac_bang, dict) or not du_nguon.issubset(cac_bang.keys()):
+            raise DuLieuKhongHopLeError("Thiếu nguồn dữ liệu trong cac_bang")
+
+        df_gia = self.noi_bang_gia(
+            [cac_bang["eia"], cac_bang["pvoil"], cac_bang["petrolimex"]]
+        )
+        df_oxcgrt = self.tong_hop_oxcgrt(cac_bang["oxcgrt"])
+        
+        df_gia = self.ghep_ty_gia(df_gia, cac_bang["treasury"])
+        df_gia = self.ghep_boi_canh(df_gia, cac_bang["gpr"], df_oxcgrt)
+        df_gia = self.phan_loai(df_gia)
+        df_gia = self.quy_doi(df_gia)
+        df_gia = self.gan_su_kien(df_gia)
+
+        cot_sach = self.cau_hinh["schema"]["sach"]
+        thieu_cot = set(cot_sach) - set(df_gia.columns)
+        if thieu_cot:
+            raise DuLieuKhongHopLeError(f"Thiếu cột theo schema sạch: {thieu_cot}")
+
+        return df_gia[cot_sach]
+        
 
 
 class LamSachDuLieu:

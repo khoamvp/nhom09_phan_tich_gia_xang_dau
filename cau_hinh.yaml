@@ -234,27 +234,22 @@ phan_loai:
     loai_san_pham: dau_tho
     nhom_nhien_lieu: dau_tho
     thi_truong: quoc_te
-    don_vi: usd_thung
   gasoline_us:
     loai_san_pham: thanh_pham
     nhom_nhien_lieu: xang
     thi_truong: my
-    don_vi: usd_gallon
   diesel_us:
     loai_san_pham: thanh_pham
     nhom_nhien_lieu: diesel
     thi_truong: my
-    don_vi: usd_gallon
   e5_ron92:
     loai_san_pham: thanh_pham
     nhom_nhien_lieu: xang
     thi_truong: viet_nam
-    don_vi: vnd_lit
   diesel_vn:
     loai_san_pham: thanh_pham
     nhom_nhien_lieu: diesel
     thi_truong: viet_nam
-    don_vi: vnd_lit
 mapping_don_vi:
   $/BBL: usd_thung
   $/GAL: usd_gallon
