@@ -59,14 +59,14 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 
 #### Danh — Các thao tác làm sạch và bảng giá
 
-- [ ] Notebook: thử parse ngày/số, xử lý NA, duplicate và mapping trên từng nguồn.
-- [ ] `LamSachDuLieu.chuyen_kieu()` — chuyển kiểu theo định dạng nguồn, đếm lỗi kiểu.
-- [ ] `LamSachDuLieu.xu_ly_thieu()` — xử lý thiếu ở cột áp dụng, giữ marker phiên EIA lỗi; không loại vì thiếu chỉ số ngoài phạm vi.
-- [ ] `LamSachDuLieu.chuan_hoa()` — chuẩn hóa mã chuỗi, đơn vị, cột theo YAML; giữ nguồn, vùng, quốc gia.
-- [ ] `LamSachDuLieu.bo_trung()` — loại bản sao, phát hiện khóa mâu thuẫn, không tự lấy trung bình.
-- [ ] Các thao tác clean trả `(DataFrame, số lỗi)`; phân biệt thiếu gốc với lỗi parse, tránh đếm trùng.
-- [ ] `BangGia`: `kiem_tra()`, `__len__()`, `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_viet_nam()`, `lay_gia_the_gioi()`, `lay_trong_pham_vi()` — kiểm tra và lọc bảng, giữ dữ liệu đệm cho tính toán.
-- [ ] Tests: `test_lam_sach_cot_toan_thieu()`, `test_thong_ke_lam_sach_khong_co_loi()`, `test_tach_bang_gia()`.
+- [x] Notebook: thử parse ngày/số, xử lý NA, duplicate và mapping trên từng nguồn.
+- [x] `LamSachDuLieu.chuyen_kieu()` — chuyển kiểu theo định dạng nguồn, đếm lỗi kiểu.
+- [x] `LamSachDuLieu.xu_ly_thieu()` — xử lý thiếu ở cột áp dụng, giữ marker phiên EIA lỗi; không loại vì thiếu chỉ số ngoài phạm vi.
+- [x] `LamSachDuLieu.chuan_hoa()` — chuẩn hóa mã chuỗi, đơn vị, cột theo YAML; giữ nguồn, vùng, quốc gia.
+- [x] `LamSachDuLieu.bo_trung()` — loại bản sao, phát hiện khóa mâu thuẫn, không tự lấy trung bình.
+- [x] Các thao tác clean trả `(DataFrame, số lỗi)`; phân biệt thiếu gốc với lỗi parse, tránh đếm trùng.
+- [x] `BangGia`: `kiem_tra()`, `__len__()`, `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_viet_nam()`, `lay_gia_the_gioi()`, `lay_trong_pham_vi()` — kiểm tra và lọc bảng, giữ dữ liệu đệm cho tính toán.
+- [x] Tests: `test_lam_sach_cot_toan_thieu()`, `test_thong_ke_lam_sach_khong_co_loi()`, `test_tach_bang_gia()`.
 
 #### Đạt — Hợp nhất, quy đổi và phân loại
 

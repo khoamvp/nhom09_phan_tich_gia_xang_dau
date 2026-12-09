@@ -7,6 +7,10 @@ from __future__ import annotations
 import pandas as pd
 
 from .cau_hinh import CauHinh
+from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
+
+from .cau_hinh import CauHinh
+from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
 
 
 class BangGia:
@@ -15,24 +19,45 @@ class BangGia:
     """
 
     def __init__(self, df: pd.DataFrame, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
+        """Khởi tạo đối tượng, phục hồi kiểu ngày và kiểm tra hợp đồng bảng sạch.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame bảng giá đã làm sạch theo schema.sach.
             cau_hinh: Đối tượng CauHinh dùng chung.
 
         Trả về:
             Không trả về giá trị.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
+            ThieuCotError: Khi thiếu cột bắt buộc trong schema.sach.
+            DuLieuKhongHopLeError: Khi tham số, kiểu dữ liệu hoặc khóa không hợp lệ.
         """
-        self.df = df
+        if not isinstance(cau_hinh, CauHinh):
+            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
+        if not isinstance(df, pd.DataFrame):
+            raise DuLieuKhongHopLeError("Dữ liệu đầu vào phải là DataFrame")
+
         self.cau_hinh = cau_hinh
+        self.df = df.copy()
+        self._chuan_hoa_kieu_doc_lai()
+        self.kiem_tra()
+
+    def _chuan_hoa_kieu_doc_lai(self) -> None:
+        """Phục hồi kiểu datetime cho các cột ngày khi đọc lại bảng sạch từ CSV."""
+        cot_ngay_sach = self.cau_hinh["schema"].get("cot_ngay_sach", ["ngay"])
+        for cot in cot_ngay_sach:
+            if cot not in self.df.columns:
+                continue
+            goc = self.df[cot]
+            if not pd.api.types.is_datetime64_any_dtype(goc):
+                chuyen = pd.to_datetime(goc, errors="coerce")
+                loi_parse = chuyen.isna() & goc.notna()
+                if loi_parse.any():
+                    so_loi = int(loi_parse.sum())
+                    raise DuLieuKhongHopLeError(
+                        f"Cột ngày '{cot}' chứa {so_loi} giá trị không hợp lệ"
+                    )
+                self.df[cot] = chuyen
 
     def kiem_tra(self) -> None:
         """Kiểm tra hợp đồng bảng giá sạch.
@@ -44,15 +69,53 @@ class BangGia:
             Không trả về giá trị.
 
         Ngoại lệ:
-            ThieuCotError: Khi thiếu cột; DuLieuKhongHopLeError: Khi bảng hoặc khóa không hợp
-                lệ.
-
-        Gợi ý triển khai:
-            Kiểm tra cột, kiểu, khóa duy nhất, dữ liệu bắt buộc; cho phép NA cấu trúc và marker
-                EIA hợp lệ.
+            ThieuCotError: Khi thiếu cột bắt buộc.
+            DuLieuKhongHopLeError: Khi bảng rỗng, sai kiểu hoặc khóa không hợp lệ.
         """
-        pass
+        cot_sach = list(self.cau_hinh["schema"]["sach"])
+        cot_thieu = [cot for cot in cot_sach if cot not in self.df.columns]
+        if cot_thieu:
+            raise ThieuCotError(f"Bảng giá sạch thiếu cột: {cot_thieu}")
 
+        if self.df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá sạch rỗng")
+
+        if self.df["ngay"].isna().any():
+            raise DuLieuKhongHopLeError("Cột 'ngay' trong bảng giá sạch có giá trị thiếu")
+
+        if not pd.api.types.is_numeric_dtype(self.df["gia_goc"]):
+            raise DuLieuKhongHopLeError("Cột 'gia_goc' phải có kiểu số")
+
+        if self.df["gia_goc"].isna().all():
+            raise DuLieuKhongHopLeError("Cột 'gia_goc' thiếu toàn bộ giá trị")
+
+        cot_khoa = list(self.cau_hinh["schema"]["khoa_gia"])
+        if self.df[cot_khoa].isna().any().any():
+            raise DuLieuKhongHopLeError(f"Khóa nghiệp vụ {cot_khoa} chứa giá trị thiếu")
+
+        so_trung = int(self.df.duplicated(subset=cot_khoa).sum())
+        if so_trung > 0:
+            raise DuLieuKhongHopLeError(
+                f"Bảng giá sạch có {so_trung} dòng trùng khóa {cot_khoa}"
+            )
+
+        phan_loai = self.cau_hinh["phan_loai"]
+        loai_hop_le = {muc["loai_san_pham"] for muc in phan_loai.values()}
+        thi_truong_hop_le = {muc["thi_truong"] for muc in phan_loai.values()}
+
+        la_loai_la = ~self.df["loai_san_pham"].isin(loai_hop_le)
+        if la_loai_la.any():
+            loai_la = sorted(
+                self.df.loc[la_loai_la, "loai_san_pham"].astype(str).unique()
+            )
+            raise DuLieuKhongHopLeError(f"Cột 'loai_san_pham' có giá trị lạ: {loai_la}")
+
+        la_tt_la = ~self.df["thi_truong"].isin(thi_truong_hop_le)
+        if la_tt_la.any():
+            tt_la = sorted(
+                self.df.loc[la_tt_la, "thi_truong"].astype(str).unique()
+            )
+            raise DuLieuKhongHopLeError(f"Cột 'thi_truong' có giá trị lạ: {tt_la}")
 
     def __len__(self) -> int:
         """Cho phép len(bang_gia) trả số dòng.
@@ -61,15 +124,12 @@ class BangGia:
             Không có tham số bổ sung.
 
         Trả về:
-            Số nguyên số dòng.
+            Số nguyên số dòng lưu trong bảng giá sạch.
 
         Ngoại lệ:
             Không có ngoại lệ riêng.
-
-        Gợi ý triển khai:
-            Dùng khi ghi nhật ký số quan sát lưu trữ; không cộng thêm các bảng con.
         """
-        pass
+        return len(self.df)
 
     def lay_tat_ca(self) -> pd.DataFrame:
         """Lấy toàn bộ bảng sạch, gồm cả lịch sử đệm nếu có.
@@ -78,52 +138,42 @@ class BangGia:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame chứa toàn bộ bảng sạch, gồm cả lịch sử đệm nếu có.
+            DataFrame bản sao toàn bộ bảng sạch.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Không thay đổi bảng sạch gốc.
+            Không có ngoại lệ riêng.
         """
-        pass
+        return self.df.copy()
 
     def lay_gia_dau_tho(self) -> pd.DataFrame:
-        """Lấy các dòng Brent thuộc loại dau_tho.
+        """Lấy các dòng Brent thuộc loại dau_tho, giữ nguyên dữ liệu đệm.
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame chứa các dòng Brent thuộc loại dau_tho.
+            DataFrame chứa các dòng dầu thô.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Không thay đổi bảng sạch gốc.
+            Không có ngoại lệ riêng.
         """
-        pass
+        loc = self.df["loai_san_pham"] == "dau_tho"
+        return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_gia_thanh_pham(self) -> pd.DataFrame:
-        """Lấy các dòng xăng và diesel thuộc loại thanh_pham.
+        """Lấy các dòng xăng và diesel thuộc loại thanh_pham, giữ nguyên dữ liệu đệm.
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame chứa các dòng xăng và diesel thuộc loại thanh_pham.
+            DataFrame chứa các dòng thành phẩm, giữ các nguồn độc lập.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Không thay đổi bảng sạch gốc.
+            Không có ngoại lệ riêng.
         """
-        pass
+        loc = self.df["loai_san_pham"] == "thanh_pham"
+        return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_gia_viet_nam(self) -> pd.DataFrame:
         """Lấy các dòng giá bán lẻ Việt Nam, giữ hai nguồn riêng.
@@ -132,16 +182,13 @@ class BangGia:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame chứa các dòng giá bán lẻ Việt Nam, giữ hai nguồn riêng.
+            DataFrame chứa các dòng thuộc thị trường viet_nam.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Không thay đổi bảng sạch gốc.
+            Không có ngoại lệ riêng.
         """
-        pass
+        loc = self.df["thi_truong"] == "viet_nam"
+        return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_gia_the_gioi(self) -> pd.DataFrame:
         """Lấy các dòng Brent và thành phẩm Mỹ.
@@ -150,35 +197,45 @@ class BangGia:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame chứa các dòng Brent và thành phẩm Mỹ.
+            DataFrame chứa các dòng ngoài thị trường Việt Nam.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Không thay đổi bảng sạch gốc.
+            Không có ngoại lệ riêng.
         """
-        pass
+        phan_loai = self.cau_hinh["phan_loai"]
+        thi_truong_ngoai = {
+            muc["thi_truong"]
+            for muc in phan_loai.values()
+            if muc["thi_truong"] != "viet_nam"
+        }
+        loc = self.df["thi_truong"].isin(thi_truong_ngoai)
+        return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_trong_pham_vi(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lấy các dòng nằm trong khoảng ngày nghiên cứu theo YAML.
 
+        Chỉ gọi sau khi đã tính lợi suất hoặc rolling cần lịch sử đệm.
+
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào có cột ngay.
 
         Trả về:
-            DataFrame chứa các dòng nằm trong khoảng ngày nghiên cứu theo YAML.
+            DataFrame bản sao đã lọc theo [thoi_gian.bat_dau, thoi_gian.ket_thuc].
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Lọc theo cột phân loại hoặc ngày; trả bản sao. Chỉ lọc sau khi đã tính lợi suất hoặc
-                rolling cần lịch sử đệm.
+            ThieuCotError: Khi df thiếu cột ngay.
+            DuLieuKhongHopLeError: Khi df không phải DataFrame.
         """
-        pass
+        if not isinstance(df, pd.DataFrame):
+            raise DuLieuKhongHopLeError("Dữ liệu đầu vào phải là DataFrame")
+        if "ngay" not in df.columns:
+            raise ThieuCotError("Bảng cần lọc phạm vi thiếu cột 'ngay'")
+
+        bat_dau = pd.Timestamp(self.cau_hinh["thoi_gian"]["bat_dau"])
+        ket_thuc = pd.Timestamp(self.cau_hinh["thoi_gian"]["ket_thuc"])
+        cot_ngay = pd.to_datetime(df["ngay"], errors="coerce")
+        loc = (cot_ngay >= bat_dau) & (cot_ngay <= ket_thuc)
+        return df.loc[loc].copy().reset_index(drop=True)
 
 
 class PhanTichGia:
