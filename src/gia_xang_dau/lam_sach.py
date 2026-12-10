@@ -21,23 +21,23 @@ class GhepDuLieu:
     """
 
     def __init__(self, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
+        """Khởi tạo đối tượng và lưu các phụ thuộc
 
         Tham số:
-            cau_hinh: Đối tượng CauHinh dùng chung.
+            cau_hinh: Đối tượng CauHinh dùng chung
 
         Trả về:
-            Không trả về giá trị.
+            Không trả về giá trị
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
+        if not isinstance(cau_hinh, CauHinh):
+            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
         self.cau_hinh = cau_hinh
-
+        
+                   
     def noi_bang_gia(self, cac_bang_gia: list[pd.DataFrame]) -> pd.DataFrame:
         """Nối ba bảng giá đã làm sạch.
 
@@ -51,13 +51,21 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Dùng concat cho EIA, PVOIL và Petrolimex; kiểm tra khóa nghiệp vụ và tổng số dòng;
-                giữ nguồn riêng.
         """
+        cac_bang = []
+        for bang in cac_bang_gia:
+            cac_bang.append(bang.copy())
 
-        pass
-
+        # thực hiện nối 3 bảng gia lại với nhau
+        tong_dong_ky_vong = sum(len(bang) for bang in cac_bang)
+        df_gia = pd.concat(cac_bang, ignore_index=True)
+      
+        if len(df_gia) != tong_dong_ky_vong:
+            raise DuLieuKhongHopLeError(
+                f"Tổng số dòng sau concat ({len(df_gia)}) không khớp tổng đầu vào ({tong_dong_ky_vong})"
+            )
+        return df_gia
+    
     def tong_hop_oxcgrt(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tổng hợp Stringency Index theo ngày.
 
@@ -71,11 +79,16 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Kiểm tra khóa ngày–quốc gia; tính trung bình các nước có dữ liệu hợp lệ và số quốc
-                gia. Không điền 0 ngoài độ phủ.
         """
-        pass
+        # thực hiện tình trunng bình oxcgrt cho các quốc gia trong cùng 1 ngày
+        df_ox=df.copy()
+
+        df_ket_qua = df_ox.groupby("ngay", as_index=False).agg(
+            stringency=("stringency", "mean"),
+            so_quoc_gia=("stringency", "count"),
+        )
+
+        return df_ket_qua[["ngay", "stringency", "so_quoc_gia"]]
 
     def ghep_ty_gia(self, gia: pd.DataFrame, ty_gia: pd.DataFrame) -> pd.DataFrame:
         """Ghép tỷ giá vào toàn bộ bảng giá.
@@ -91,11 +104,25 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Sắp ngày, dùng merge_asof backward theo mốc hiệu lực; ngưỡng độ cũ lấy YAML. Giữ
-                ngày tỷ giá và số dòng giá.
         """
-        pass
+        #sắp ngày k merge_asof backward
+        df_gia = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
+
+        df_ty_gia = (ty_gia[["ngay_ty_gia", "ty_gia"]].copy()
+            .sort_values("ngay_ty_gia", kind="mergesort")
+            .reset_index(drop=True)
+        )
+
+        df_ket_qua = pd.merge_asof(
+            df_gia,
+            df_ty_gia,
+            left_on="ngay",
+            right_on="ngay_ty_gia",
+            direction="backward",
+        )
+
+        return df_ket_qua
+        
 
     def ghep_boi_canh(self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame) -> pd.DataFrame:
         """Ghép GPR và OxCGRT vào cả hai thị trường.
@@ -112,67 +139,133 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Left merge theo ngày với validate many_to_one; kiểm tra khóa bên phải, số dòng và số
-                không khớp. Giữ NaN hợp lệ.
         """
-        pass
+        # Tạo bản sao, chọn cột cần thiết 
+        df_gia = gia.copy()
+
+        df_gpr = gpr[["ngay", "gpr"]].copy()
+        
+        df_ox = oxcgrt[["ngay", "stringency", "so_quoc_gia"]].copy()
+       
+        #  Left merge theo ngày
+        df_ket_qua = pd.merge(
+            df_gia,
+            df_gpr,
+            on="ngay",
+            how="left",
+            validate="many_to_one",
+        )
+        df_ket_qua = pd.merge(
+            df_ket_qua,
+            df_ox,
+            on="ngay",
+            how="left",
+            validate="many_to_one",
+        )
+
+        if len(df_ket_qua) != len(df_gia):
+            raise DuLieuKhongHopLeError(f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})")
+
+        return df_ket_qua
+        
 
     def quy_doi(self, df: pd.DataFrame) -> pd.DataFrame:
         """Quy đổi giá về VND/lít.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Đọc hệ số thùng/gallon từ YAML, nhân tỷ giá cho giá USD; giá VN giữ nguyên. Không
-                ghi đè giá gốc.
+            DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu
         """
-        pass
+        df_gia=df.copy()
+        thung=self.cau_hinh["quy_doi"]["lit_mot_thung"]
+        gallon=self.cau_hinh["quy_doi"]["lit_mot_gallon_my"]
+        if thung <= 0 or gallon <= 0:
+            raise DuLieuKhongHopLeError("Hệ số quy đổi thể tích phải lớn hơn 0")
+        dv_thung , dv_gal, dv_vnd = self.cau_hinh["mapping_don_vi"].values()
+        df_gia["gia_vnd_lit"] = float("nan")
+        la_vnd = df_gia["don_vi"] == dv_vnd
+        la_thung = df_gia["don_vi"] == dv_thung
+        la_gallon = df_gia["don_vi"] == dv_gal
+        
+        df_gia.loc[la_vnd, "gia_vnd_lit"] = df_gia.loc[la_vnd, "gia_goc"]
+        df_gia.loc[la_thung, "gia_vnd_lit"] = (
+            df_gia.loc[la_thung, "gia_goc"] * df_gia.loc[la_thung, "ty_gia"] / thung
+        )
+        df_gia.loc[la_gallon, "gia_vnd_lit"] = (
+            df_gia.loc[la_gallon, "gia_goc"] * df_gia.loc[la_gallon, "ty_gia"] / gallon
+        )
+
+        return df_gia
+                
 
     def phan_loai(self, df: pd.DataFrame) -> pd.DataFrame:
         """Phân loại từng chuỗi giá.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            Bảng giá có các cột phân loại.
+            Bảng giá có các cột phân loại
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Dùng mapping YAML để gắn loại sản phẩm, nhóm nhiên liệu, thị trường và đơn vị; báo
-                mã lạ.
+                thức
         """
-        pass
+        bang_phan_loai = self.cau_hinh["phan_loai"]
+        df_gia = df.copy()
+        cac_cot_phan_loai = bang_phan_loai["brent"].keys()
+        for ten_cot in cac_cot_phan_loai:
+            anh_xa = {}
+            for ma, thong_tin in bang_phan_loai.items():
+                anh_xa[ma] = thong_tin[ten_cot]
+            df_gia[ten_cot] = df_gia["ma_chuoi"].map(anh_xa)
+        return df_gia
+         
+                
+        
 
     def gan_su_kien(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Gắn sự kiện, năm và tháng theo ngày.
+        """Gắn sự kiện, năm và tháng theo ngày
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: DataFrame đầu vào theo hợp đồng của phương thức
 
         Trả về:
-            Bảng giá có su_kien, nam, thang.
+            Bảng giá có su_kien, nam, thang
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+                thức
 
-        Gợi ý triển khai:
-            Đọc cửa sổ sự kiện từ YAML; phân biệt đối chứng và dữ liệu đệm ngoài phạm vi.
         """
-        pass
+        cau_hinh_su_kien = self.cau_hinh["su_kien"]
+        df_gia = df.copy()
+        ngay=df["ngay"]
+        cac_khoang = []
+        for ten_su_kien, moc in cau_hinh_su_kien.items():
+            bat_dau = pd.to_datetime(moc["bat_dau"], errors="coerce")
+            ket_thuc = pd.to_datetime(moc["ket_thuc"], errors="coerce")
+            if pd.isna(bat_dau) or pd.isna(ket_thuc) or bat_dau > ket_thuc:
+                raise DuLieuKhongHopLeError(f"Khoảng thời gian sự kiện '{ten_su_kien}' không hợp lệ")
+            cac_khoang.append((bat_dau, ket_thuc, ten_su_kien))
+
+        cac_khoang.sort(key=lambda x: x[0])
+        for i in range(1, len(cac_khoang)):
+            if cac_khoang[i][0] <= cac_khoang[i - 1][1]:
+                raise DuLieuKhongHopLeError("Các khoảng thời gian sự kiện bị chồng lấn")
+
+        df_gia["su_kien"] = None
+        df_gia["nam"] = ngay.dt.year
+        df_gia["thang"] = ngay.dt.month
+
+        for bat_dau, ket_thuc, ten_su_kien in cac_khoang:
+            thuoc_su_kien = (ngay >= bat_dau) & (ngay<= ket_thuc)
+            df_gia.loc[thuoc_su_kien, "su_kien"] = ten_su_kien
+
+        return df_gia
+        
 
     def ghep_tat_ca(self, cac_bang: dict[str, pd.DataFrame]) -> pd.DataFrame:
         """Điều phối việc hợp nhất sáu nguồn đã sạch.
@@ -186,12 +279,29 @@ class GhepDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Nối bảng giá, tổng hợp OxCGRT, ghép ba bảng tra cứu, quy đổi, phân loại, gắn sự kiện
-                và kiểm tra schema cuối.
         """
-        pass
+        du_nguon = set(self.cau_hinh["nguon"].keys())
+        if not isinstance(cac_bang, dict) or not du_nguon.issubset(cac_bang.keys()):
+            raise DuLieuKhongHopLeError("Thiếu nguồn dữ liệu trong cac_bang")
+
+        df_gia = self.noi_bang_gia(
+            [cac_bang["eia"], cac_bang["pvoil"], cac_bang["petrolimex"]]
+        )
+        df_oxcgrt = self.tong_hop_oxcgrt(cac_bang["oxcgrt"])
+        
+        df_gia = self.ghep_ty_gia(df_gia, cac_bang["treasury"])
+        df_gia = self.ghep_boi_canh(df_gia, cac_bang["gpr"], df_oxcgrt)
+        df_gia = self.phan_loai(df_gia)
+        df_gia = self.quy_doi(df_gia)
+        df_gia = self.gan_su_kien(df_gia)
+
+        cot_sach = self.cau_hinh["schema"]["sach"]
+        thieu_cot = set(cot_sach) - set(df_gia.columns)
+        if thieu_cot:
+            raise DuLieuKhongHopLeError(f"Thiếu cột theo schema sạch: {thieu_cot}")
+
+        return df_gia[cot_sach]
+        
 
 
 class LamSachDuLieu:
@@ -212,9 +322,6 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         self.cau_hinh = cau_hinh
         self.bo_ghep = bo_ghep
@@ -231,9 +338,6 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Kiểm tra schema raw, bảng rỗng và mã nguồn; sao chép từng bảng để không sửa input.
         """
         if not isinstance(df, pd.DataFrame):
             raise DuLieuKhongHopLeError("Đầu vào phải là DataFrame")
@@ -566,8 +670,37 @@ class LamSachDuLieu:
         Chỉ xóa bản sao giống hệt (cùng khóa và cùng giá trị). Cùng khóa nhưng khác giá trị là
         mâu thuẫn nên báo lỗi, không tự lấy trung bình vì sẽ tạo ra mức giá ảo.
 
-        Tham số:
-            df: Bảng đã chuẩn hóa của một nguồn (đầu ra của chuan_hoa).
+        Tham số: so_ngay_do_cu = self.cau_hinh["..."]["..."]  # <-- Thay bằng đúng tên khóa trong YAML của bạn
+        if not isinstance(so_ngay_do_cu, (int, float)) or so_ngay_do_cu <= 0:
+            raise DuLieuKhongHopLeError("Ngưỡng độ cũ tỷ giá trong cấu hình phải lớn hơn 0")
+
+        # 4. Tạo bản sao, đổi tên cột tỷ giá và sắp tăng dần theo ngày
+        df_gia_sap = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
+
+        df_ty_gia_sap = df_ty_gia_goc[["ngay", "gia_tri"]].copy()
+        df_ty_gia_sap = df_ty_gia_sap.rename(
+            columns={"ngay": "ngay_ty_gia", "gia_tri": "ty_gia"}
+        )
+        df_ty_gia_sap = df_ty_gia_sap.sort_values("ngay_ty_gia").reset_index(drop=True)
+
+        # 5. Ghép lùi (backward) tìm tỷ giá hiệu lực gần nhất không vượt quá ngưỡng độ cũ
+        df_ket_qua = pd.merge_asof(
+            df_gia_sap,
+            df_ty_gia_sap,
+            left_on="ngay",
+            right_on="ngay_ty_gia",
+            direction="backward",
+            tolerance=pd.Timedelta(days=so_ngay_do_cu),
+        )
+
+        if len(df_ket_qua) != len(df_gia_sap):
+            raise DuLieuKhongHopLeError(
+                f"Số dòng sau ghép tỷ giá ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia_sap)})"
+            )
+
+        return df_ket_qua
+
+            df: DataFrame đầu vào theo hợp đồng của phương thức.
             nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
 
         Trả về:

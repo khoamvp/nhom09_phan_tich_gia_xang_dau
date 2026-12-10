@@ -143,18 +143,12 @@ def test_nap_du_lieu_thieu_cot(
 
     # 5. Kiểm tra qua hàm public nap_du_lieu
     monkeypatch.chdir(THU_MUC_GOC)
-
-    assert (thu_muc_mau / "external").exists(), "Thiếu thư mục external"
-    assert nap_du_lieu(thu_muc_mau) is not None, "Bộ nạp không trả về dữ liệu"
-
+    assert (thu_muc_mau / "external").exists() and nap_du_lieu(thu_muc_mau) is not None
     ban_sao_mau = tmp_path / "du_lieu_mau"
-
     shutil.copytree(thu_muc_mau, ban_sao_mau)
-
     (ban_sao_mau / "raw" / "raw_pvoil_oilprice.csv").write_text(
         "date,xang_e5_ron_92_ii\n2022-03-01,25000\n",
         encoding="utf-8",
     )
-
     with pytest.raises(ThieuCotError, match="dau_do_0_05s_ii"):
         nap_du_lieu(ban_sao_mau)
