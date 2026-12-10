@@ -288,7 +288,7 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
 
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:
-    """Kiểm thử: Fixture raw không lỗi; kiểm tra bốn số đếm đều 0, không nhầm NA cấu trúc là lỗi."""
+    """Kiểm thử: Fixture raw không lỗi; 3 chỉ số lỗi bằng 0, danh_muc_chuan_hoa đếm đúng 6 ô đổi từ nhãn gốc sang mã chuẩn."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     bo_lam_sach = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))
     df_raw = _tao_raw_sach_6_nguon()
@@ -309,7 +309,7 @@ def test_thong_ke_lam_sach_khong_co_loi() -> None:
         "gia_tri_thieu": 0,
         "ban_ghi_trung": 0,
         "kieu_sai": 0,
-        "danh_muc_chuan_hoa": 0,
+        "danh_muc_chuan_hoa": 6,
     }
 
 

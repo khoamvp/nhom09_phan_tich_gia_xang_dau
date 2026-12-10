@@ -393,8 +393,8 @@ class LamSachDuLieu:
     def _chuan_hoa_nhan(self, cot: pd.Series, mapping: dict[str, str], nguon: str, ten_cot: str) -> tuple[pd.Series, int]:
         """Đổi nhãn (tên chuỗi, đơn vị) về mã chuẩn theo mapping YAML.
 
-        Nhãn chính thức của nguồn (khóa mapping) hoặc đã là mã chuẩn (giá trị mapping)
-        không bị tính là lỗi. Chỉ ô viết khác (thừa khoảng trắng, sai hoa thường) mới đếm.
+        Đếm mọi ô thay đổi giá trị sau khi chuẩn hóa từ nhãn gốc (hoặc nhãn viết lệch)
+        sang mã chuẩn trong YAML.
 
         Tham số:
             cot: Cột nhãn cần chuẩn hóa.
@@ -425,10 +425,9 @@ class LamSachDuLieu:
             danh_sach_la = sorted(cot[la_nhan_la].astype(str).unique())
             raise DuLieuKhongHopLeError(f"{nguon}: cột {ten_cot} có nhãn lạ {danh_sach_la}")
 
-        # Bước 4: Đếm số ô thực sự phải sửa (nhãn đúng chuẩn sẵn trong YAML không cộng lỗi)
-        nhan_hop_le_san = set(mapping.keys()) | set(mapping.values())
-        o_phai_sua = ~cot.isin(nhan_hop_le_san) #True ở những ô không hợp lệ, tức là ô phải sửa
-        so_sua = int(o_phai_sua.sum())
+        # Bước 4: Đếm số ô đã thay đổi giá trị sau khi chuẩn hóa về mã chuẩn
+        o_da_chuan_hoa = cot.astype(str) != ket_qua.astype(str)
+        so_sua = int(o_da_chuan_hoa.sum())
         return ket_qua, so_sua
 
     def _chuan_hoa_khu_vuc(self, cot: pd.Series, gia_tri_trong: str | None = "khong_ro") -> tuple[pd.Series, int]:
