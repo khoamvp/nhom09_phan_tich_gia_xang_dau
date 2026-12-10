@@ -543,8 +543,8 @@ class LamSachDuLieu:
     def chuyen_kieu(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Ép kiểu cột ngay sang datetime64 (YYYY-MM-DD) và cột gia_tri sang số.
 
-        Chỉ đếm ô có giá trị nhưng sai định dạng ngày hoặc không phải số. Ô thiếu gốc
-        (đã xử lý ở xu_ly_thieu) không bị đếm lại. Dòng sai kiểu bị loại.
+        Đếm ô có giá trị nhưng không ép kiểu được sang ngày/số, cộng thêm ô ngày
+        hợp lệ nhưng chưa đúng chuẩn YYYY-MM-DD. Chỉ loại các dòng không ép kiểu được.
 
         Tham số:
             df: Bảng thô của một nguồn, đã qua xu_ly_thieu.
@@ -569,6 +569,11 @@ class LamSachDuLieu:
         ngay_moi = pd.to_datetime(ngay_chuoi, format=dinh_dang_ngay, errors="coerce")
         # Chỉ tính sai kiểu khi ô ban đầu CÓ giá trị nhưng ép kiểu thất bại (tránh đếm trùng ô thiếu gốc)
         loi_ngay = ngay_moi.isna() & ngay_goc.notna()
+        # Chỉ tính sai kiểu khi ô ban đầu CÓ giá trị nhưng ép kiểu thất bại (tránh đếm trùng ô thiếu gốc)
+        loi_ngay = ngay_moi.isna() & ngay_goc.notna()
+        # Đếm thêm các ô ngày hợp lệ nhưng khác định dạng chuẩn YYYY-MM-DD (vd: 20200401, 01/04/2020)
+        ngay_chuan_chuoi = ngay_moi.dt.strftime("%Y-%m-%d").astype("string")
+        lech_dinh_dang_ngay = (ngay_moi.notna() & (ngay_goc.astype("string") != ngay_chuan_chuoi)).fillna(False)
 
         # Bước 2: Làm sạch ký tự phân tách hàng nghìn / thập phân rồi ép cột gia_tri sang số
         gia_goc = bang["gia_tri"]
@@ -579,12 +584,11 @@ class LamSachDuLieu:
             gia_chuoi = gia_chuoi.str.replace(dau_hang_nghin, "", regex=False)
         if dau_thap_phan and dau_thap_phan != ".":
             gia_chuoi = gia_chuoi.str.replace(dau_thap_phan, ".", regex=False)
-
         gia_moi = pd.to_numeric(gia_chuoi, errors="coerce")
         loi_gia = gia_moi.isna() & gia_goc.notna()
 
         # Bước 3: Cập nhật cột đã ép kiểu và loại các dòng sai kiểu (vẫn giữ marker phiên lỗi cho EIA)
-        so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum())
+        so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum() + lech_dinh_dang_ngay.sum())
         bang["ngay"] = ngay_moi
         bang["gia_tri"] = gia_moi
 
