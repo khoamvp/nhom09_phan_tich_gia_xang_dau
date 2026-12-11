@@ -249,7 +249,7 @@ class NapGiaVietNam(NguonDuLieu):
 
 
 class NapTyGia(NguonDuLieu):
-    """Nạp CSV Treasury, chọn tỷ giá VND/USD. Chưa nội suy, ghép hoặc quy đổi giá."""
+    """Nạp CSV tỷ giá theo ngày, giữ giá trị gốc dạng chuỗi. Chưa đảo chiều, ghép hay quy đổi."""
 
     def __init__(self, duong_dan: Path, cau_hinh: CauHinh) -> None:
         """Khởi tạo đối tượng và lưu các phụ thuộc.
@@ -269,41 +269,45 @@ class NapTyGia(NguonDuLieu):
         self.cau_hinh = cau_hinh
 
     def doc(self) -> pd.DataFrame:
-        """Đọc dữ liệu tỷ giá Treasury.
+        """Đọc tệp tỷ giá theo ngày (phân cách bằng dấu ';').
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame raw tỷ giá.
+            DataFrame raw tỷ giá, mỗi ngày một dòng, giá trị lấy từ cột Close.
 
         Ngoại lệ:
-            DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
+            DoAnError: Khi đọc tệp lỗi.
+            DuLieuKhongHopLeError: Khi tệp không có dòng dữ liệu.
+            ThieuCotError: Khi thiếu cột ngày hoặc cột giá.
         """
-        
         self.kiem_tra_file()
+        thong_tin = self.cau_hinh["nguon"][self.ten]
         try:
-            df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
+            # utf-8-sig: bỏ ký tự BOM ở đầu tệp, nếu không cột đầu sẽ thành "﻿Date"
+            df = pd.read_csv(
+                self.duong_dan,
+                sep=thong_tin["phan_cach"],
+                dtype=str,
+                keep_default_na=False,
+                encoding="utf-8-sig",
+            )
         except Exception as err:
             raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
 
-        thong_tin = self.cau_hinh["nguon"][self.ten]
         self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
+        if df.empty:
+            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} không có dòng dữ liệu")
 
-        cot_ngay = thong_tin["cot_ngay"]
-        cot_tien_te = thong_tin["cot_tien_te"]
-        cot_gia = thong_tin["cot_gia"]
-        tien_te = thong_tin["tien_te"]
-
-        df_lay_viet_nam= df[df[cot_tien_te].str.strip() == tien_te]
-
+        # Chỉ lấy cột ngày và cột giá đóng cửa; giữ nguyên chuỗi gốc để khâu làm sạch kiểm đếm
         ket_qua = pd.DataFrame(
             {
                 "nguon": self.ten,
                 "tep": self.duong_dan.name,
-                "ngay": df_lay_viet_nam[cot_ngay],
-                "chuoi": "usd_vnd",
-                "gia_tri": df_lay_viet_nam[cot_gia],
+                "ngay": df[thong_tin["cot_ngay"]],
+                "chuoi": thong_tin["chuoi"],
+                "gia_tri": df[thong_tin["cot_gia"]],
                 "don_vi": thong_tin["don_vi"],
                 "khu_vuc": thong_tin["khu_vuc"],
             }
@@ -447,7 +451,78 @@ class NapOxCGRT(NguonDuLieu):
         
         cot_chuan = self.cau_hinh["schema"]["raw"]
         return ket_qua[cot_chuan].reset_index(drop=True)
-        
+
+
+class NapFRED(NguonDuLieu):
+    """Nạp một chuỗi CSV tải từ FRED (hai cột: ngày và giá trị). Dùng lại được cho mọi mã FRED,
+    giữ nguyên token thiếu gốc để khâu làm sạch kiểm đếm.
+    """
+
+    def __init__(self, ten: str, duong_dan: Path, cau_hinh: CauHinh) -> None:
+        """Khởi tạo đối tượng và lưu các phụ thuộc.
+
+        Tham số:
+            ten: Mã nguồn khai báo trong cau_hinh.yaml (ví dụ "vix").
+            duong_dan: Đường dẫn tệp CSV của nguồn.
+            cau_hinh: Đối tượng CauHinh dùng chung.
+
+        Trả về:
+            Không trả về giá trị.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi cấu hình không hợp lệ hoặc nguồn chưa khai báo.
+        """
+        if not isinstance(cau_hinh, CauHinh):
+            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
+        if ten not in cau_hinh["nguon"]:
+            raise DuLieuKhongHopLeError(f"Nguồn {ten!r} không tồn tại trong cấu hình")
+        super().__init__(ten, duong_dan)
+        self.cau_hinh = cau_hinh
+
+    def doc(self) -> pd.DataFrame:
+        """Đọc CSV FRED và đưa về bảy cột schema.raw.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            DataFrame raw, giá trị vẫn là chuỗi gốc (kể cả "." hoặc ô trống).
+
+        Ngoại lệ:
+            DoAnError: Khi không đọc được tệp.
+            DuLieuKhongHopLeError: Khi tệp rỗng hoặc không có dòng dữ liệu.
+            ThieuCotError: Khi thiếu cột bắt buộc.
+        """
+        self.kiem_tra_file()
+        thong_tin = self.cau_hinh["nguon"][self.ten]
+        try:
+            # utf-8-sig: bỏ ký tự BOM ở đầu tệp nếu có, tránh tên cột đầu bị dính BOM
+            df = pd.read_csv(
+                self.duong_dan, dtype=str, keep_default_na=False, encoding="utf-8-sig"
+            )
+        except pd.errors.EmptyDataError as loi:
+            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} rỗng") from loi
+        except (OSError, UnicodeDecodeError, pd.errors.ParserError) as loi:
+            raise DoAnError(f"{self.ten}: không đọc được tệp {self.duong_dan}: {loi}") from loi
+
+        self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
+        if df.empty:
+            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} không có dòng dữ liệu")
+
+        ket_qua = pd.DataFrame(
+            {
+                "nguon": self.ten,
+                "tep": self.duong_dan.name,
+                "ngay": df[thong_tin["cot_ngay"]],
+                "chuoi": thong_tin["chuoi"],
+                "gia_tri": df[thong_tin["cot_gia"]],
+                "don_vi": thong_tin["don_vi"],
+                "khu_vuc": thong_tin["khu_vuc"],
+            }
+        )
+        cot_chuan = self.cau_hinh["schema"]["raw"]
+        return ket_qua[cot_chuan].reset_index(drop=True)
+
 
 class BoNapDuLieu:
     """Điều phối các bộ nạp và nối dữ liệu thô."""
@@ -474,12 +549,12 @@ class BoNapDuLieu:
 
         nap_eia = NapEIA(duong_dan / nguon["eia"]["tep"], cau_hinh)
         nap_pvoil = NapGiaVietNam("pvoil", duong_dan / nguon["pvoil"]["tep"], cau_hinh)
-        nap_petrolimex = NapGiaVietNam("petrolimex", duong_dan / nguon["petrolimex"]["tep"], cau_hinh)
         nap_ty_gia = NapTyGia(duong_dan / nguon["treasury"]["tep"], cau_hinh)
         nap_gpr = NapGPR(duong_dan / nguon["gpr"]["tep"], cau_hinh)
         nap_oxcgrt = NapOxCGRT(duong_dan / nguon["oxcgrt"]["tep"], cau_hinh)
+        nap_vix = NapFRED("vix", duong_dan / nguon["vix"]["tep"], cau_hinh)
 
-        cac_nguon = [nap_eia, nap_pvoil, nap_petrolimex, nap_ty_gia, nap_gpr, nap_oxcgrt]
+        cac_nguon = [nap_eia, nap_pvoil, nap_ty_gia, nap_gpr, nap_oxcgrt, nap_vix]
         return cls(cac_nguon)
 
     def doc_tat_ca(self) -> pd.DataFrame:

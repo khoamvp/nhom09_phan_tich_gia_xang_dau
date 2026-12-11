@@ -48,20 +48,11 @@ def _tao_raw_sach_6_nguon() -> pd.DataFrame:
                 "khu_vuc": "khong_ro",
             },
             {
-                "nguon": "petrolimex",
-                "tep": "raw_petrolimex_oilprice.csv",
-                "ngay": "2022-03-01",
-                "chuoi": "xang_e5_ron_92_ii_zone1_price",
-                "gia_tri": "25000",
-                "don_vi": "VND/lit",
-                "khu_vuc": "zone1",
-            },
-            {
                 "nguon": "treasury",
                 "tep": "usd_vnd.csv",
                 "ngay": "2021-12-31",
                 "chuoi": "usd_vnd",
-                "gia_tri": "23000",
+                "gia_tri": "0.0000435",
                 "don_vi": "VND/USD",
                 "khu_vuc": "VietNam",
             },
@@ -83,6 +74,15 @@ def _tao_raw_sach_6_nguon() -> pd.DataFrame:
                 "don_vi": "index",
                 "khu_vuc": "VNM",
             },
+            {
+                "nguon": "vix",
+                "tep": "vix.csv",
+                "ngay": "2022-02-24",
+                "chuoi": "VIXCLS",
+                "gia_tri": "30.32",
+                "don_vi": "index",
+                "khu_vuc": "toan_cau",
+            },
         ]
     )
 
@@ -98,12 +98,12 @@ def bang_tho():
         ["eia", "eia.json", "2020-04-01", "EER_EPD2DXL0_PF4_Y35NY_DPG", "3", "$/GAL", "new_york_harbor"],
         ["pvoil", "pvoil.csv", "2020-04-01", "xang_e5_ron_92_ii", "20000", "VND/lit", "khong_ro"],
         ["pvoil", "pvoil.csv", "2020-04-01", "dau_do_0_05s_ii", "18000", "VND/lit", "khong_ro"],
-        ["petrolimex", "petrolimex.csv", "2020-04-01", "xang_e5_ron_92_ii_zone1_price", "21000", "VND/lit", "zone1"],
-        ["petrolimex", "petrolimex.csv", "2020-04-01", "do_0_05s_ii_zone1_price", "19000", "VND/lit", "zone1"],
-        ["treasury", "usd_vnd.csv", "2020-03-31", "Vietnam-Dong", "23000", "VND/USD", "viet_nam"],
+        # Tệp tỷ giá ghi USD cho 1 VND: 0.00004 USD/VND <=> 25000 VND/USD
+        ["treasury", "usd_vnd.csv", "2020-03-31", "usd_vnd", "0.00004", "VND/USD", "VietNam"],
         ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],
         ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "60", "index", "VNM"],
-        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "80", "index", "USA"]
+        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "80", "index", "USA"],
+        ["vix", "vix.csv", "2020-04-01", "VIXCLS", "57.06", "index", "toan_cau"],
     ]
 
     return pd.DataFrame(du_lieu, columns=cot)
@@ -121,11 +121,11 @@ def test_lam_sach_hop_le(bang_tho) -> None:
     # Kiểm tra schema sạch
     assert list(df_sach.columns) == cau_hinh["schema"]["sach"]
 
-    # Kiểm tra số dòng giá
-    assert len(df_sach) == 7
+    # Kiểm tra số dòng giá: 3 dòng EIA + 2 dòng PVOIL
+    assert len(df_sach) == 5
 
-    # Kiểm tra chỉ còn ba nguồn giá
-    assert set(df_sach["nguon"]) == {"eia", "pvoil", "petrolimex"}
+    # Kiểm tra chỉ còn hai nguồn giá
+    assert set(df_sach["nguon"]) == {"eia", "pvoil"}
 
     # Kiểm tra khóa không trùng
     khoa = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
@@ -138,11 +138,12 @@ def test_lam_sach_hop_le(bang_tho) -> None:
     assert (df_sach["gpr"] == 100).all()
     assert (df_sach["stringency"] == 70).all()
     assert (df_sach["so_quoc_gia"] == 2).all()
+    assert df_sach["vix"].tolist() == pytest.approx([57.06] * 5)
 
-    # Kiểm tra quy đổi giá Brent
+    # Kiểm tra tỷ giá đã đảo chiều (1 / 0.00004 = 25000 VND/USD) và quy đổi giá Brent
     brent = df_sach[df_sach["ma_chuoi"] == "brent"].iloc[0]
-    assert brent["ty_gia"] == 23000
-    assert brent["gia_vnd_lit"] == pytest.approx(80 * 23000 / cau_hinh["quy_doi"]["lit_mot_thung"])
+    assert brent["ty_gia"] == pytest.approx(25000)
+    assert brent["gia_vnd_lit"] == pytest.approx(80 * 25000 / cau_hinh["quy_doi"]["lit_mot_thung"])
 
 
 def test_lam_sach_bang_rong() -> None:
@@ -276,11 +277,18 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
     df_sach = lam_sach(df_tho)
     thong_ke = thong_ke_lam_sach(df_tho, df_sach)
 
+    # Tính tay:
+    # - gia_tri_thieu = 1: ô giá "" của GPR ngày 20200402.
+    # - ban_ghi_trung = 1: dòng GPR 20200401 giá 100 trùng hệt dòng có sẵn trong bang_tho.
+    # - kieu_sai = 6: GPR còn 3 ô ngày dạng YYYYMMDD (2 dòng 20200401 + 20200403) và 1 ô giá
+    #   "abc"; OxCGRT có 2 ô ngày dạng YYYYMMDD. VIX và Treasury đã đúng YYYY-MM-DD.
+    # - danh_muc_chuan_hoa = 10: EIA 3 dòng x (mã chuỗi + đơn vị) = 6; PVOIL 2 dòng x
+    #   (mã chuỗi + đơn vị) = 4; ba nguồn tra cứu không đổi nhãn.
     mong_doi = {
         "gia_tri_thieu": 1,
         "ban_ghi_trung": 1,
         "kieu_sai": 6,
-        "danh_muc_chuan_hoa": 14
+        "danh_muc_chuan_hoa": 10
     }
 
     assert thong_ke == mong_doi
@@ -288,7 +296,7 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
 
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:
-    """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 2 ô lệch định dạng ngày và 6 ô đổi mã chuẩn."""
+    """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 2 ô lệch định dạng ngày và 4 ô đổi mã chuẩn."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     bo_lam_sach = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))
     df_raw = _tao_raw_sach_6_nguon()
@@ -305,12 +313,35 @@ def test_thong_ke_lam_sach_khong_co_loi() -> None:
         for khoa in tong_loi:
             tong_loi[khoa] += thong_ke[khoa]
 
+    # kieu_sai = 2: ngày GPR và OxCGRT ở dạng YYYYMMDD.
+    # danh_muc_chuan_hoa = 4: EIA và PVOIL mỗi nguồn đổi 1 mã chuỗi + 1 đơn vị.
     assert tong_loi == {
         "gia_tri_thieu": 0,
         "ban_ghi_trung": 0,
         "kieu_sai": 2,
-        "danh_muc_chuan_hoa": 6,
+        "danh_muc_chuan_hoa": 4,
     }
+
+
+def test_lam_sach_vix_thieu_giu_nan(bang_tho) -> None:
+    """Kiểm thử: VIX thiếu ('.') ở ngày có giá thì cột vix là NaN, không điền 0, không mất dòng."""
+    bang_vix = bang_tho.copy()
+    # Ngày giá 2020-04-01 có VIX là "." (thiếu); thêm một ngày VIX khác để nguồn không rỗng
+    bang_vix.loc[bang_vix["nguon"] == "vix", "gia_tri"] = "."
+    dong_vix_khac = pd.DataFrame(
+        [["vix", "vix.csv", "2020-04-02", "VIXCLS", "50.5", "index", "toan_cau"]],
+        columns=bang_tho.columns,
+    )
+    bang_vix = pd.concat([bang_vix, dong_vix_khac], ignore_index=True)
+
+    df_sach = lam_sach(bang_vix)
+    thong_ke = thong_ke_lam_sach(bang_vix, df_sach)
+
+    # Số dòng giá không đổi, cột vix để NaN đúng như dữ liệu gốc
+    assert len(df_sach) == 5
+    assert df_sach["vix"].isna().all()
+    # Ô "." được đếm là một giá trị thiếu gốc
+    assert thong_ke["gia_tri_thieu"] == 1
 
 
 @pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")

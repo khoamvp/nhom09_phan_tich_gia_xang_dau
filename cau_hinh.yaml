@@ -65,44 +65,27 @@ nguon:
     - NA
     dau_thap_phan: .
     dau_hang_nghin: ''
-  petrolimex:
-    tep: raw/raw_petrolimex_oilprice.csv
-    cot_ngay: date
-    khu_vuc: zone1
-    mapping_chuoi:
-      xang_e5_ron_92_ii_zone1_price: e5_ron92
-      do_0_05s_ii_zone1_price: diesel_vn
-    url: https://raw.githubusercontent.com/KanaxNguyen/Oil_Price_Crawl/main/data_raw/raw_petrolimex_oilprice.csv
-    don_vi: VND/lit
+  treasury:
+    # Tỷ giá theo ngày. Tệp ghi số USD đổi được từ 1 VND (vd 0.0000434),
+    # nên khi ghép phải lấy 1 / giá trị để ra VND/USD (dao_nguoc: true).
+    tep: raw/usd_vnd.csv
+    url: null  # TODO: nhóm điền đường dẫn nguồn tải tệp tỷ giá
+    phan_cach: ;
+    cot_ngay: Date
+    cot_gia: Close
+    chuoi: usd_vnd
+    don_vi: VND/USD
+    khu_vuc: VietNam
+    dao_nguoc: true
     cot_bat_buoc:
-    - date
-    - xang_e5_ron_92_ii_zone1_price
-    - do_0_05s_ii_zone1_price
+    - Date
+    - Close
     dinh_dang_ngay: '%Y-%m-%d'
     gia_tri_na:
     - ''
     - NA
     dau_thap_phan: .
     dau_hang_nghin: ''
-  treasury:
-    tep: raw/usd_vnd.csv
-    tien_te: Vietnam-Dong
-    url: https://fiscaldata.treasury.gov/datasets/treasury-reporting-rates-exchange/
-    cot_ngay: Effective Date
-    cot_tien_te: Country - Currency Description
-    cot_gia: Exchange Rate
-    don_vi: VND/USD
-    khu_vuc: VietNam
-    cot_bat_buoc:
-    - Effective Date
-    - Country - Currency Description
-    - Exchange Rate
-    dinh_dang_ngay: '%Y-%m-%d'
-    gia_tri_na:
-    - ''
-    - NA
-    dau_thap_phan: null
-    dau_hang_nghin: null
   gpr:
     tep: external/gpr_daily_recent.xls
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
@@ -136,6 +119,24 @@ nguon:
     gia_tri_na:
     - ''
     - NA
+  vix:
+    tep: external/vix.csv
+    url: https://fred.stlouisfed.org/series/VIXCLS
+    cot_ngay: observation_date
+    cot_gia: VIXCLS
+    chuoi: VIXCLS
+    don_vi: index
+    khu_vuc: toan_cau
+    cot_bat_buoc:
+    - observation_date
+    - VIXCLS
+    dinh_dang_ngay: '%Y-%m-%d'
+    gia_tri_na:
+    - ''
+    - NA
+    - .
+    dau_thap_phan: .
+    dau_hang_nghin: ''
 thoi_gian:
   bat_dau: '2018-08-22'
   ket_thuc: '2026-04-16'
@@ -158,7 +159,6 @@ su_kien:
     ket_thuc: '2026-04-16'
 phan_tich:
   nguon_vn_chinh: pvoil
-  nguon_vn_doi_chieu: petrolimex
   so_phien_nam: 252
   cua_so_truot: 7
   tuoi_ty_gia_toi_da_ngay: 120
@@ -222,6 +222,7 @@ schema:
   - gpr
   - stringency
   - so_quoc_gia
+  - vix
   - su_kien
   - nam
   - thang

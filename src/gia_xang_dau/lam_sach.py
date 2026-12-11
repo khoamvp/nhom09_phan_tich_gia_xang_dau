@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 
 class GhepDuLieu:
-    """Hợp nhất các bảng đã sạch: nối ba nguồn giá, ghép tỷ giá và hai chỉ số bối cảnh, quy đổi,
-    phân loại và gắn sự kiện. Không ghi tệp.
+    """Hợp nhất các bảng đã sạch: nối các nguồn giá, ghép tỷ giá và ba chỉ số bối cảnh (GPR,
+    OxCGRT, VIX), quy đổi, phân loại và gắn sự kiện. Không ghi tệp.
     """
 
     def __init__(self, cau_hinh: CauHinh) -> None:
@@ -36,8 +36,27 @@ class GhepDuLieu:
         if not isinstance(cau_hinh, CauHinh):
             raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
         self.cau_hinh = cau_hinh
-        
-                   
+
+    def cac_nguon_gia(self) -> list[str]:
+        """Liệt kê các nguồn giá (nguồn có mapping_chuoi trong YAML), theo thứ tự khai báo.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Danh sách mã nguồn giá, ví dụ ["eia", "pvoil"].
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi YAML không khai báo nguồn giá nào.
+        """
+        ds_nguon = [
+            ten for ten, thong_tin in self.cau_hinh["nguon"].items()
+            if "mapping_chuoi" in thong_tin
+        ]
+        if not ds_nguon:
+            raise DuLieuKhongHopLeError("Cấu hình chưa khai báo nguồn giá nào")
+        return ds_nguon
+
     def noi_bang_gia(self, cac_bang_gia: list[pd.DataFrame]) -> pd.DataFrame:
         """Nối ba bảng giá đã làm sạch.
 
@@ -98,7 +117,7 @@ class GhepDuLieu:
             ty_gia: Bảng tỷ giá có khóa ngày hiệu lực duy nhất.
 
         Trả về:
-            Bảng giá có thêm ngay_ty_gia, ty_gia.
+            Bảng giá có thêm ngay_ty_gia, ty_gia (đơn vị VND/USD).
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
@@ -113,6 +132,12 @@ class GhepDuLieu:
             .reset_index(drop=True)
         )
 
+        # Tệp tỷ giá ghi số USD cho 1 VND (vd 0.0000434) -> lấy nghịch đảo để ra VND/USD
+        if self.cau_hinh["nguon"]["treasury"].get("dao_nguoc", False):
+            if (df_ty_gia["ty_gia"] <= 0).any():
+                raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0 mới lấy nghịch đảo được")
+            df_ty_gia["ty_gia"] = 1 / df_ty_gia["ty_gia"]
+
         df_ket_qua = pd.merge_asof(
             df_gia,
             df_ty_gia,
@@ -124,30 +149,33 @@ class GhepDuLieu:
         return df_ket_qua
         
 
-    def ghep_boi_canh(self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame) -> pd.DataFrame:
-        """Ghép GPR và OxCGRT vào cả hai thị trường.
+    def ghep_boi_canh(
+        self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame, vix: pd.DataFrame
+    ) -> pd.DataFrame:
+        """Ghép GPR, OxCGRT và VIX vào cả hai thị trường.
 
         Tham số:
             gia: Bảng giá cần xử lý hoặc ghép.
             gpr: Bảng GPR theo ngày, khóa ngày duy nhất.
             oxcgrt: Bảng OxCGRT đã tổng hợp theo ngày.
+            vix: Bảng VIX theo ngày, khóa ngày duy nhất.
 
         Trả về:
-            Bảng giá có gpr, stringency, so_quoc_gia.
+            Bảng giá có gpr, stringency, so_quoc_gia, vix; ngày không khớp để NaN.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
+            DuLieuKhongHopLeError: Khi số dòng bảng giá thay đổi sau khi ghép.
         """
-        # Tạo bản sao, chọn cột cần thiết 
+        # Tạo bản sao, chọn cột cần thiết
         df_gia = gia.copy()
 
         df_gpr = gpr[["ngay", "gpr"]].copy()
-        
+
         df_ox = oxcgrt[["ngay", "stringency", "so_quoc_gia"]].copy()
-       
-        #  Left merge theo ngày
+
+        df_vix = vix[["ngay", "vix"]].copy()
+
+        #  Left merge theo ngày; validate="many_to_one" báo lỗi nếu bảng phải trùng ngày
         df_ket_qua = pd.merge(
             df_gia,
             df_gpr,
@@ -158,6 +186,13 @@ class GhepDuLieu:
         df_ket_qua = pd.merge(
             df_ket_qua,
             df_ox,
+            on="ngay",
+            how="left",
+            validate="many_to_one",
+        )
+        df_ket_qua = pd.merge(
+            df_ket_qua,
+            df_vix,
             on="ngay",
             how="left",
             validate="many_to_one",
@@ -284,13 +319,11 @@ class GhepDuLieu:
         if not isinstance(cac_bang, dict) or not du_nguon.issubset(cac_bang.keys()):
             raise DuLieuKhongHopLeError("Thiếu nguồn dữ liệu trong cac_bang")
 
-        df_gia = self.noi_bang_gia(
-            [cac_bang["eia"], cac_bang["pvoil"], cac_bang["petrolimex"]]
-        )
+        df_gia = self.noi_bang_gia([cac_bang[nguon] for nguon in self.cac_nguon_gia()])
         df_oxcgrt = self.tong_hop_oxcgrt(cac_bang["oxcgrt"])
-        
+
         df_gia = self.ghep_ty_gia(df_gia, cac_bang["treasury"])
-        df_gia = self.ghep_boi_canh(df_gia, cac_bang["gpr"], df_oxcgrt)
+        df_gia = self.ghep_boi_canh(df_gia, cac_bang["gpr"], df_oxcgrt, cac_bang["vix"])
         df_gia = self.phan_loai(df_gia)
         df_gia = self.quy_doi(df_gia)
         df_gia = self.gan_su_kien(df_gia)
@@ -369,6 +402,7 @@ class LamSachDuLieu:
         "treasury": ("ngay_ty_gia", "ty_gia"),
         "gpr": ("ngay", "gpr"),
         "oxcgrt": ("ngay", "stringency"),
+        "vix": ("ngay", "vix"),
     }
 
     def _la_thieu(self, cot: pd.Series, cfg_nguon: dict[str, object]) -> pd.Series:
@@ -839,8 +873,8 @@ class LamSachDuLieu:
             for khoa in tong_thong_ke:
                 tong_thong_ke[khoa] += thong_ke[khoa]
 
-        # Chỉ ba nguồn giá được nối thành bảng giá chung.
-        so_dong_gia = sum(len(cac_bang_sach[nguon]) for nguon in ("eia", "pvoil", "petrolimex"))
+        # Chỉ các nguồn giá (khai báo mapping_chuoi trong YAML) được nối thành bảng giá chung.
+        so_dong_gia = sum(len(cac_bang_sach[nguon]) for nguon in self.bo_ghep.cac_nguon_gia())
         df_sach = self.bo_ghep.ghep_tat_ca(cac_bang_sach)
         if len(df_sach) != so_dong_gia:
             raise DuLieuKhongHopLeError("So dong bang gia thay doi sau khi ghep")
@@ -850,9 +884,10 @@ class LamSachDuLieu:
         cac_khong_khop = {
             "treasury": df_sach["ngay_ty_gia"].isna(),
             "gpr": ~df_sach["ngay"].isin(cac_bang_sach["gpr"]["ngay"]),
-            "oxcgrt": ~df_sach["ngay"].isin(cac_bang_sach["oxcgrt"].loc[cac_bang_sach["oxcgrt"]["stringency"].notna(), "ngay"])
+            "oxcgrt": ~df_sach["ngay"].isin(cac_bang_sach["oxcgrt"].loc[cac_bang_sach["oxcgrt"]["stringency"].notna(), "ngay"]),
+            "vix": ~df_sach["ngay"].isin(cac_bang_sach["vix"]["ngay"]),
         }
-        cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency"}
+        cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency", "vix": "vix"}
         for nguon, khong_khop in cac_khong_khop.items():
             so_khong_khop = int(khong_khop.sum())
             so_thieu_tra_cuu = int(df_sach[cac_cot_tra_cuu[nguon]].isna().sum())
