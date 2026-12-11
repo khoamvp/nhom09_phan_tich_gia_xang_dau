@@ -14,8 +14,12 @@ if str(THU_MUC_GOC / "src") not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
 from gia_xang_dau.cau_hinh import CauHinh  # noqa: E402
-from gia_xang_dau.lop_co_so import ThieuCotError, DoAnError  # noqa: E402
-from gia_xang_dau.nap import BoNapDuLieu, NapGiaVietNam, nap_du_lieu  # noqa: E402
+from gia_xang_dau.lop_co_so import (  # noqa: E402
+    DoAnError,
+    DuLieuKhongHopLeError,
+    ThieuCotError,
+)
+from gia_xang_dau.nap import BoNapDuLieu, NapFRED, NapGiaVietNam, nap_du_lieu  # noqa: E402
 
 
 def test_nap_du_lieu_hop_le() -> None:
@@ -34,15 +38,20 @@ def test_nap_du_lieu_hop_le() -> None:
     assert set(df["nguon"]) == {
         "eia",
         "pvoil",
-        "petrolimex",
         "treasury",
         "gpr",
         "oxcgrt",
+        "vix",
     }
     assert len(df) == tong_dong_ky_vong
 
-    # 3. Giữ nguyên token gốc ('NA', chuỗi thập phân, nhãn cột gốc), không sinh chuỗi giả 'nan'
-    assert "NA" in set(df[df["nguon"] == "petrolimex"]["gia_tri"])
+    # 3. Giữ nguyên token gốc ('.', ô trống, chuỗi thập phân, nhãn cột gốc),
+    #    không sinh chuỗi giả 'nan'
+    assert {".", ""} <= set(df[df["nguon"] == "vix"]["gia_tri"])
+    # Tỷ giá: đọc được tệp dấu ';' có BOM, lấy đủ 7 ngày, giữ chuỗi gốc của cột Close
+    ty_gia = df[df["nguon"] == "treasury"]
+    assert len(ty_gia) == 7
+    assert "0.0000425" in set(ty_gia["gia_tri"])
     assert "2.096" in set(df[df["nguon"] == "eia"]["gia_tri"])
     assert "xang_e5_ron_92_ii" in set(df[df["nguon"] == "pvoil"]["chuoi"])
     assert int((df["gia_tri"] == "nan").sum()) == 0
@@ -96,23 +105,16 @@ def test_nap_du_lieu_thieu_cot(
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     thu_muc_mau = THU_MUC_GOC / "tests" / "du_lieu_mau"
 
-    # 1. Xác nhận hai fixture giá Việt Nam hợp lệ đọc đúng schema thô 7 cột và giữ token gốc
+    # 1. Xác nhận fixture giá Việt Nam hợp lệ đọc đúng schema thô 7 cột và giữ token gốc
     df_pvoil = NapGiaVietNam(
         "pvoil", thu_muc_mau / "raw" / "raw_pvoil_oilprice.csv", cau_hinh
-    ).doc()
-    df_petro = NapGiaVietNam(
-        "petrolimex", thu_muc_mau / "raw" / "raw_petrolimex_oilprice.csv", cau_hinh
     ).doc()
 
     cot_raw = cau_hinh["schema"]["raw"]
     assert list(df_pvoil.columns) == cot_raw
-    assert list(df_petro.columns) == cot_raw
     assert len(df_pvoil) == 12
-    assert len(df_petro) == 12
     assert set(df_pvoil["khu_vuc"]) == {"khong_ro"}
-    assert set(df_petro["khu_vuc"]) == {"zone1"}
-    assert int((df_petro["gia_tri"] == "NA").sum()) == 4
-    assert int((df_petro["gia_tri"] == "nan").sum()) == 0
+    assert int((df_pvoil["gia_tri"] == "nan").sum()) == 0
 
     # 2. Thiếu cột giá bắt buộc ở PVOIL -> ThieuCotError nêu rõ nguồn và cột thiếu
     tep_pvoil_loi = tmp_path / "pvoil_thieu_cot.csv"
@@ -123,14 +125,11 @@ def test_nap_du_lieu_thieu_cot(
     with pytest.raises(ThieuCotError, match="pvoil.*dau_do_0_05s_ii"):
         NapGiaVietNam("pvoil", tep_pvoil_loi, cau_hinh).doc()
 
-    # 3. Thiếu cột giá vùng 1 bắt buộc ở Petrolimex -> ThieuCotError
-    tep_petro_loi = tmp_path / "petrolimex_thieu_cot.csv"
-    tep_petro_loi.write_text(
-        "date,xang_e5_ron_92_ii_zone1_price\n2024-02-22,22470\n",
-        encoding="utf-8",
-    )
-    with pytest.raises(ThieuCotError, match="petrolimex.*do_0_05s_ii_zone1_price"):
-        NapGiaVietNam("petrolimex", tep_petro_loi, cau_hinh).doc()
+    # 3. Thiếu cột giá trị VIXCLS ở VIX -> ThieuCotError
+    tep_vix_loi = tmp_path / "vix_thieu_cot.csv"
+    tep_vix_loi.write_text("observation_date\n2022-02-24\n", encoding="utf-8")
+    with pytest.raises(ThieuCotError, match="vix.*VIXCLS"):
+        NapFRED("vix", tep_vix_loi, cau_hinh).doc()
 
     # 4. Thiếu cột ngày bắt buộc -> ThieuCotError
     tep_thieu_ngay = tmp_path / "pvoil_thieu_ngay.csv"
@@ -152,3 +151,36 @@ def test_nap_du_lieu_thieu_cot(
     )
     with pytest.raises(ThieuCotError, match="dau_do_0_05s_ii"):
         nap_du_lieu(ban_sao_mau)
+
+
+def test_nap_du_lieu_vix_giu_token_thieu(tmp_path: Path) -> None:
+    """Kiểm thử: NapFRED đọc fixture VIX đủ 8 dòng, giữ '.' và ô trống; tệp rỗng thì báo lỗi."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    tep_vix = THU_MUC_GOC / "tests" / "du_lieu_mau" / "external" / "vix.csv"
+
+    # 1. Đọc đúng 7 cột schema.raw, đủ 8 dòng của fixture, nhãn chuỗi lấy từ YAML
+    df = NapFRED("vix", tep_vix, cau_hinh).doc()
+    assert list(df.columns) == cau_hinh["schema"]["raw"]
+    assert len(df) == 8
+    assert set(df["chuoi"]) == {"VIXCLS"}
+    assert set(df["khu_vuc"]) == {"toan_cau"}
+
+    # 2. Hai dòng thiếu gốc vẫn giữ nguyên token để khâu làm sạch kiểm đếm
+    assert int((df["gia_tri"] == ".").sum()) == 1
+    assert int((df["gia_tri"] == "").sum()) == 1
+
+    # 3. Tệp có BOM ở đầu vẫn đọc được tên cột (encoding utf-8-sig)
+    tep_bom = tmp_path / "vix_bom.csv"
+    tep_bom.write_text("observation_date,VIXCLS\n2022-02-24,30.32\n", encoding="utf-8-sig")
+    assert len(NapFRED("vix", tep_bom, cau_hinh).doc()) == 1
+
+    # 4. Tệp rỗng hoàn toàn và tệp chỉ có dòng tiêu đề -> DuLieuKhongHopLeError
+    tep_rong = tmp_path / "vix_rong.csv"
+    tep_rong.write_text("", encoding="utf-8")
+    with pytest.raises(DuLieuKhongHopLeError):
+        NapFRED("vix", tep_rong, cau_hinh).doc()
+
+    tep_chi_tieu_de = tmp_path / "vix_chi_tieu_de.csv"
+    tep_chi_tieu_de.write_text("observation_date,VIXCLS\n", encoding="utf-8")
+    with pytest.raises(DuLieuKhongHopLeError):
+        NapFRED("vix", tep_chi_tieu_de, cau_hinh).doc()
