@@ -1,46 +1,76 @@
-# Từ điển dữ liệu — bản thiết kế
+# Từ điển dữ liệu
 
-> TODO: Xác nhận kiểu, đơn vị và miền giá trị với dữ liệu thật, bổ sung toàn bộ schema kết quả từ README.
+Số liệu trong tài liệu này lấy từ lần chạy `python chay.py --giai-doan lam-sach` trên dữ liệu
+trong `data/raw` và `data/external` (giá tới ngày 10/12/2026).
 
-## Bảng thô
+## Nguồn dữ liệu
+
+| Mã nguồn | Tệp | Nội dung | Đơn vị gốc |
+|---|---|---|---|
+| `eia` | `data/raw/eia/page_*.json` | Giá giao ngay Brent, xăng và diesel New York Harbor (EIA API v2) | `$/BBL`, `$/GAL` |
+| `pvoil` | `data/raw/raw_pvoil_oilprice.csv` | Giá bán lẻ xăng E5 RON 92 và dầu diesel 0,05S tại Việt Nam | `VND/lit` |
+| `treasury` | `data/raw/usd_vnd.csv` | Tỷ giá USD/VND theo ngày (Investing.com), cột `Ngày` dd/mm/yyyy, cột `Lần cuối` có dấu phẩy hàng nghìn | VND/USD |
+| `gpr` | `data/external/gpr_daily_recent.xls` | Chỉ số rủi ro địa chính trị theo ngày (Caldara & Iacoviello) | index |
+| `oxcgrt` | `data/external/OxCGRT_compact_national_v1.csv` | Chỉ số nghiêm ngặt chính sách COVID-19 theo quốc gia, cấp `NAT_TOTAL` | index 0–100 |
+| `vix` | `data/external/vix.csv` | Chỉ số biến động thị trường CBOE VIX (FRED, mã `VIXCLS`) | index |
+
+Mã nguồn `treasury` là tên khoá cũ trong `cau_hinh.yaml`, hiện dùng cho tệp tỷ giá `usd_vnd.csv`.
+
+## Bảng thô (`data/interim/bang_tho.csv`)
+
+Mọi cột đọc dạng chuỗi (`dtype=str`) để giữ nguyên giá trị gốc cho khâu làm sạch đếm lỗi.
 
 | Cột | Ý nghĩa |
 |---|---|
-| `nguon` | Mã dataset |
-| `tep` | Tệp nguồn |
-| `ngay` | Ngày dạng token gốc |
-| `chuoi` | Mã chuỗi gốc |
-| `gia_tri` | Giá/chỉ số dạng token gốc |
+| `nguon` | Mã nguồn (bảng trên) |
+| `tep` | Tên tệp nguồn của dòng |
+| `ngay` | Ngày dạng chuỗi gốc (vd `2020-04-01`, `20200401`, `11/12/2026`) |
+| `chuoi` | Mã chuỗi gốc (vd `RBRTE`, `xang_e5_ron_92_ii`, `GPRD`) |
+| `gia_tri` | Giá hoặc chỉ số dạng chuỗi gốc; ô trống hoặc `.` là thiếu |
 | `don_vi` | Đơn vị gốc |
-| `khu_vuc` | Quốc gia hoặc vùng giá, nếu áp dụng |
+| `khu_vuc` | Vùng giá hoặc mã quốc gia (OxCGRT), nếu có |
 
-## Bảng sạch
+## Bảng sạch (`data/processed/gia_xang_dau.csv`)
 
-| Cột | Kiểu dự kiến | Ý nghĩa / đơn vị |
-|---|---|---|
-| `ngay` | datetime | Ngày quan sát |
-| `ma_chuoi` | string | 5 mã giá trong YAML |
-| `nguon` | string | eia, pvoil, petrolimex |
-| `khu_vuc` | string | Vùng giá, hoặc khong_ro |
-| `loai_san_pham` | string | dau_tho, thanh_pham |
-| `nhom_nhien_lieu` | string | dau_tho, xang, diesel |
-| `thi_truong` | string | quoc_te, my, viet_nam |
-| `gia_goc` | float | Giá theo don_vi; có thể thiếu ở marker EIA |
-| `don_vi` | string | usd_thung, usd_gallon, vnd_lit |
-| `ngay_ty_gia` | datetime | Mốc hiệu lực tỷ giá; có thể thiếu |
-| `ty_gia` | float | VND/USD; có thể thiếu |
-| `gia_vnd_lit` | float | Giá VND/lít; có thể thiếu |
-| `gpr` | float | Chỉ số rủi ro địa chính trị |
-| `stringency` | float | Chỉ số nghiêm ngặt trung bình quốc gia |
-| `so_quoc_gia` | integer nullable | Số quốc gia có dữ liệu hợp lệ |
-| `su_kien` | string | Mã sự kiện hoặc đối chứng/ngoài phạm vi |
-| `nam` | integer | Năm |
-| `thang` | string/Period[M] | YYYY-MM |
+6.940 dòng, mỗi dòng là một mức giá của một chuỗi trong một ngày.
+Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng.
 
-Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`. Hai bảng chuyên biệt giữ nguyên schema.
+| Cột | Kiểu | Ý nghĩa / đơn vị | Miền giá trị, ô thiếu |
+|---|---|---|---|
+| `ngay` | datetime (YYYY-MM-DD) | Ngày quan sát giá | 2018-08-01 → 2026-12-10 |
+| `ma_chuoi` | string | Mã chuỗi giá đã chuẩn hoá | `brent`, `gasoline_us`, `diesel_us`, `e5_ron92`, `diesel_vn` |
+| `nguon` | string | Nguồn giá | `eia` (6.302 dòng), `pvoil` (638 dòng) |
+| `khu_vuc` | string | Vùng giá | `europe`, `new_york_harbor`, `khong_ro` |
+| `loai_san_pham` | string | Loại sản phẩm | `dau_tho`, `thanh_pham` |
+| `nhom_nhien_lieu` | string | Nhóm nhiên liệu | `dau_tho`, `xang`, `diesel` |
+| `thi_truong` | string | Thị trường | `quoc_te`, `my`, `viet_nam` |
+| `gia_goc` | float | Giá theo `don_vi` | Brent 9,12–138,21 USD/thùng; VN 9.850–44.780 VND/lít |
+| `don_vi` | string | Đơn vị chuẩn hoá | `usd_thung`, `usd_gallon`, `vnd_lit` |
+| `ngay_ty_gia` | datetime | Ngày của mức tỷ giá được dùng (gần nhất, không sau `ngay`) | Không thiếu |
+| `ty_gia` | float | VND cho 1 USD (cột `Lần cuối` trong `usd_vnd.csv`, đã bỏ dấu phẩy) | 22.625–26.432,5 |
+| `gia_vnd_lit` | float | Giá quy về VND/lít (1 thùng = 158,987 lít; 1 gallon = 3,785 lít) | Không thiếu |
+| `gpr` | float | Chỉ số rủi ro địa chính trị cùng ngày | Thiếu 19 dòng (ngày GPR chưa có) |
+| `stringency` | float | Trung bình chỉ số nghiêm ngặt các quốc gia cùng ngày | Chỉ có 2020–2022; thiếu 4.518 dòng |
+| `so_quoc_gia` | integer | Số quốc gia có `stringency` hợp lệ trong ngày | Thiếu cùng dòng với `stringency` |
+| `vix` | float | Chỉ số VIX cùng ngày | Thiếu 92 dòng (ngày sàn Mỹ nghỉ) |
+| `su_kien` | string | Mã sự kiện nếu `ngay` nằm trong khoảng của `cau_hinh.yaml` | `covid_2020`, `nga_ukraine_2022`, `israel_hamas_2023`, `israel_iran_2025`, `iran_hormuz_2026`; trống = ngoài sự kiện |
+| `nam` | integer | Năm của `ngay` | 2018–2026 |
+| `thang` | integer | Tháng của `ngay` | 1–12 |
 
-## TODO sau khảo sát
+## Hai bảng chuyên biệt
 
-- Bổ sung schema sáu nguồn và các bảng tra cứu đã clean.
-- Xác nhận đơn vị, quy tắc NA, giá trị bất thường và khóa.
-- Bổ sung schema b1–b6 và audit a1 theo README.
+Cùng cột với bảng sạch, chỉ lọc theo `loai_san_pham`:
+
+| Tệp | Điều kiện lọc | Số dòng |
+|---|---|---:|
+| `data/processed/gia_dau_tho.csv` | `loai_san_pham == "dau_tho"` (Brent) | 2.116 |
+| `data/processed/gia_thanh_pham.csv` | `loai_san_pham == "thanh_pham"` (xăng, diesel Mỹ và VN) | 4.824 |
+
+## Thống kê làm sạch
+
+| Khuyết tật | Số lượng | Định nghĩa |
+|---|---:|---|
+| `gia_tri_thieu` | 302 | Ô giá/chỉ số trống hoặc `.` trong dữ liệu gốc |
+| `ban_ghi_trung` | 0 | Dòng trùng khóa nghiệp vụ và trùng giá trị |
+| `kieu_sai` | 2.338 | Ô có giá trị nhưng không ép trực tiếp được sang ngày/số: ô không đổi được, hoặc ô giá lưu dạng chữ có dấu phẩy hàng nghìn (2.338 ô tỷ giá, vd `"26,087.5"`). Ngày đúng định dạng YAML của nguồn không tính; 0 dòng bị loại |
+| `danh_muc_chuan_hoa` | 13.880 | Ô mã chuỗi và đơn vị được đổi về mã chuẩn (EIA 12.604 + PVOIL 1.276) |

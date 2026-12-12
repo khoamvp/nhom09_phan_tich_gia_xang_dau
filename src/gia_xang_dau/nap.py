@@ -4,14 +4,17 @@
 from __future__ import annotations
 
 
-from asyncio.log import logger
-from pathlib import Path
-from urllib import response
 import json
+import logging
+from pathlib import Path
+
 import pandas as pd
+from python_calamine import CalamineError
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DoAnError, DuLieuKhongHopLeError, NguonDuLieu
+
+logger = logging.getLogger(__name__)
 
 
 class NapEIA(NguonDuLieu):
@@ -91,7 +94,7 @@ class NapEIA(NguonDuLieu):
         return df[cot_chuan]
 
 class NapGiaVietNam(NguonDuLieu):
-    """Nạp một CSV giá bán lẻ PVOIL hoặc Petrolimex. Dùng mapping theo nguồn để chuyển bảng ngang
+    """Nạp CSV giá bán lẻ Việt Nam (PVOIL). Dùng mapping theo nguồn để chuyển bảng ngang
     thành bảng dọc.
     """
 
@@ -108,10 +111,6 @@ class NapGiaVietNam(NguonDuLieu):
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         if not isinstance(ten, str) or not ten.strip():
             raise DuLieuKhongHopLeError("Mã nguồn giá Việt Nam không được để trống")
@@ -148,14 +147,10 @@ class NapGiaVietNam(NguonDuLieu):
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame raw của PVOIL hoặc Petrolimex.
+            DataFrame raw giá bán lẻ PVOIL.
 
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
-
-        Gợi ý triển khai:
-            Chọn cột theo mapping của doanh nghiệp, kiểm tra cột, gọi _chuyen_dang_doc(); giữ
-                giá thiếu để đếm lỗi.
         """
         cfg_nguon = self._lay_cau_hinh_nguon()
         self.kiem_tra_file()
@@ -204,10 +199,6 @@ class NapGiaVietNam(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Dùng melt hoặc cách tương đương; một dòng cho mỗi ngày và sản phẩm, giữ nhãn gốc,
-                nguồn, vùng và đơn vị.
         """
         if not isinstance(df, pd.DataFrame) or df.empty:
             raise DuLieuKhongHopLeError(
@@ -293,7 +284,8 @@ class NapTyGia(NguonDuLieu):
                 keep_default_na=False,
                 encoding="utf-8-sig",
             )
-        except Exception as err:
+        except (OSError, UnicodeDecodeError, ValueError) as err:
+            # ValueError gồm cả lỗi phân tích CSV của pandas (ParserError, EmptyDataError)
             raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
 
         self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
@@ -362,8 +354,10 @@ class NapGPR(NguonDuLieu):
                 sheet_name=ten_sheet,
                 dtype=str,
                 keep_default_na=False,
+                engine="calamine",  # xlrd đã bị pandas đánh dấu sắp bỏ
             )
-        except Exception as err:
+        except (OSError, ValueError, CalamineError) as err:
+            # CalamineError: tệp .xls hỏng hoặc sai định dạng
             raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
         self.kiem_tra_cot(df,thong_tin["cot_bat_buoc"])
         ket_qua = pd.DataFrame(
@@ -415,15 +409,12 @@ class NapOxCGRT(NguonDuLieu):
 
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
-
-        Gợi ý triển khai:
-            Chọn các cột cần thiết, lọc NAT_TOTAL theo YAML, giữ mã quốc gia trong khu_vuc; chưa
-                tính trung bình.
         """
         self.kiem_tra_file()
         try:
             df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
-        except Exception as err:
+        except (OSError, UnicodeDecodeError, ValueError) as err:
+            # ValueError gồm cả lỗi phân tích CSV của pandas (ParserError, EmptyDataError)
             raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
         
         thong_tin = self.cau_hinh["nguon"][self.ten]
@@ -434,7 +425,8 @@ class NapOxCGRT(NguonDuLieu):
         cot_gia = thong_tin["cot_gia"]
         cot_jurisdiction = thong_tin["cot_jurisdiction"]
 
-        cap_loc = thong_tin.get("Jurisdiction", "NAT_TOTAL")
+        # Cấp dữ liệu cần lấy (vd NAT_TOTAL = toàn quốc), đọc từ khoá jurisdiction trong YAML
+        cap_loc = thong_tin["jurisdiction"]
         df_loc = df[df[cot_jurisdiction].str.strip() == cap_loc]
 
         ket_qua = pd.DataFrame(

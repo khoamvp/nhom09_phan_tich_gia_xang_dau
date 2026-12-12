@@ -255,10 +255,6 @@ class PhanTichGia:
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         self.bang_gia = bang_gia
         self.cau_hinh = cau_hinh
@@ -468,8 +464,7 @@ class PhanTichGia:
                 thức.
 
         Gợi ý triển khai:
-            Chọn nguồn VN chính; nhóm theo tháng và chuỗi, dùng VND/lít; giữ đủ lịch tháng,
-                không gộp PVOIL với Petrolimex.
+            Chọn nguồn VN chính; nhóm theo tháng và chuỗi, dùng VND/lít; giữ đủ lịch tháng.
         """
         pass
 
@@ -508,25 +503,6 @@ class PhanTichGia:
         Gợi ý triển khai:
             Tính Pearson trên cặp tháng hợp lệ cho từng nhóm xăng/diesel, kiểm tra số mẫu và
                 chuỗi hằng.
-        """
-        pass
-
-    def doi_chieu_nguon_viet_nam(self) -> pd.DataFrame:
-        """Đối chiếu dữ liệu PVOIL và Petrolimex.
-
-        Tham số:
-            Không có tham số bổ sung.
-
-        Trả về:
-            Bảng thống kê đối chiếu; ghi rõ giới hạn nếu chưa xác minh vùng.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Chỉ so sánh khi xác minh vùng giá tương đương; ghép ngày và sản phẩm, tính độ phủ,
-                tỷ lệ bằng nhau và chênh lệch.
         """
         pass
 

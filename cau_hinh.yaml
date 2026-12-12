@@ -66,26 +66,25 @@ nguon:
     dau_thap_phan: .
     dau_hang_nghin: ''
   treasury:
-    # Tỷ giá theo ngày. Tệp ghi số USD đổi được từ 1 VND (vd 0.0000434),
-    # nên khi ghép phải lấy 1 / giá trị để ra VND/USD (dao_nguoc: true).
+    # Tỷ giá USD/VND theo ngày (Investing.com), giá đã là số VND cho 1 USD.
+    # Ngày dạng dd/mm/yyyy, giá có dấu phẩy hàng nghìn (vd "26,087.5").
     tep: raw/usd_vnd.csv
-    url: null  # TODO: nhóm điền đường dẫn nguồn tải tệp tỷ giá
-    phan_cach: ;
-    cot_ngay: Date
-    cot_gia: Close
+    url: https://vn.investing.com/currencies/usd-vnd-historical-data
+    phan_cach: ','
+    cot_ngay: Ngày
+    cot_gia: Lần cuối
     chuoi: usd_vnd
     don_vi: VND/USD
     khu_vuc: VietNam
-    dao_nguoc: true
     cot_bat_buoc:
-    - Date
-    - Close
-    dinh_dang_ngay: '%Y-%m-%d'
+    - Ngày
+    - Lần cuối
+    dinh_dang_ngay: '%d/%m/%Y'
     gia_tri_na:
     - ''
     - NA
     dau_thap_phan: .
-    dau_hang_nghin: ''
+    dau_hang_nghin: ','
   gpr:
     tep: external/gpr_daily_recent.xls
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
@@ -270,4 +269,3 @@ bang_ket_qua:
   ty_so: b3_ty_so_bien_dong.csv
   tuong_quan_gia: b4_tuong_quan_gia.csv
   tuong_quan_boi_canh: b5_tuong_quan_boi_canh.csv
-  doi_chieu: b6_doi_chieu_gia_viet_nam.csv
