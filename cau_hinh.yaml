@@ -118,6 +118,9 @@ nguon:
     gia_tri_na:
     - ''
     - NA
+    mapping_thi_truong:
+      USA: my
+      VNM: viet_nam
   vix:
     tep: external/vix.csv
     url: https://fred.stlouisfed.org/series/VIXCLS
