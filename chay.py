@@ -296,7 +296,7 @@ def main() -> int:
 
     try:
         # 1. Kiểm tra giai đoạn đã triển khai
-        if tham_so.giai_doan != "nap":
+        if tham_so.giai_doan not in ("nap", "lam-sach"):
             raise DoAnError(
                 f"Chưa triển khai giai đoạn: {tham_so.giai_doan}"
             )
@@ -321,11 +321,15 @@ def main() -> int:
             ]
         )
 
-        # 4. Chạy giai đoạn nạp dữ liệu
-        chay_nap(cau_hinh)
+        # 4. Chạy giai đoạn tương ứng
+        if tham_so.giai_doan == "nap":
+            chay_nap(cau_hinh)
+
+        elif tham_so.giai_doan == "lam-sach":
+            chay_lam_sach(cau_hinh)
 
         # 5. Thông báo thành công
-        print("[xong] nap")
+        print(f"[xong] {tham_so.giai_doan}")
 
         return 0
 
