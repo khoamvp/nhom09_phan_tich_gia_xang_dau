@@ -29,10 +29,6 @@ class VeBieuDo:
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         self.phan_tich = phan_tich
         self.cau_hinh = cau_hinh

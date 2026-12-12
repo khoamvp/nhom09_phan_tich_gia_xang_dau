@@ -87,7 +87,8 @@ def test_nap_du_lieu_thieu_tep(
                 -[duong_dan_nguon, *...]:
                     +Tạo một danh sách gồm chính thư mục gốc và tất cả những gì nằm bên trong nó. 
                     +Dấu * có tác dụng trải kết quả của rglob vào danh sách
-                -os.chmod(muc, stat.S_IWRITE) cho phép ghi vào từng mục (giống bỏ read-only trên file trong window)."""
+                -os.chmod(muc, stat.S_IWRITE) cho phép ghi vào từng mục
+                 (giống bỏ read-only trên file trong Windows)."""
                 
             shutil.rmtree(duong_dan_nguon)
         else:

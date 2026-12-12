@@ -81,7 +81,8 @@ class GhepDuLieu:
       
         if len(df_gia) != tong_dong_ky_vong:
             raise DuLieuKhongHopLeError(
-                f"Tổng số dòng sau concat ({len(df_gia)}) không khớp tổng đầu vào ({tong_dong_ky_vong})"
+                f"Tổng số dòng sau concat ({len(df_gia)}) "
+                f"không khớp tổng đầu vào ({tong_dong_ky_vong})"
             )
         return df_gia
     
@@ -124,7 +125,7 @@ class GhepDuLieu:
                 thức.
 
         """
-        #sắp ngày k merge_asof backward
+        # Sắp tăng dần theo ngày (merge_asof bắt buộc hai bảng đã sắp)
         df_gia = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
 
         df_ty_gia = (ty_gia[["ngay_ty_gia", "ty_gia"]].copy()
@@ -138,16 +139,26 @@ class GhepDuLieu:
                 raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0 mới lấy nghịch đảo được")
             df_ty_gia["ty_gia"] = 1 / df_ty_gia["ty_gia"]
 
+        # Ngưỡng độ cũ: tỷ giá cũ hơn số ngày này so với ngày giá thì để trống, không dùng
+        so_ngay_do_cu = self.cau_hinh["phan_tich"]["tuoi_ty_gia_toi_da_ngay"]
+        if not isinstance(so_ngay_do_cu, int) or so_ngay_do_cu <= 0:
+            raise DuLieuKhongHopLeError("tuoi_ty_gia_toi_da_ngay trong cấu hình phải là số nguyên > 0")
+
+        # Ghép lùi: lấy tỷ giá gần nhất KHÔNG sau ngày giá (không dùng thông tin tương lai)
         df_ket_qua = pd.merge_asof(
             df_gia,
             df_ty_gia,
             left_on="ngay",
             right_on="ngay_ty_gia",
             direction="backward",
+            tolerance=pd.Timedelta(days=so_ngay_do_cu),
         )
 
+        if len(df_ket_qua) != len(df_gia):
+            raise DuLieuKhongHopLeError(
+                f"Số dòng sau ghép tỷ giá ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})"
+            )
         return df_ket_qua
-        
 
     def ghep_boi_canh(
         self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame, vix: pd.DataFrame
@@ -199,7 +210,10 @@ class GhepDuLieu:
         )
 
         if len(df_ket_qua) != len(df_gia):
-            raise DuLieuKhongHopLeError(f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})")
+            raise DuLieuKhongHopLeError(
+                f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) "
+                f"không khớp bảng giá ({len(df_gia)})"
+            )
 
         return df_ket_qua
         
@@ -283,7 +297,9 @@ class GhepDuLieu:
             bat_dau = pd.to_datetime(moc["bat_dau"], errors="coerce")
             ket_thuc = pd.to_datetime(moc["ket_thuc"], errors="coerce")
             if pd.isna(bat_dau) or pd.isna(ket_thuc) or bat_dau > ket_thuc:
-                raise DuLieuKhongHopLeError(f"Khoảng thời gian sự kiện '{ten_su_kien}' không hợp lệ")
+                raise DuLieuKhongHopLeError(
+                    f"Khoảng thời gian sự kiện '{ten_su_kien}' không hợp lệ"
+                )
             cac_khoang.append((bat_dau, ket_thuc, ten_su_kien))
 
         cac_khoang.sort(key=lambda x: x[0])
@@ -424,7 +440,9 @@ class LamSachDuLieu:
         la_token_thieu = chuoi_da_cat.isin(token_thieu)
         return la_na_that | la_token_thieu
 
-    def _chuan_hoa_nhan(self, cot: pd.Series, mapping: dict[str, str], nguon: str, ten_cot: str) -> tuple[pd.Series, int]:
+    def _chuan_hoa_nhan(
+        self, cot: pd.Series, mapping: dict[str, str], nguon: str, ten_cot: str
+    ) -> tuple[pd.Series, int]:
         """Đổi nhãn (tên chuỗi, đơn vị) về mã chuẩn theo mapping YAML.
 
         Đếm mọi ô thay đổi giá trị sau khi chuẩn hóa từ nhãn gốc (hoặc nhãn viết lệch)
@@ -442,7 +460,8 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi gặp nhãn không nhận diện được.
         """
-        # Bước 1: Tạo bảng tra cứu không phân biệt hoa/thường và khoảng trắng thừa (casefold(): đưa về chữ thường theo cách triệt để nhất)
+        # Bước 1: Tạo bảng tra cứu không phân biệt hoa/thường và khoảng trắng thừa
+        # (casefold(): đưa về chữ thường theo cách triệt để nhất)
         bang_tra = {}
         for ma_chuan in mapping.values():
             bang_tra[str(ma_chuan).strip().casefold()] = ma_chuan
@@ -464,7 +483,9 @@ class LamSachDuLieu:
         so_sua = int(o_da_chuan_hoa.sum())
         return ket_qua, so_sua
 
-    def _chuan_hoa_khu_vuc(self, cot: pd.Series, gia_tri_trong: str | None = "khong_ro") -> tuple[pd.Series, int]:
+    def _chuan_hoa_khu_vuc(
+        self, cot: pd.Series, gia_tri_trong: str | None = "khong_ro"
+    ) -> tuple[pd.Series, int]:
         """Bỏ khoảng trắng thừa ở cột khu_vuc; xử lý ô trống tùy theo loại nguồn.
 
         Tham số:
@@ -484,7 +505,8 @@ class LamSachDuLieu:
         la_o_trong = chuoi_da_cat == ""
 
         if gia_tri_trong is None:
-            # Riêng OxCGRT: ô trống giữ là None để lúc đếm so_quoc_gia không bị tính nhầm là 1 quốc gia
+            # Riêng OxCGRT: ô trống giữ là None để khi đếm so_quoc_gia không bị tính
+            # nhầm là 1 quốc gia
             ket_qua = chuoi_da_cat.mask(la_o_trong, None)
 
             # Chỉ đếm lỗi nếu ô gốc KHÔNG phải NaN nhưng bị thừa khoảng trắng hoặc là chuỗi rỗng ""
@@ -552,13 +574,15 @@ class LamSachDuLieu:
         if thieu_gia.all():
             raise DuLieuKhongHopLeError(f"{nguon}: cột gia_tri thiếu toàn bộ")
 
-        # Bước 3: Quy đổi các ô thiếu gốc về None để bước chuyen_kieu không đếm trùng thành lỗi sai kiểu
+        # Bước 3: Quy đổi các ô thiếu gốc về None để bước chuyen_kieu không đếm trùng
+        # thành lỗi sai kiểu
         so_thieu = int(thieu_ngay.sum() + thieu_gia.sum())
         bang.loc[thieu_ngay, "ngay"] = None
         bang.loc[thieu_gia, "gia_tri"] = None
 
         # Bước 4: Lọc dòng thiếu
-        # Riêng EIA (giu_marker_thieu=True): chỉ bỏ dòng thiếu ngày, giữ dòng thiếu giá làm marker phiên lỗi
+        # Riêng EIA (giu_marker_thieu=True): chỉ bỏ dòng thiếu ngày, giữ dòng thiếu giá
+        # làm marker phiên lỗi
         # để khi tính lợi suất không nối liền ngày trước và ngày sau phiên lỗi
         giu_marker = cfg_nguon.get("giu_marker_thieu", False)
         if giu_marker:
@@ -567,11 +591,15 @@ class LamSachDuLieu:
             dong_loai = thieu_ngay | thieu_gia
         bang = bang[~dong_loai].reset_index(drop=True)
 
-        # Bước 5: Kiểm tra bảng rỗng sau khi gộp điều kiện lọc (vd: dòng 1 thiếu ngày, dòng 2 thiếu giá)
+        # Bước 5: Kiểm tra bảng rỗng sau khi gộp điều kiện lọc
+        # (vd: dòng 1 thiếu ngày, dòng 2 thiếu giá)
         if bang.empty:
             raise DuLieuKhongHopLeError(f"{nguon}: bảng rỗng sau khi loại các dòng thiếu")
 
-        logger.info("%s - xu_ly_thieu: vào %d dòng, ra %d dòng, %d ô thiếu gốc", nguon, len(df), len(bang), so_thieu)
+        logger.info(
+            "%s - xu_ly_thieu: vào %d dòng, ra %d dòng, %d ô thiếu gốc",
+            nguon, len(df), len(bang), so_thieu,
+        )
         return bang, so_thieu
         
     def chuyen_kieu(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
@@ -670,8 +698,12 @@ class LamSachDuLieu:
 
         if "mapping_chuoi" in cfg_nguon:
             # Nhóm nguồn giá (EIA, PVOIL): chuẩn hóa tên chuỗi, đơn vị và khu vực
-            ma_chuoi, so_chuoi = self._chuan_hoa_nhan(bang["chuoi"], cfg_nguon["mapping_chuoi"], nguon, "chuoi")
-            don_vi, so_don_vi = self._chuan_hoa_nhan(bang["don_vi"], self.cau_hinh["mapping_don_vi"], nguon, "don_vi")
+            ma_chuoi, so_chuoi = self._chuan_hoa_nhan(
+                bang["chuoi"], cfg_nguon["mapping_chuoi"], nguon, "chuoi"
+            )
+            don_vi, so_don_vi = self._chuan_hoa_nhan(
+                bang["don_vi"], self.cau_hinh["mapping_don_vi"], nguon, "don_vi"
+            )
             khu_vuc, so_khu_vuc = self._chuan_hoa_khu_vuc(bang["khu_vuc"], gia_tri_trong="khong_ro")
 
             ket_qua = pd.DataFrame({
@@ -685,7 +717,8 @@ class LamSachDuLieu:
             so_sua = so_chuoi + so_don_vi + so_khu_vuc
 
         elif nguon in self.CAU_TRUC_TRA_CUU:
-            # Nhóm 3 nguồn tra cứu (Treasury, GPR, OxCGRT): chỉ giữ cột ngày, giá trị (và khu_vuc nếu có)
+            # Nhóm nguồn tra cứu (tỷ giá, GPR, OxCGRT, VIX): chỉ giữ cột ngày, giá trị
+            # (và khu_vuc nếu có)
             cot_ngay, cot_gia_tri = self.CAU_TRUC_TRA_CUU[nguon]
             ket_qua = pd.DataFrame({cot_ngay: bang["ngay"]})
             so_sua = 0
@@ -693,7 +726,9 @@ class LamSachDuLieu:
             if "cot_quoc_gia" in cfg_nguon:
                 # Riêng OxCGRT để None ở ô trống để không bị đếm nhầm khi tổng hợp số quốc gia
                 gia_tri_trong = None if nguon == "oxcgrt" else "khong_ro"
-                khu_vuc, so_sua = self._chuan_hoa_khu_vuc(bang["khu_vuc"], gia_tri_trong=gia_tri_trong)
+                khu_vuc, so_sua = self._chuan_hoa_khu_vuc(
+                    bang["khu_vuc"], gia_tri_trong=gia_tri_trong
+                )
                 ket_qua["khu_vuc"] = khu_vuc
 
             ket_qua[cot_gia_tri] = bang["gia_tri"]
@@ -736,16 +771,23 @@ class LamSachDuLieu:
         bang = df.drop_duplicates().reset_index(drop=True)
         so_trung = len(df) - len(bang)
 
-        # Bước 3: Kiểm tra xem sau khi bỏ trùng hệt có còn dòng nào trùng khóa nhưng khác giá trị không
+        # Bước 3: Kiểm tra sau khi bỏ trùng hệt còn dòng nào trùng khóa nhưng khác giá trị
         dong_mau_thuan = bang.duplicated(subset=cot_khoa, keep=False)
         so_dong_mau_thuan = int(dong_mau_thuan.sum())
         if so_dong_mau_thuan > 0:
-            raise DuLieuKhongHopLeError(f"{nguon}: {so_dong_mau_thuan} dòng trùng khóa {cot_khoa} nhưng khác giá trị")
+            raise DuLieuKhongHopLeError(
+                f"{nguon}: {so_dong_mau_thuan} dòng trùng khóa {cot_khoa} nhưng khác giá trị"
+            )
 
-        logger.info("%s - bo_trung: vào %d dòng, ra %d dòng, %d bản sao đã loại", nguon, len(df), len(bang), so_trung)
+        logger.info(
+            "%s - bo_trung: vào %d dòng, ra %d dòng, %d bản sao đã loại",
+            nguon, len(df), len(bang), so_trung,
+        )
         return bang, so_trung
 
-    def lam_sach_tung_nguon(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, dict[str, int]]:
+    def lam_sach_tung_nguon(
+        self, df: pd.DataFrame, nguon: str
+    ) -> tuple[pd.DataFrame, dict[str, int]]:
         """Điều phối làm sạch một nguồn.
 
         Tham số:
@@ -758,15 +800,13 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Nhận diện thiếu gốc, đổi kiểu, chuẩn hóa, bỏ trùng và xử lý dòng lỗi theo quy tắc
-                README; tránh đếm hai lần.
         """
         bang, thong_ke, _ = self._lam_sach_tung_nguon_co_audit(df, nguon)
         return bang, thong_ke
 
-    def _lam_sach_tung_nguon_co_audit(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, dict[str, int], list[dict[str, object]]]:
+    def _lam_sach_tung_nguon_co_audit(
+        self, df: pd.DataFrame, nguon: str
+    ) -> tuple[pd.DataFrame, dict[str, int], list[dict[str, object]]]:
         """Dùng chung bốn thao tác làm sạch và ghi audit ngay sau từng bước."""
         bang = df.copy()
         thong_ke = {
@@ -802,7 +842,9 @@ class LamSachDuLieu:
 
         return bang, thong_ke, cac_dong_audit
 
-    def _chay_co_thong_ke(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
+    def _chay_co_thong_ke(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Chạy quy trình làm sạch kèm thống kê chi tiết.
 
         Tham số:
@@ -814,10 +856,6 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tách sáu nguồn, clean từng nguồn, cộng số lỗi, gọi bộ ghép; lưu số dòng trước/sau và
-                lý do cho từng bước.
         """
         cac_bang = self.tach_nguon(df)
         cac_bang_sach = {}
@@ -841,7 +879,11 @@ class LamSachDuLieu:
                 "so_dong_vao": len(bang),
                 "so_dong_ra": len(bang_sach),
                 "so_dong_loai": len(bang) - len(bang_sach),
-                "so_o_xu_ly": thong_ke["gia_tri_thieu"] + thong_ke["kieu_sai"] + thong_ke["danh_muc_chuan_hoa"],
+                "so_o_xu_ly": (
+                    thong_ke["gia_tri_thieu"]
+                    + thong_ke["kieu_sai"]
+                    + thong_ke["danh_muc_chuan_hoa"]
+                ),
                 "ly_do": "Tong hop lam sach tung nguon"
             })
 
@@ -856,10 +898,12 @@ class LamSachDuLieu:
 
         # Audit tra cứu từ kết quả ghép; không cộng vào bốn số lỗi raw.
         # Không khớp mốc tỷ giá gồm cả trường hợp không có mốc trong ngưỡng cho phép.
+        bang_oxcgrt = cac_bang_sach["oxcgrt"]
+        ngay_co_oxcgrt = bang_oxcgrt.loc[bang_oxcgrt["stringency"].notna(), "ngay"]
         cac_khong_khop = {
             "treasury": df_sach["ngay_ty_gia"].isna(),
             "gpr": ~df_sach["ngay"].isin(cac_bang_sach["gpr"]["ngay"]),
-            "oxcgrt": ~df_sach["ngay"].isin(cac_bang_sach["oxcgrt"].loc[cac_bang_sach["oxcgrt"]["stringency"].notna(), "ngay"]),
+            "oxcgrt": ~df_sach["ngay"].isin(ngay_co_oxcgrt),
             "vix": ~df_sach["ngay"].isin(cac_bang_sach["vix"]["ngay"]),
         }
         cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency", "vix": "vix"}
@@ -873,13 +917,18 @@ class LamSachDuLieu:
                 "so_dong_ra": len(df_sach),
                 "so_dong_loai": 0,
                 "so_o_xu_ly": 0,
-                "ly_do": f"So dong khong khop: {so_khong_khop}; so dong thieu gia tri tra cuu: {so_thieu_tra_cuu}"
+                "ly_do": (
+                    f"So dong khong khop: {so_khong_khop}; "
+                    f"so dong thieu gia tri tra cuu: {so_thieu_tra_cuu}"
+                ),
             })
 
         audit = pd.DataFrame(cac_dong_audit)
         return df_sach, tong_thong_ke, audit
 
-    def bao_cao_lam_sach(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
+    def bao_cao_lam_sach(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
         """Cung cấp dữ liệu sạch và thống kê cho CLI.
 
         Tham số:
@@ -891,13 +940,9 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Dùng chung _chay_co_thong_ke(), để CLI tự ghi tệp. Không gọi phương thức private từ
-                ngoài lớp.
         """
         # bao_cao_lam_sach là phương thức public, nhưng _chay_co_thong_ke là private.
-        # việc này cung cấp giao diện công khai cho bên ngoài sử dụng ở file chay.py thay vì truy cập vào  logic nội bộ
+        # Việc này cho chay.py dùng giao diện công khai thay vì truy cập logic nội bộ.
         return self._chay_co_thong_ke(df)
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -912,12 +957,8 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Dùng cùng quy trình làm sạch có thống kê; trả bảng sạch duy nhất, không sửa input
-                hay ghi tệp.
         """
-        # Mục đích chỉ cung câp giao diện public, nhưng trong chay.py chỉ cần dùng bao_cao_lam_sach để lấy thống kê
+        # Chỉ cung cấp giao diện public; chay.py dùng bao_cao_lam_sach để lấy thống kê.
         df_sach, _, _ = self._chay_co_thong_ke(df)
         return df_sach
 
@@ -935,12 +976,8 @@ class LamSachDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tái sử dụng quy tắc từ bảng trước và đối chiếu bảng sau; không chỉ trừ số dòng,
-                không phụ thuộc trạng thái lần chạy trước.
         """
-        # Hàm này giúp kiểm tra xem bảng sau có thực sự được tạo ra từ bảng truoc theo đúng quy tắc làm sạch.
+        # Kiểm tra bảng sau có thực sự được tạo từ bảng trước đúng quy tắc làm sạch.
         if not isinstance(sau, pd.DataFrame):
             raise DuLieuKhongHopLeError("Bảng sau phải là DataFrame")
 
@@ -970,10 +1007,6 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
 
     Ngoại lệ:
         DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
-
-    Gợi ý triển khai:
-        Tạo LamSachDuLieu và GhepDuLieu, gọi lam_sach(); không sửa input. Wrapper chỉ tạo đối
-            tượng và gọi phương thức, không chứa thuật toán.
     """
     goc = Path(__file__).resolve().parents[2]
     cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
@@ -994,10 +1027,6 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
     Ngoại lệ:
         DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
-
-    Gợi ý triển khai:
-        Tạo bộ làm sạch, gọi thong_ke_lam_sach(truoc, sau); không dựa vào biến toàn cục. Wrapper
-            chỉ tạo đối tượng và gọi phương thức, không chứa thuật toán.
     """
     goc = Path(__file__).resolve().parents[2]
     cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")

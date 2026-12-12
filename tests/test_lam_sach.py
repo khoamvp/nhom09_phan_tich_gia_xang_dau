@@ -94,8 +94,10 @@ def bang_tho():
 
     du_lieu = [
         ["eia", "eia.json", "2020-04-01", "RBRTE", "80", "$/BBL", "europe"],
-        ["eia", "eia.json", "2020-04-01", "EER_EPMRU_PF4_Y35NY_DPG", "2", "$/GAL", "new_york_harbor"],
-        ["eia", "eia.json", "2020-04-01", "EER_EPD2DXL0_PF4_Y35NY_DPG", "3", "$/GAL", "new_york_harbor"],
+        ["eia", "eia.json", "2020-04-01", "EER_EPMRU_PF4_Y35NY_DPG", "2", "$/GAL",
+         "new_york_harbor"],
+        ["eia", "eia.json", "2020-04-01", "EER_EPD2DXL0_PF4_Y35NY_DPG", "3", "$/GAL",
+         "new_york_harbor"],
         ["pvoil", "pvoil.csv", "2020-04-01", "xang_e5_ron_92_ii", "20000", "VND/lit", "khong_ro"],
         ["pvoil", "pvoil.csv", "2020-04-01", "dau_do_0_05s_ii", "18000", "VND/lit", "khong_ro"],
         # Tệp tỷ giá ghi USD cho 1 VND: 0.00004 USD/VND <=> 25000 VND/USD
@@ -227,8 +229,7 @@ def test_lam_sach_tai_lap(bang_tho) -> None:
     pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_lam_sach_merge_khong_nhan_dong() -> None:
+def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
     """Kiểm thử: Fixture OxCGRT nhiều nước/ngày; kiểm tra merge không nhân số dòng giá."""
     bo_sung = pd.DataFrame(
         [
@@ -248,14 +249,14 @@ def test_lam_sach_merge_khong_nhan_dong() -> None:
 
     df_sach = lam_sach(df_tho)
 
-    # 7 dòng giá ngày 2020-04-01 + 1 dòng giá ngày 2020-04-02 = 8 dòng, không bị nhân theo số nước
-    assert len(df_sach) == 8
+    # 5 dòng giá ngày 2020-04-01 + 1 dòng giá ngày 2020-04-02 = 6 dòng, không bị nhân theo số nước
+    assert len(df_sach) == 6
     assert not df_sach.duplicated(subset=["ngay", "ma_chuoi", "nguon", "khu_vuc"]).any()
 
     ngay_1 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-01")]
-    assert len(ngay_1) == 7
+    assert len(ngay_1) == 5
     assert (ngay_1["so_quoc_gia"] == 4).all()
-    assert (ngay_1["stringency"] == pytest.approx(70.0)).all()
+    assert ngay_1["stringency"].tolist() == pytest.approx([70.0] * len(ngay_1))
 
     ngay_2 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-02")]
     assert len(ngay_2) == 1
@@ -344,16 +345,16 @@ def test_lam_sach_vix_thieu_giu_nan(bang_tho) -> None:
     assert thong_ke["gia_tri_thieu"] == 1
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_ghep_ty_gia_khong_dung_tuong_lai() -> None:
+def test_lam_sach_khong_dung_ty_gia_tuong_lai(bang_tho) -> None:
     """Kiểm thử: Hai mốc hiệu lực bao quanh ngày giá; chỉ được chọn tỷ giá không sau ngày giá."""
     df_khong_ty_gia = bang_tho[bang_tho["nguon"] != "treasury"].copy()
 
-    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 2020-03-30 và 2020-04-02
+    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 2020-03-30 và 2020-04-02.
+    # Tệp usd_vnd.csv lưu USD cho 1 VND (0.0000435 ≈ 1/23000).
     moc_ty_gia = pd.DataFrame(
         [
-            ["treasury", "usd_vnd.csv", "2020-03-30", "Vietnam-Dong", "23000", "VND/USD", "viet_nam"],
-            ["treasury", "usd_vnd.csv", "2020-04-02", "Vietnam-Dong", "25000", "VND/USD", "viet_nam"],
+            ["treasury", "usd_vnd.csv", "2020-03-30", "usd_vnd", "0.0000435", "VND/USD", "VietNam"],
+            ["treasury", "usd_vnd.csv", "2020-04-02", "usd_vnd", "0.00004", "VND/USD", "VietNam"],
         ],
         columns=bang_tho.columns,
     )
@@ -361,8 +362,8 @@ def test_ghep_ty_gia_khong_dung_tuong_lai() -> None:
 
     df_sach = lam_sach(df_tho)
 
-    # Dù 2020-04-02 gần hơn 2020-03-30, vẫn chỉ được chọn mốc quá khứ 23000
-    assert (df_sach["ty_gia"] == 23000).all()
+    # Dù 2020-04-02 gần hơn 2020-03-30, vẫn chỉ được chọn mốc quá khứ (1/0.0000435 VND/USD)
+    assert df_sach["ty_gia"].tolist() == pytest.approx([1 / 0.0000435] * len(df_sach))
     assert (df_sach["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
     assert (df_sach["ngay_ty_gia"] <= df_sach["ngay"]).all()
     

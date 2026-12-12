@@ -255,10 +255,6 @@ class PhanTichGia:
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
-
-        Gợi ý triển khai:
-            Lưu tham số thành thuộc tính; không tải mạng, ghi tệp hoặc chạy cả pipeline trong
-                hàm khởi tạo.
         """
         self.bang_gia = bang_gia
         self.cau_hinh = cau_hinh
