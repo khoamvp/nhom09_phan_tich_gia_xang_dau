@@ -578,7 +578,8 @@ class LamSachDuLieu:
         """Ép kiểu cột ngay sang datetime64 (YYYY-MM-DD) và cột gia_tri sang số.
 
         Đếm ô có giá trị nhưng không ép kiểu được sang ngày/số, cộng thêm ô ngày
-        hợp lệ nhưng chưa đúng chuẩn YYYY-MM-DD. Chỉ loại các dòng không ép kiểu được.
+        hợp lệ nhưng chưa đúng chuẩn YYYY-MM-DD (vd 20200401 của GPR, OxCGRT).
+        Chỉ loại các dòng không ép kiểu được.
 
         Tham số:
             df: Bảng thô của một nguồn, đã qua xu_ly_thieu.
@@ -597,17 +598,16 @@ class LamSachDuLieu:
 
         bang = df.copy()
 
-        # Bước 1: Ép kiểu ngày theo định dạng của từng nguồn trong YAML (vd: %Y%m%d cho GPR, OxCGRT)
+        # Bước 1: Ép kiểu ngày theo định dạng khai báo trong YAML (vd %Y%m%d cho GPR, OxCGRT)
         ngay_goc = bang["ngay"]
         ngay_chuoi = ngay_goc.astype("string").str.strip()
         ngay_moi = pd.to_datetime(ngay_chuoi, format=dinh_dang_ngay, errors="coerce")
-        # Chỉ tính sai kiểu khi ô ban đầu CÓ giá trị nhưng ép kiểu thất bại (tránh đếm trùng ô thiếu gốc)
+        # Sai kiểu = ô gốc CÓ giá trị nhưng không đổi được (ô thiếu gốc đã đếm ở xu_ly_thieu)
         loi_ngay = ngay_moi.isna() & ngay_goc.notna()
-        # Chỉ tính sai kiểu khi ô ban đầu CÓ giá trị nhưng ép kiểu thất bại (tránh đếm trùng ô thiếu gốc)
-        loi_ngay = ngay_moi.isna() & ngay_goc.notna()
-        # Đếm thêm các ô ngày hợp lệ nhưng khác định dạng chuẩn YYYY-MM-DD (vd: 20200401, 01/04/2020)
+        # Đếm thêm ô ngày đổi được nhưng khác chuẩn YYYY-MM-DD (vd 20200401, 01/04/2020)
         ngay_chuan_chuoi = ngay_moi.dt.strftime("%Y-%m-%d").astype("string")
-        lech_dinh_dang_ngay = (ngay_moi.notna() & (ngay_goc.astype("string") != ngay_chuan_chuoi)).fillna(False)
+        lech_dinh_dang_ngay = ngay_moi.notna() & (ngay_goc.astype("string") != ngay_chuan_chuoi)
+        lech_dinh_dang_ngay = lech_dinh_dang_ngay.fillna(False)
 
         # Bước 2: Làm sạch ký tự phân tách hàng nghìn / thập phân rồi ép cột gia_tri sang số
         gia_goc = bang["gia_tri"]
@@ -621,7 +621,7 @@ class LamSachDuLieu:
         gia_moi = pd.to_numeric(gia_chuoi, errors="coerce")
         loi_gia = gia_moi.isna() & gia_goc.notna()
 
-        # Bước 3: Cập nhật cột đã ép kiểu và loại các dòng sai kiểu (vẫn giữ marker phiên lỗi cho EIA)
+        # Bước 3: Cập nhật cột đã ép kiểu, loại dòng sai kiểu (EIA giữ marker phiên lỗi)
         so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum() + lech_dinh_dang_ngay.sum())
         bang["ngay"] = ngay_moi
         bang["gia_tri"] = gia_moi
@@ -634,13 +634,16 @@ class LamSachDuLieu:
         bang = bang[~dong_loai].reset_index(drop=True)
 
         # Bước 4: Chặn hai ca biên sau khi loại dòng sai kiểu:
-        # (1) Bảng rỗng hoàn toàn; (2) Bảng còn dòng nhưng toàn bộ gia_tri là NaN (trường hợp EIA giữ marker)
+        # (1) bảng rỗng; (2) còn dòng nhưng toàn bộ gia_tri là NaN (EIA giữ marker)
         if bang.empty:
             raise DuLieuKhongHopLeError(f"{nguon}: bảng rỗng sau khi loại các dòng sai kiểu")
         if bang["gia_tri"].isna().all():
             raise DuLieuKhongHopLeError(f"{nguon}: toàn bộ gia_tri là NaN sau khi chuyển kiểu")
 
-        logger.info("%s - chuyen_kieu: vào %d dòng, ra %d dòng, %d ô sai kiểu", nguon, len(df), len(bang), so_sai_kieu)
+        logger.info(
+            "%s - chuyen_kieu: vào %d dòng, ra %d dòng, %d ô sai kiểu",
+            nguon, len(df), len(bang), so_sai_kieu,
+        )
         return bang, so_sai_kieu
 
         
