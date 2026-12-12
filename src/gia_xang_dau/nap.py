@@ -4,14 +4,16 @@
 from __future__ import annotations
 
 
-from asyncio.log import logger
-from pathlib import Path
-from urllib import response
 import json
+import logging
+from pathlib import Path
+
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DoAnError, DuLieuKhongHopLeError, NguonDuLieu
+
+logger = logging.getLogger(__name__)
 
 
 class NapEIA(NguonDuLieu):
@@ -91,7 +93,7 @@ class NapEIA(NguonDuLieu):
         return df[cot_chuan]
 
 class NapGiaVietNam(NguonDuLieu):
-    """Nạp một CSV giá bán lẻ PVOIL hoặc Petrolimex. Dùng mapping theo nguồn để chuyển bảng ngang
+    """Nạp CSV giá bán lẻ Việt Nam (PVOIL). Dùng mapping theo nguồn để chuyển bảng ngang
     thành bảng dọc.
     """
 
@@ -148,7 +150,7 @@ class NapGiaVietNam(NguonDuLieu):
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame raw của PVOIL hoặc Petrolimex.
+            DataFrame raw giá bán lẻ PVOIL.
 
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
@@ -434,7 +436,8 @@ class NapOxCGRT(NguonDuLieu):
         cot_gia = thong_tin["cot_gia"]
         cot_jurisdiction = thong_tin["cot_jurisdiction"]
 
-        cap_loc = thong_tin.get("Jurisdiction", "NAT_TOTAL")
+        # Cấp dữ liệu cần lấy (vd NAT_TOTAL = toàn quốc), đọc từ khoá jurisdiction trong YAML
+        cap_loc = thong_tin["jurisdiction"]
         df_loc = df[df[cot_jurisdiction].str.strip() == cap_loc]
 
         ket_qua = pd.DataFrame(

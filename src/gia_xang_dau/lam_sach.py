@@ -650,9 +650,10 @@ class LamSachDuLieu:
     def chuan_hoa(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Chuẩn hóa danh mục, đơn vị, vùng và đưa về cột của bảng sạch từng nguồn.
 
-        Bảng giá (EIA, PVOIL, Petrolimex) có cột ngay, ma_chuoi, nguon, khu_vuc, gia_goc,
-        don_vi. Treasury còn ngay_ty_gia, ty_gia; GPR còn ngay, gpr; OxCGRT còn ngay,
-        khu_vuc, stringency. Đổi tên cột kỹ thuật không được tính vào số lỗi (vd chuoi -> ma_chuoi, gia_tri -> gia_goc).
+        Bảng giá (EIA, PVOIL) có cột ngay, ma_chuoi, nguon, khu_vuc, gia_goc, don_vi.
+        Tỷ giá còn ngay_ty_gia, ty_gia; GPR còn ngay, gpr; OxCGRT còn ngay, khu_vuc,
+        stringency; VIX còn ngay, vix. Đổi tên cột kỹ thuật không tính vào số lỗi
+        (vd chuoi -> ma_chuoi, gia_tri -> gia_goc).
 
         Tham số:
             df: Bảng của một nguồn, đã qua chuyen_kieu.
@@ -668,7 +669,7 @@ class LamSachDuLieu:
         bang = df.copy()
 
         if "mapping_chuoi" in cfg_nguon:
-            # Nhóm 3 nguồn giá (EIA, PVOIL, Petrolimex): chuẩn hóa tên chuỗi, đơn vị và khu vực
+            # Nhóm nguồn giá (EIA, PVOIL): chuẩn hóa tên chuỗi, đơn vị và khu vực
             ma_chuoi, so_chuoi = self._chuan_hoa_nhan(bang["chuoi"], cfg_nguon["mapping_chuoi"], nguon, "chuoi")
             don_vi, so_don_vi = self._chuan_hoa_nhan(bang["don_vi"], self.cau_hinh["mapping_don_vi"], nguon, "don_vi")
             khu_vuc, so_khu_vuc = self._chuan_hoa_khu_vuc(bang["khu_vuc"], gia_tri_trong="khong_ro")
@@ -710,38 +711,9 @@ class LamSachDuLieu:
         Chỉ xóa bản sao giống hệt (cùng khóa và cùng giá trị). Cùng khóa nhưng khác giá trị là
         mâu thuẫn nên báo lỗi, không tự lấy trung bình vì sẽ tạo ra mức giá ảo.
 
-        Tham số: so_ngay_do_cu = self.cau_hinh["..."]["..."]  # <-- Thay bằng đúng tên khóa trong YAML của bạn
-        if not isinstance(so_ngay_do_cu, (int, float)) or so_ngay_do_cu <= 0:
-            raise DuLieuKhongHopLeError("Ngưỡng độ cũ tỷ giá trong cấu hình phải lớn hơn 0")
-
-        # 4. Tạo bản sao, đổi tên cột tỷ giá và sắp tăng dần theo ngày
-        df_gia_sap = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
-
-        df_ty_gia_sap = df_ty_gia_goc[["ngay", "gia_tri"]].copy()
-        df_ty_gia_sap = df_ty_gia_sap.rename(
-            columns={"ngay": "ngay_ty_gia", "gia_tri": "ty_gia"}
-        )
-        df_ty_gia_sap = df_ty_gia_sap.sort_values("ngay_ty_gia").reset_index(drop=True)
-
-        # 5. Ghép lùi (backward) tìm tỷ giá hiệu lực gần nhất không vượt quá ngưỡng độ cũ
-        df_ket_qua = pd.merge_asof(
-            df_gia_sap,
-            df_ty_gia_sap,
-            left_on="ngay",
-            right_on="ngay_ty_gia",
-            direction="backward",
-            tolerance=pd.Timedelta(days=so_ngay_do_cu),
-        )
-
-        if len(df_ket_qua) != len(df_gia_sap):
-            raise DuLieuKhongHopLeError(
-                f"Số dòng sau ghép tỷ giá ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia_sap)})"
-            )
-
-        return df_ket_qua
-
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
-            nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
+        Tham số:
+            df: Bảng một nguồn, đã qua chuan_hoa.
+            nguon: Mã nguồn dùng để chọn cột khóa trùng.
 
         Trả về:
             Tuple gồm bảng sau bỏ trùng và số dòng trùng đã loại.

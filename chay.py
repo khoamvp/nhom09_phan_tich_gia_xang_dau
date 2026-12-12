@@ -113,14 +113,7 @@ def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
 
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    Gợi ý triển khai:
-        Đọc interim đúng kiểu raw, gọi bao_cao_lam_sach(); lưu bảng chung, hai bảng chuyên biệt
-            và bảng thống kê.
     """
-def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
-    """Chạy giai đoạn làm sạch."""
-
     if not isinstance(cau_hinh, CauHinh):
         raise DuLieuKhongHopLeError("Cấu hình không hợp lệ")
 
