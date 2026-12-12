@@ -50,9 +50,9 @@ def _tao_raw_sach_6_nguon() -> pd.DataFrame:
             {
                 "nguon": "treasury",
                 "tep": "usd_vnd.csv",
-                "ngay": "2021-12-31",
+                "ngay": "31/12/2021",
                 "chuoi": "usd_vnd",
-                "gia_tri": "0.0000435",
+                "gia_tri": "22,990.0",
                 "don_vi": "VND/USD",
                 "khu_vuc": "VietNam",
             },
@@ -100,8 +100,8 @@ def bang_tho():
          "new_york_harbor"],
         ["pvoil", "pvoil.csv", "2020-04-01", "xang_e5_ron_92_ii", "20000", "VND/lit", "khong_ro"],
         ["pvoil", "pvoil.csv", "2020-04-01", "dau_do_0_05s_ii", "18000", "VND/lit", "khong_ro"],
-        # Tệp tỷ giá ghi USD cho 1 VND: 0.00004 USD/VND <=> 25000 VND/USD
-        ["treasury", "usd_vnd.csv", "2020-03-31", "usd_vnd", "0.00004", "VND/USD", "VietNam"],
+        # Tệp tỷ giá: ngày dd/mm/yyyy, giá VND/USD có dấu phẩy hàng nghìn
+        ["treasury", "usd_vnd.csv", "31/03/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
         ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],
         ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "60", "index", "VNM"],
         ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "80", "index", "USA"],
@@ -142,7 +142,7 @@ def test_lam_sach_hop_le(bang_tho) -> None:
     assert (df_sach["so_quoc_gia"] == 2).all()
     assert df_sach["vix"].tolist() == pytest.approx([57.06] * 5)
 
-    # Kiểm tra tỷ giá đã đảo chiều (1 / 0.00004 = 25000 VND/USD) và quy đổi giá Brent
+    # Kiểm tra tỷ giá "25,000.0" đọc thành 25000 VND/USD và quy đổi giá Brent
     brent = df_sach[df_sach["ma_chuoi"] == "brent"].iloc[0]
     assert brent["ty_gia"] == pytest.approx(25000)
     assert brent["gia_vnd_lit"] == pytest.approx(80 * 25000 / cau_hinh["quy_doi"]["lit_mot_thung"])
@@ -281,14 +281,15 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
     # Tính tay:
     # - gia_tri_thieu = 1: ô giá "" của GPR ngày 20200402.
     # - ban_ghi_trung = 1: dòng GPR 20200401 giá 100 trùng hệt dòng có sẵn trong bang_tho.
-    # - kieu_sai = 6: GPR còn 3 ô ngày dạng YYYYMMDD (2 dòng 20200401 + 20200403) và 1 ô giá
-    #   "abc"; OxCGRT có 2 ô ngày dạng YYYYMMDD. VIX và Treasury đã đúng YYYY-MM-DD.
+    # - kieu_sai = 2: ô giá "abc" của GPR không đổi được sang số; ô tỷ giá "25,000.0" là số
+    #   lưu dạng chữ, phải bỏ dấu phẩy mới đổi được. Ngày 20200401 đúng định dạng %Y%m%d
+    #   khai báo trong YAML nên không tính.
     # - danh_muc_chuan_hoa = 10: EIA 3 dòng x (mã chuỗi + đơn vị) = 6; PVOIL 2 dòng x
     #   (mã chuỗi + đơn vị) = 4; ba nguồn tra cứu không đổi nhãn.
     mong_doi = {
         "gia_tri_thieu": 1,
         "ban_ghi_trung": 1,
-        "kieu_sai": 6,
+        "kieu_sai": 2,
         "danh_muc_chuan_hoa": 10
     }
 
@@ -297,7 +298,7 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
 
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:
-    """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 2 ô lệch định dạng ngày và 4 ô đổi mã chuẩn."""
+    """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 1 ô số dạng chữ và 4 ô đổi mã chuẩn."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     bo_lam_sach = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))
     df_raw = _tao_raw_sach_6_nguon()
@@ -314,12 +315,12 @@ def test_thong_ke_lam_sach_khong_co_loi() -> None:
         for khoa in tong_loi:
             tong_loi[khoa] += thong_ke[khoa]
 
-    # kieu_sai = 2: ngày GPR và OxCGRT ở dạng YYYYMMDD.
+    # kieu_sai = 1: ô tỷ giá "22,990.0" có dấu phẩy hàng nghìn.
     # danh_muc_chuan_hoa = 4: EIA và PVOIL mỗi nguồn đổi 1 mã chuỗi + 1 đơn vị.
     assert tong_loi == {
         "gia_tri_thieu": 0,
         "ban_ghi_trung": 0,
-        "kieu_sai": 2,
+        "kieu_sai": 1,
         "danh_muc_chuan_hoa": 4,
     }
 
@@ -349,12 +350,11 @@ def test_lam_sach_khong_dung_ty_gia_tuong_lai(bang_tho) -> None:
     """Kiểm thử: Hai mốc hiệu lực bao quanh ngày giá; chỉ được chọn tỷ giá không sau ngày giá."""
     df_khong_ty_gia = bang_tho[bang_tho["nguon"] != "treasury"].copy()
 
-    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 2020-03-30 và 2020-04-02.
-    # Tệp usd_vnd.csv lưu USD cho 1 VND (0.0000435 ≈ 1/23000).
+    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 30/03/2020 và 02/04/2020
     moc_ty_gia = pd.DataFrame(
         [
-            ["treasury", "usd_vnd.csv", "2020-03-30", "usd_vnd", "0.0000435", "VND/USD", "VietNam"],
-            ["treasury", "usd_vnd.csv", "2020-04-02", "usd_vnd", "0.00004", "VND/USD", "VietNam"],
+            ["treasury", "usd_vnd.csv", "30/03/2020", "usd_vnd", "23,000.0", "VND/USD", "VietNam"],
+            ["treasury", "usd_vnd.csv", "02/04/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
         ],
         columns=bang_tho.columns,
     )
@@ -362,8 +362,8 @@ def test_lam_sach_khong_dung_ty_gia_tuong_lai(bang_tho) -> None:
 
     df_sach = lam_sach(df_tho)
 
-    # Dù 2020-04-02 gần hơn 2020-03-30, vẫn chỉ được chọn mốc quá khứ (1/0.0000435 VND/USD)
-    assert df_sach["ty_gia"].tolist() == pytest.approx([1 / 0.0000435] * len(df_sach))
+    # Dù 02/04/2020 gần hơn 30/03/2020, vẫn chỉ được chọn mốc quá khứ 23000 VND/USD
+    assert df_sach["ty_gia"].tolist() == pytest.approx([23000.0] * len(df_sach))
     assert (df_sach["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
     assert (df_sach["ngay_ty_gia"] <= df_sach["ngay"]).all()
     

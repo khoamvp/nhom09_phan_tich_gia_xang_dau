@@ -133,16 +133,16 @@ class GhepDuLieu:
             .reset_index(drop=True)
         )
 
-        # Tệp tỷ giá ghi số USD cho 1 VND (vd 0.0000434) -> lấy nghịch đảo để ra VND/USD
-        if self.cau_hinh["nguon"]["treasury"].get("dao_nguoc", False):
-            if (df_ty_gia["ty_gia"] <= 0).any():
-                raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0 mới lấy nghịch đảo được")
-            df_ty_gia["ty_gia"] = 1 / df_ty_gia["ty_gia"]
+        # Tỷ giá phải dương mới dùng để quy đổi được
+        if (df_ty_gia["ty_gia"] <= 0).any():
+            raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0")
 
         # Ngưỡng độ cũ: tỷ giá cũ hơn số ngày này so với ngày giá thì để trống, không dùng
         so_ngay_do_cu = self.cau_hinh["phan_tich"]["tuoi_ty_gia_toi_da_ngay"]
         if not isinstance(so_ngay_do_cu, int) or so_ngay_do_cu <= 0:
-            raise DuLieuKhongHopLeError("tuoi_ty_gia_toi_da_ngay trong cấu hình phải là số nguyên > 0")
+            raise DuLieuKhongHopLeError(
+                "tuoi_ty_gia_toi_da_ngay trong cấu hình phải là số nguyên > 0"
+            )
 
         # Ghép lùi: lấy tỷ giá gần nhất KHÔNG sau ngày giá (không dùng thông tin tương lai)
         df_ket_qua = pd.merge_asof(
@@ -605,9 +605,11 @@ class LamSachDuLieu:
     def chuyen_kieu(self, df: pd.DataFrame, nguon: str) -> tuple[pd.DataFrame, int]:
         """Ép kiểu cột ngay sang datetime64 (YYYY-MM-DD) và cột gia_tri sang số.
 
-        Đếm ô có giá trị nhưng không ép kiểu được sang ngày/số, cộng thêm ô ngày
-        hợp lệ nhưng chưa đúng chuẩn YYYY-MM-DD (vd 20200401 của GPR, OxCGRT).
-        Chỉ loại các dòng không ép kiểu được.
+        Sai kiểu = ô có giá trị nhưng không ép trực tiếp được sang số/ngày:
+        (1) ô không đổi được dù đã làm sạch; (2) ô giá là số lưu dạng chữ có ký tự
+        phân cách (vd "26,087.5" của tệp tỷ giá), phải bỏ dấu mới thành số.
+        Ngày đúng định dạng khai báo trong YAML (vd 20200401 với %Y%m%d) không tính
+        là sai kiểu. Mỗi ô chỉ đếm một lần; chỉ loại các dòng không ép kiểu được.
 
         Tham số:
             df: Bảng thô của một nguồn, đã qua xu_ly_thieu.
@@ -632,14 +634,11 @@ class LamSachDuLieu:
         ngay_moi = pd.to_datetime(ngay_chuoi, format=dinh_dang_ngay, errors="coerce")
         # Sai kiểu = ô gốc CÓ giá trị nhưng không đổi được (ô thiếu gốc đã đếm ở xu_ly_thieu)
         loi_ngay = ngay_moi.isna() & ngay_goc.notna()
-        # Đếm thêm ô ngày đổi được nhưng khác chuẩn YYYY-MM-DD (vd 20200401, 01/04/2020)
-        ngay_chuan_chuoi = ngay_moi.dt.strftime("%Y-%m-%d").astype("string")
-        lech_dinh_dang_ngay = ngay_moi.notna() & (ngay_goc.astype("string") != ngay_chuan_chuoi)
-        lech_dinh_dang_ngay = lech_dinh_dang_ngay.fillna(False)
 
         # Bước 2: Làm sạch ký tự phân tách hàng nghìn / thập phân rồi ép cột gia_tri sang số
         gia_goc = bang["gia_tri"]
-        gia_chuoi = gia_goc.astype("string").str.strip()
+        gia_goc_chuoi = gia_goc.astype("string").str.strip()
+        gia_chuoi = gia_goc_chuoi
         dau_hang_nghin = cfg_nguon.get("dau_hang_nghin")
         dau_thap_phan = cfg_nguon.get("dau_thap_phan")
         if dau_hang_nghin:
@@ -648,9 +647,13 @@ class LamSachDuLieu:
             gia_chuoi = gia_chuoi.str.replace(dau_thap_phan, ".", regex=False)
         gia_moi = pd.to_numeric(gia_chuoi, errors="coerce")
         loi_gia = gia_moi.isna() & gia_goc.notna()
+        # Ô đổi được nhưng chỉ sau khi bỏ ký tự phân cách (số lưu dạng chữ, vd "26,087.5")
+        gia_dang_chu = gia_moi.notna() & (gia_goc_chuoi != gia_chuoi)
+        gia_dang_chu = gia_dang_chu.fillna(False)
 
         # Bước 3: Cập nhật cột đã ép kiểu, loại dòng sai kiểu (EIA giữ marker phiên lỗi)
-        so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum() + lech_dinh_dang_ngay.sum())
+        # loi_gia và gia_dang_chu không trùng nhau (một bên NaN, một bên đổi được)
+        so_sai_kieu = int(loi_ngay.sum() + loi_gia.sum() + gia_dang_chu.sum())
         bang["ngay"] = ngay_moi
         bang["gia_tri"] = gia_moi
 

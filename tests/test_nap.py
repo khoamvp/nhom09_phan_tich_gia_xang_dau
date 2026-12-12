@@ -48,10 +48,10 @@ def test_nap_du_lieu_hop_le() -> None:
     # 3. Giữ nguyên token gốc ('.', ô trống, chuỗi thập phân, nhãn cột gốc),
     #    không sinh chuỗi giả 'nan'
     assert {".", ""} <= set(df[df["nguon"] == "vix"]["gia_tri"])
-    # Tỷ giá: đọc được tệp dấu ';' có BOM, lấy đủ 7 ngày, giữ chuỗi gốc của cột Close
+    # Tỷ giá: đọc được tệp có BOM, lấy đủ 7 ngày, giữ chuỗi gốc của cột "Lần cuối"
     ty_gia = df[df["nguon"] == "treasury"]
     assert len(ty_gia) == 7
-    assert "0.0000425" in set(ty_gia["gia_tri"])
+    assert "23,170.0" in set(ty_gia["gia_tri"])
     assert "2.096" in set(df[df["nguon"] == "eia"]["gia_tri"])
     assert "xang_e5_ron_92_ii" in set(df[df["nguon"] == "pvoil"]["chuoi"])
     assert int((df["gia_tri"] == "nan").sum()) == 0

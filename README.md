@@ -143,7 +143,7 @@ Phạm vi trên dự kiến dựa vào độ phủ dữ liệu giá Việt Nam; 
 |---|---|---|---|
 | [EIA Open Data](https://www.eia.gov/opendata/) | REST API phân trang, JSON | `data/raw/eia/page_*.json` | 3 chuỗi giá quốc tế theo phiên |
 | [PVOIL CSV](https://raw.githubusercontent.com/KanaxNguyen/Oil_Price_Crawl/main/data_raw/raw_pvoil_oilprice.csv) | Tải trực tiếp | `data/raw/raw_pvoil_oilprice.csv` | Giá VN chính |
-| Tỷ giá USD/VND theo ngày | Tải CSV (đường dẫn ghi ở `url` trong `cau_hinh.yaml`) | `data/raw/usd_vnd.csv` | Quy đổi giá Mỹ sang VND |
+| Tỷ giá USD/VND theo ngày | Tải CSV từ [Investing.com](https://vn.investing.com/currencies/usd-vnd-historical-data), đổi tên thành `usd_vnd.csv` | `data/raw/usd_vnd.csv` | Quy đổi giá Mỹ sang VND |
 | [GPR Excel](https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls) | Tải `.xls` | `data/external/gpr_daily_recent.xls` | Chỉ số rủi ro địa chính trị ngày |
 | [OxCGRT CSV](https://raw.githubusercontent.com/OxCGRT/covid-policy-dataset/main/data/OxCGRT_compact_national_v1.csv) | Tải trực tiếp | `data/external/OxCGRT_compact_national_v1.csv` | Stringency Index theo ngày và quốc gia |
 | [FRED VIXCLS](https://fred.stlouisfed.org/series/VIXCLS) | Tải CSV | `data/external/vix.csv` | Chỉ số biến động thị trường CBOE VIX theo ngày |
@@ -198,7 +198,7 @@ Phân trang: tăng `offset` theo số dòng thực nhận đến khi đạt `res
 |---|---|---|---|
 | EIA | `period`, `series`, `value`, `units` | Một giá trong một phiên | ngày + series |
 | PVOIL | `date`, `xang_e5_ron_92_ii`, `dau_do_0_05s_ii` | Hai giá trong một ngày | ngày |
-| Tỷ giá | `Date`, `Close` (phân cách `;`) | Tỷ giá một ngày | ngày |
+| Tỷ giá | `Ngày` (dd/mm/yyyy), `Lần cuối` (VND/USD, dấu phẩy hàng nghìn) | Tỷ giá một ngày | ngày |
 | GPR | `DAY`, `GPRD` | Chỉ số toàn cầu một ngày | ngày |
 | OxCGRT | `Date`, `CountryCode`, `Jurisdiction`, `StringencyIndex_Average` | Chỉ số một quốc gia, một ngày | ngày + quốc gia sau lọc `NAT_TOTAL` |
 | VIX | `observation_date`, `VIXCLS` | Chỉ số một ngày (`.` là ngày nghỉ) | ngày |
@@ -1221,12 +1221,12 @@ Thêm `nguon`, `khu_vuc`, `don_vi` để đồng nhất với EIA.
 | Khuyết tật cần khảo sát | Cách xử lý | Lý do |
 |---|---|---|
 | Giá trị thiếu (302 ô) | Chuẩn hóa NA; loại quan sát VN có ngày/giá bắt buộc không hợp lệ; giữ marker phiên EIA thiếu giá nếu xác định được (mục 6) | Không tạo giá giả, không làm mất sản phẩm còn hợp lệ |
-| Kiểu/định dạng sai (218.070 ô) | `to_datetime`, `to_numeric` theo định dạng của từng nguồn | Tránh nhầm ngày và dấu phân cách hàng nghìn |
+| Kiểu/định dạng sai (2.338 ô) | `to_datetime`, `to_numeric` theo định dạng của từng nguồn | Tránh nhầm ngày và dấu phân cách hàng nghìn |
 | Danh mục chưa chuẩn hóa (13.880 ô) | Mapping mã, tên sản phẩm và đơn vị trong YAML | Một mã thống nhất cho một loại giá |
 | Bản ghi trùng (0 dòng) | Loại bản sao cùng khóa và giá; khóa có giá mâu thuẫn cần kiểm tra/cách ly hoặc báo lỗi | Không lấy trung bình tùy ý |
 | Thiếu do khác tần suất hoặc ngoài phạm vi | Giữ NaN ở các cột tra cứu không khớp; không nội suy giá VN hoặc gán COVID bằng 0 ngoài phạm vi | Không coi thiếu cấu trúc là lỗi dữ liệu gốc |
 
-Số liệu trong bảng lấy từ `python chay.py --giai-doan lam-sach` trên dữ liệu thật. **Định nghĩa sai kiểu** của nhóm: ô có giá trị nhưng không đổi được sang ngày/số, cộng ô ngày đổi được nhưng không đúng chuẩn YYYY-MM-DD (GPR 15.310 ô và OxCGRT 202.760 ô lưu ngày dạng `20200401`). Mọi ô đều chuyển kiểu thành công nên không dòng nào bị loại. Chuẩn hóa danh mục gồm EIA 12.604 ô và PVOIL 1.276 ô (mã chuỗi và đơn vị).
+Số liệu trong bảng lấy từ `python chay.py --giai-doan lam-sach` trên dữ liệu thật. **Định nghĩa sai kiểu** của nhóm: ô có giá trị nhưng không ép trực tiếp được sang ngày/số. Gồm ô không đổi được dù đã làm sạch, và ô giá là số lưu dạng chữ có dấu phẩy hàng nghìn (cả 2.338 ô giá của tệp tỷ giá, vd `"26,087.5"`), phải bỏ dấu phẩy mới đổi được. Ngày đúng định dạng nguồn khai báo trong YAML (vd `20200401` của GPR, OxCGRT với `%Y%m%d`, `11/12/2026` của tệp tỷ giá với `%d/%m/%Y`) không tính là sai kiểu. Mỗi ô chỉ đếm một lần. Mọi ô đều chuyển kiểu thành công nên không dòng nào bị loại. Chuẩn hóa danh mục gồm EIA 12.604 ô và PVOIL 1.276 ô (mã chuỗi và đơn vị).
 
 `thong_ke_lam_sach()` trả đúng bốn khóa số nguyên: `gia_tri_thieu`, `ban_ghi_trung`, `kieu_sai`, `danh_muc_chuan_hoa`. Ghi audit theo từng quy tắc; định nghĩa đơn vị đếm (ô hay dòng) nhất quán. Tái áp dụng cùng quy tắc trên bảng `truoc` để kiểm chứng `sau` khi cần, không chỉ lấy hiệu số dòng. Báo riêng số dòng không khớp khi merge và số thiếu cấu trúc; không tính lặp các lỗi phát sinh từ việc gộp schema.
 
@@ -1395,7 +1395,7 @@ Ví dụ audit chi tiết cho `a1_cac_buoc_lam_sach.csv` (chưa phải số li�
 | Bảng giá sạch `gia_xang_dau.csv` | 6.940 dòng (EIA 6.302, PVOIL 638) |
 | `gia_dau_tho.csv` / `gia_thanh_pham.csv` | 2.116 / 4.824 dòng |
 | Khoảng thời gian | 01/08/2018 – 10/12/2026 |
-| Thống kê làm sạch | thiếu 302, trùng 0, sai kiểu 218.070, chuẩn hóa danh mục 13.880 |
+| Thống kê làm sạch | thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa danh mục 13.880 |
 
 > Kết quả Q1–Q5 chưa có: các bảng và số dưới đây chỉ minh họa cách tính. Sau khi chạy giai đoạn `phan-tich`, thay bằng kết quả thật khớp với `tom_tat.json`.
 
@@ -1647,9 +1647,13 @@ nguon:
     mapping_chuoi:
       xang_e5_ron_92_ii: e5_ron92
       dau_do_0_05s_ii: diesel_vn
-  treasury:          # tỷ giá USD/VND theo ngày
+  treasury:          # tỷ giá USD/VND theo ngày (Investing.com)
     tep: raw/usd_vnd.csv
-    phan_cach: ";"
+    phan_cach: ","
+    cot_ngay: Ngày
+    cot_gia: Lần cuối
+    dinh_dang_ngay: "%d/%m/%Y"
+    dau_hang_nghin: ","
   gpr:
     tep: external/gpr_daily_recent.xls
   oxcgrt:

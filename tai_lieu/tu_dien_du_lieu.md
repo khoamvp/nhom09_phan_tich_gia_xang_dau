@@ -9,7 +9,7 @@ trong `data/raw` và `data/external` (giá tới ngày 10/12/2026).
 |---|---|---|---|
 | `eia` | `data/raw/eia/page_*.json` | Giá giao ngay Brent, xăng và diesel New York Harbor (EIA API v2) | `$/BBL`, `$/GAL` |
 | `pvoil` | `data/raw/raw_pvoil_oilprice.csv` | Giá bán lẻ xăng E5 RON 92 và dầu diesel 0,05S tại Việt Nam | `VND/lit` |
-| `treasury` | `data/raw/usd_vnd.csv` | Tỷ giá theo ngày, tệp lưu số USD cho 1 VND (phân cách `;`) | USD/VND |
+| `treasury` | `data/raw/usd_vnd.csv` | Tỷ giá USD/VND theo ngày (Investing.com), cột `Ngày` dd/mm/yyyy, cột `Lần cuối` có dấu phẩy hàng nghìn | VND/USD |
 | `gpr` | `data/external/gpr_daily_recent.xls` | Chỉ số rủi ro địa chính trị theo ngày (Caldara & Iacoviello) | index |
 | `oxcgrt` | `data/external/OxCGRT_compact_national_v1.csv` | Chỉ số nghiêm ngặt chính sách COVID-19 theo quốc gia, cấp `NAT_TOTAL` | index 0–100 |
 | `vix` | `data/external/vix.csv` | Chỉ số biến động thị trường CBOE VIX (FRED, mã `VIXCLS`) | index |
@@ -24,7 +24,7 @@ Mọi cột đọc dạng chuỗi (`dtype=str`) để giữ nguyên giá trị g
 |---|---|
 | `nguon` | Mã nguồn (bảng trên) |
 | `tep` | Tên tệp nguồn của dòng |
-| `ngay` | Ngày dạng chuỗi gốc (vd `2020-04-01`, `20200401`) |
+| `ngay` | Ngày dạng chuỗi gốc (vd `2020-04-01`, `20200401`, `11/12/2026`) |
 | `chuoi` | Mã chuỗi gốc (vd `RBRTE`, `xang_e5_ron_92_ii`, `GPRD`) |
 | `gia_tri` | Giá hoặc chỉ số dạng chuỗi gốc; ô trống hoặc `.` là thiếu |
 | `don_vi` | Đơn vị gốc |
@@ -47,7 +47,7 @@ Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng.
 | `gia_goc` | float | Giá theo `don_vi` | Brent 9,12–138,21 USD/thùng; VN 9.850–44.780 VND/lít |
 | `don_vi` | string | Đơn vị chuẩn hoá | `usd_thung`, `usd_gallon`, `vnd_lit` |
 | `ngay_ty_gia` | datetime | Ngày của mức tỷ giá được dùng (gần nhất, không sau `ngay`) | Không thiếu |
-| `ty_gia` | float | VND cho 1 USD (= 1 / giá trị trong `usd_vnd.csv`) | ~22.600–26.500 |
+| `ty_gia` | float | VND cho 1 USD (cột `Lần cuối` trong `usd_vnd.csv`, đã bỏ dấu phẩy) | 22.625–26.432,5 |
 | `gia_vnd_lit` | float | Giá quy về VND/lít (1 thùng = 158,987 lít; 1 gallon = 3,785 lít) | Không thiếu |
 | `gpr` | float | Chỉ số rủi ro địa chính trị cùng ngày | Thiếu 19 dòng (ngày GPR chưa có) |
 | `stringency` | float | Trung bình chỉ số nghiêm ngặt các quốc gia cùng ngày | Chỉ có 2020–2022; thiếu 4.518 dòng |
@@ -72,5 +72,5 @@ Cùng cột với bảng sạch, chỉ lọc theo `loai_san_pham`:
 |---|---:|---|
 | `gia_tri_thieu` | 302 | Ô giá/chỉ số trống hoặc `.` trong dữ liệu gốc |
 | `ban_ghi_trung` | 0 | Dòng trùng khóa nghiệp vụ và trùng giá trị |
-| `kieu_sai` | 218.070 | Ô không đổi được sang ngày/số, cộng ô ngày đổi được nhưng không đúng chuẩn YYYY-MM-DD (GPR 15.310 + OxCGRT 202.760 ô dạng `20200401`); 0 dòng bị loại |
+| `kieu_sai` | 2.338 | Ô có giá trị nhưng không ép trực tiếp được sang ngày/số: ô không đổi được, hoặc ô giá lưu dạng chữ có dấu phẩy hàng nghìn (2.338 ô tỷ giá, vd `"26,087.5"`). Ngày đúng định dạng YAML của nguồn không tính; 0 dòng bị loại |
 | `danh_muc_chuan_hoa` | 13.880 | Ô mã chuỗi và đơn vị được đổi về mã chuẩn (EIA 12.604 + PVOIL 1.276) |
