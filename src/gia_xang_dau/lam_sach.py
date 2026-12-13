@@ -87,28 +87,36 @@ class GhepDuLieu:
         return df_gia
     
     def tong_hop_oxcgrt(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Tổng hợp Stringency Index theo ngày.
+        """Tổng hợp Stringency Index theo ngày và thị trường.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng OxCGRT đã làm sạch.
 
         Trả về:
-            Bảng ngay, stringency, so_quoc_gia; một dòng mỗi ngày.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
+            Bảng tra cứu gồm ngay, thi_truong, stringency, so_quoc_gia.
         """
-        # thực hiện tình trunng bình oxcgrt cho các quốc gia trong cùng 1 ngày
-        df_ox=df.copy()
+        df_ox = df.dropna(subset=["khu_vuc"]).copy()
 
-        df_ket_qua = df_ox.groupby("ngay", as_index=False).agg(
+        # 1. Tính trung bình các quốc gia cho Brent
+        df_quoc_te = df_ox.groupby("ngay", as_index=False).agg(
             stringency=("stringency", "mean"),
-            so_quoc_gia=("stringency", "count"),
+            so_quoc_gia=("khu_vuc", "nunique"),
         )
 
-        return df_ket_qua[["ngay", "stringency", "so_quoc_gia"]]
+        df_quoc_te["thi_truong"] = (self.cau_hinh["phan_loai"]["brent"]["thi_truong"])
+
+        # 2. Lấy chỉ số riêng của Mỹ và Việt Nam
+        mapping = self.cau_hinh["nguon"]["oxcgrt"]["mapping_thi_truong"]
+
+        df_quoc_gia = df_ox[df_ox["khu_vuc"].isin(mapping)].copy()
+
+        df_quoc_gia["thi_truong"] = df_quoc_gia["khu_vuc"].map(mapping)
+        df_quoc_gia["so_quoc_gia"] = 1
+
+        # 3. Nối thành bảng tra cứu chung
+        cac_cot = ["ngay", "thi_truong", "stringency", "so_quoc_gia"]
+
+        return pd.concat([df_quoc_te[cac_cot], df_quoc_gia[cac_cot]],ignore_index=True, )
 
     def ghep_ty_gia(self, gia: pd.DataFrame, ty_gia: pd.DataFrame) -> pd.DataFrame:
         """Ghép tỷ giá vào toàn bộ bảng giá.
@@ -182,8 +190,7 @@ class GhepDuLieu:
 
         df_gpr = gpr[["ngay", "gpr"]].copy()
 
-        df_ox = oxcgrt[["ngay", "stringency", "so_quoc_gia"]].copy()
-
+        df_ox = oxcgrt[["ngay", "thi_truong", "stringency", "so_quoc_gia"]].copy()
         df_vix = vix[["ngay", "vix"]].copy()
 
         #  Left merge theo ngày; validate="many_to_one" báo lỗi nếu bảng phải trùng ngày
@@ -197,7 +204,7 @@ class GhepDuLieu:
         df_ket_qua = pd.merge(
             df_ket_qua,
             df_ox,
-            on="ngay",
+            on=["ngay", "thi_truong"],
             how="left",
             validate="many_to_one",
         )
@@ -335,12 +342,11 @@ class GhepDuLieu:
         if not isinstance(cac_bang, dict) or not du_nguon.issubset(cac_bang.keys()):
             raise DuLieuKhongHopLeError("Thiếu nguồn dữ liệu trong cac_bang")
 
-        df_gia = self.noi_bang_gia([cac_bang[nguon] for nguon in self.cac_nguon_gia()])
+        df_gia = self.noi_bang_gia( [cac_bang[nguon] for nguon in self.cac_nguon_gia()] )
+        df_gia = self.phan_loai(df_gia)
         df_oxcgrt = self.tong_hop_oxcgrt(cac_bang["oxcgrt"])
-
         df_gia = self.ghep_ty_gia(df_gia, cac_bang["treasury"])
         df_gia = self.ghep_boi_canh(df_gia, cac_bang["gpr"], df_oxcgrt, cac_bang["vix"])
-        df_gia = self.phan_loai(df_gia)
         df_gia = self.quy_doi(df_gia)
         df_gia = self.gan_su_kien(df_gia)
 
@@ -901,14 +907,14 @@ class LamSachDuLieu:
 
         # Audit tra cứu từ kết quả ghép; không cộng vào bốn số lỗi raw.
         # Không khớp mốc tỷ giá gồm cả trường hợp không có mốc trong ngưỡng cho phép.
-        bang_oxcgrt = cac_bang_sach["oxcgrt"]
-        ngay_co_oxcgrt = bang_oxcgrt.loc[bang_oxcgrt["stringency"].notna(), "ngay"]
+ 
         cac_khong_khop = {
             "treasury": df_sach["ngay_ty_gia"].isna(),
             "gpr": ~df_sach["ngay"].isin(cac_bang_sach["gpr"]["ngay"]),
-            "oxcgrt": ~df_sach["ngay"].isin(ngay_co_oxcgrt),
+            "oxcgrt": df_sach["stringency"].isna(),
             "vix": ~df_sach["ngay"].isin(cac_bang_sach["vix"]["ngay"]),
         }
+        
         cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency", "vix": "vix"}
         for nguon, khong_khop in cac_khong_khop.items():
             so_khong_khop = int(khong_khop.sum())

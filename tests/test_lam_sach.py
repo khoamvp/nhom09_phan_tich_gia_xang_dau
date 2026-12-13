@@ -136,11 +136,23 @@ def test_lam_sach_hop_le(bang_tho) -> None:
     # Kiểm tra đơn vị đã chuẩn hóa
     assert set(df_sach["don_vi"]) == {"usd_thung", "usd_gallon", "vnd_lit"}
 
-    # Kiểm tra dữ liệu được ghép
+    # Kiểm tra GPR và VIX
     assert (df_sach["gpr"] == 100).all()
-    assert (df_sach["stringency"] == 70).all()
-    assert (df_sach["so_quoc_gia"] == 2).all()
     assert df_sach["vix"].tolist() == pytest.approx([57.06] * 5)
+
+    # Kiểm tra OxCGRT theo từng thị trường
+    mong_doi = {
+        "quoc_te": (70, 2),
+        "my": (80, 1),
+        "viet_nam": (60, 1),
+    }
+
+    for thi_truong, (stringency, so_quoc_gia) in mong_doi.items():
+        bang = df_sach[df_sach["thi_truong"] == thi_truong]
+
+        assert not bang.empty
+        assert (bang["stringency"] == stringency).all()
+        assert (bang["so_quoc_gia"] == so_quoc_gia).all()
 
     # Kiểm tra tỷ giá "25,000.0" đọc thành 25000 VND/USD và quy đổi giá Brent
     brent = df_sach[df_sach["ma_chuoi"] == "brent"].iloc[0]
@@ -255,8 +267,19 @@ def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
 
     ngay_1 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-01")]
     assert len(ngay_1) == 5
-    assert (ngay_1["so_quoc_gia"] == 4).all()
-    assert ngay_1["stringency"].tolist() == pytest.approx([70.0] * len(ngay_1))
+
+    mong_doi = {
+        "quoc_te": (70, 4),
+        "my": (80, 1),
+        "viet_nam": (60, 1),
+    }
+
+    for thi_truong, (stringency, so_quoc_gia) in mong_doi.items():
+        bang = ngay_1[ngay_1["thi_truong"] == thi_truong]
+
+        assert not bang.empty
+        assert (bang["stringency"] == stringency).all()
+        assert (bang["so_quoc_gia"] == so_quoc_gia).all()
 
     ngay_2 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-02")]
     assert len(ngay_2) == 1
@@ -296,6 +319,40 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho) -> None:
     assert thong_ke == mong_doi
     assert all(type(gia_tri) is int for gia_tri in thong_ke.values())
 
+
+def test_lam_sach_oxcgrt_thieu_thi_truong(bang_tho) -> None:
+    """Kiểm tra thiếu OxCGRT theo thị trường không làm mất dòng giá."""
+
+    # Loại dữ liệu OxCGRT của Việt Nam
+    df_tho = bang_tho[
+        ~(
+            (bang_tho["nguon"] == "oxcgrt")
+            & (bang_tho["khu_vuc"] == "VNM")
+        )
+    ].copy()
+
+    df_sach = lam_sach(df_tho)
+
+    # Không làm mất dòng giá
+    assert len(df_sach) == 5
+
+    # Việt Nam không có chỉ số tương ứng
+    vn = df_sach[df_sach["thi_truong"] == "viet_nam"]
+
+    assert vn["stringency"].isna().all()
+    assert vn["so_quoc_gia"].isna().all()
+
+    # Mỹ vẫn giữ chỉ số gốc
+    us = df_sach[df_sach["thi_truong"] == "my"]
+
+    assert (us["stringency"] == 80).all()
+    assert (us["so_quoc_gia"] == 1).all()
+
+    # Brent lấy trung bình các quốc gia còn dữ liệu
+    brent = df_sach[df_sach["ma_chuoi"] == "brent"]
+
+    assert (brent["stringency"] == 80).all()
+    assert (brent["so_quoc_gia"] == 1).all()
 
 def test_thong_ke_lam_sach_khong_co_loi() -> None:
     """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 1 ô số dạng chữ và 4 ô đổi mã chuẩn."""

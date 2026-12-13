@@ -2,49 +2,94 @@
 
 **Đề tài:** Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)  
 **Thời gian:** 2 tuần triển khai kỹ thuật  
+**Phạm vi nghiên cứu:** 22/08/2018–10/12/2026 (bao gồm hai đầu mốc).  
 **Thành viên:** Khoa (`dev-Khoa`), Danh (`dev-Danh`), Đạt (`dev-Dat`).
 
-Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một người triển khai chính. Giữ nguyên sáu hàm public bắt buộc; đường dẫn, mapping và ngưỡng lấy từ `cau_hinh.yaml`.
+Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một người triển khai chính. Giữ nguyên sáu hàm public bắt buộc; đường dẫn, mapping, ngưỡng, phạm vi và cửa sổ sự kiện lấy từ `cau_hinh.yaml`.
+
+**Cập nhật phạm vi:** giữ nguyên bốn cửa sổ COVID-19, Nga – Ukraine, Israel – Hamas và Israel – Iran; mở rộng `iran_hormuz_2026` từ 28/02/2026 đến 10/12/2026. Ngày kết thúc là mốc chốt quan sát, không phải ngày khẳng định sự kiện chấm dứt. Nhóm đối chứng gồm các ngày trong phạm vi nghiên cứu ngoài năm cửa sổ. Không thêm mã sự kiện hoặc thay đổi trách nhiệm thành viên.
 
 - **Tuần 1:** Thu thập → Nạp → Làm sạch → Hợp nhất → Xuất dữ liệu sạch.
 - **Tuần 2:** Phân tích Q1–Q5 → Biểu đồ → Tích hợp chương trình → Hoàn thiện đầu ra.
 
+> **Tài liệu nội bộ** · Kế hoạch triển khai, checklist phân công và quy ước Git. Bản `PHAN_CONG.md` nộp giảng viên được quản lý riêng.
+
+## Mục lục
+
+- [01. Tuần 1 — Xử lý dữ liệu](#tuan-1)
+  - [Giai đoạn 1 — Thu thập và nạp dữ liệu (nửa đầu tuần)](#tuan-1-01)
+  - [Giai đoạn 2 — Làm sạch và hợp nhất (nửa cuối tuần)](#tuan-1-02)
+  - [Đầu ra tuần 1](#tuan-1-03)
+- [02. Tuần 2 — Phân tích và tích hợp](#tuan-2)
+  - [1. Khoa — Q1–Q3, biểu đồ H2–H3 và CLI](#tuan-2-01)
+  - [2. Danh — Q4, giá Việt Nam và H4](#tuan-2-02)
+  - [3. Đạt — Q5, thống kê, tổng hợp và H1–H5](#tuan-2-03)
+  - [4. Đầu ra tuần 2](#tuan-2-04)
+- [03. Bảng phân công chính thức](#bang-phan-cong)
+- [04. Quy ước Commit và Pull Request – Nhóm 09](#quy-uoc-git)
+  - [1. Nguyên tắc chung](#quy-uoc-git-01)
+  - [2. Quy tắc đặt tên Commit](#quy-uoc-git-02)
+  - [3. Quy tắc đặt tên Pull Request](#quy-uoc-git-03)
+    - [Giai đoạn 01 — Thu thập và nạp dữ liệu](#quy-uoc-git-03-01)
+    - [Giai đoạn 02 — Làm sạch và hợp nhất](#quy-uoc-git-03-02)
+    - [Giai đoạn 03 — Phân tích dữ liệu](#quy-uoc-git-03-03)
+    - [Giai đoạn 04 — Trực quan hóa](#quy-uoc-git-03-04)
+    - [Giai đoạn 05 — Tích hợp chương trình](#quy-uoc-git-03-05)
+    - [Giai đoạn 06 — Hoàn thiện đồ án](#quy-uoc-git-03-06)
+  - [4. Nguyên tắc tạo Pull Request](#quy-uoc-git-04)
+  - [5. Quy trình làm việc](#quy-uoc-git-05)
+  - [6. Kiểm tra trước khi Commit](#quy-uoc-git-06)
+  - [7. Minh chứng đóng góp và lịch sử làm việc](#quy-uoc-git-07)
+
 ---
 
-## TUẦN 1 — XỬ LÝ DỮ LIỆU
+<a name="tuan-1"></a>
+
+## 01. Tuần 1 — Xử lý dữ liệu
+
+<a name="tuan-1-01"></a>
 
 ### Giai đoạn 1 — Thu thập và nạp dữ liệu (nửa đầu tuần)
 
+<a name="tuan-1-01-01"></a>
+
 #### Khoa — EIA, cấu hình và bộ nạp chung
 
-- [ ] Notebook: gọi EIA API phân trang cho Brent, xăng và diesel New York; lưu JSON gốc, giữ dữ liệu đệm, không lưu API key vào repo.
+- [ ] Notebook: gọi EIA API phân trang cho Brent, xăng và diesel New York từ 01/08/2018 đến 10/12/2026; lưu JSON gốc, giữ dữ liệu đệm, kiểm tra ngày quan sát cuối của mỗi chuỗi, không lưu API key vào repo.
 - [ ] `NapEIA`: `_doc_trang()`, `doc()` — đọc từng JSON, nối các trang, đưa về schema thô.
-- [ ] `CauHinh.kiem_tra()` — kiểm tra cấu hình; hoàn thiện `tu_tep()`, `__getitem__()` và `seed` nếu cần.
+- [ ] `CauHinh.kiem_tra()` — kiểm tra cấu hình, đồng bộ phạm vi nghiên cứu và cửa sổ Hormuz đến 10/12/2026, kiểm tra cửa sổ không chồng lấn; hoàn thiện `tu_tep()`, `__getitem__()` và `seed` nếu cần.
 - [ ] `lop_co_so.py`: hoàn thiện ba class ngoại lệ và `NguonDuLieu` (`doc()`, `kiem_tra_cot()`, `__repr__()`).
 - [ ] `BoNapDuLieu`: `tu_cau_hinh()`, `doc_tat_ca()` — tạo sáu bộ nạp, gọi `doc()` và concat.
+- [ ] Public `nap_du_lieu()`; CLI `_luu_csv()`, `chay_nap()` — lưu bảng thô vào interim, không ghi raw/external.
+- [ ] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
+
+<a name="tuan-1-01-02"></a>
 
 #### Danh — Giá Việt Nam
 
-- [x] Notebook: tải và khảo sát CSV PVOIL, Petrolimex; xác định cột giá, định dạng ngày/số, NA, vùng giá và độ phủ.
-- [x] `NapGiaVietNam`: `_chuyen_dang_doc()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
-- [x] YAML: bổ sung mapping và định dạng thực tế của hai nguồn; không tự đoán vùng giá.
-- [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
-- [x] Test: `test_nap_du_lieu_hop_le()`; chuẩn bị fixture JSON EIA.
+- [ ] Notebook: thu thập bảng giá lịch sử PVOIL bằng Playwright theo phương pháp README, lưu snapshot CSV; xác định cột giá, định dạng ngày/số, NA, vùng giá và độ phủ đến mốc chốt 10/12/2026; ghi nhận ngày công bố giá thực tế cuối cùng.
+- [ ] `NapGiaVietNam`: `_chuyen_long()`, `doc()` — melt E5 RON92 và diesel, giữ nguồn/vùng, trả schema thô.
+- [ ] YAML: bổ sung mapping và định dạng thực tế của PVOIL; không tự đoán vùng giá.
+- [ ] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
 
-#### Đạt — Ba bảng tra cứu
+<a name="tuan-1-01-03"></a>
 
-- [ ] Notebook: tải và khảo sát Treasury CSV, GPR XLS, OxCGRT CSV; xác định khóa, ngày, sheet và cột cần đọc.
-- [ ] `NapTyGia.doc()` — lọc Vietnam-Dong, giữ ngày hiệu lực và tỷ giá gốc.
+#### Đạt — Bốn bảng tra cứu
+
+- [ ] Notebook: tải và khảo sát USD/VND CSV, GPR XLS, OxCGRT CSV và FRED VIX CSV; xác định khóa, ngày, sheet và cột cần đọc; kiểm tra độ phủ thực tế đến 10/12/2026, riêng OxCGRT giữ phạm vi 2020–2022.
+- [ ] `NapTyGia.doc()` — đọc CSV USD/VND theo cấu hình, giữ ngày và tỷ giá gốc.
 - [ ] `NapGPR.doc()` — đọc ngày và GPRD từ Excel.
 - [ ] `NapOxCGRT.doc()` — lọc `NAT_TOTAL`, giữ ngày, quốc gia và Stringency; chưa tổng hợp theo ngày.
-- [ ] YAML và fixture CSV/XLS nhỏ cho ba nguồn; test `test_nap_du_lieu_thieu_tep()`.  
-- [ ] Public `nap_du_lieu()`; CLI `_luu_csv()`, `chay_nap()` — lưu bảng thô vào interim, không ghi raw/external.
-
-
+- [ ] `NapFRED.doc()` — đọc VIXCLS và ngày quan sát, giữ marker thiếu gốc.
+- [ ] YAML và fixture CSV/XLS nhỏ cho bốn nguồn; test `test_nap_du_lieu_thieu_tep()`.
 
 **Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` gồm 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
 
+<a name="tuan-1-02"></a>
+
 ### Giai đoạn 2 — Làm sạch và hợp nhất (nửa cuối tuần)
+
+<a name="tuan-1-02-01"></a>
 
 #### Khoa — Điều phối làm sạch và thống kê lỗi
 
@@ -57,28 +102,34 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
   - `test_lam_sach_hop_le()`, `test_lam_sach_bang_rong()`, `test_lam_sach_thieu_cot()`.
   - `test_lam_sach_khong_sua_input()`, `test_lam_sach_tai_lap()`, `test_thong_ke_lam_sach_tinh_tay()`.
 
+<a name="tuan-1-02-02"></a>
+
 #### Danh — Các thao tác làm sạch và bảng giá
 
-- [x] Notebook: thử parse ngày/số, xử lý NA, duplicate và mapping trên từng nguồn.
-- [x] `LamSachDuLieu.chuyen_kieu()` — chuyển kiểu theo định dạng nguồn, đếm lỗi kiểu.
-- [x] `LamSachDuLieu.xu_ly_thieu()` — xử lý thiếu ở cột áp dụng, giữ marker phiên EIA lỗi; không loại vì thiếu chỉ số ngoài phạm vi.
-- [x] `LamSachDuLieu.chuan_hoa()` — chuẩn hóa mã chuỗi, đơn vị, cột theo YAML; giữ nguồn, vùng, quốc gia.
-- [x] `LamSachDuLieu.bo_trung()` — loại bản sao, phát hiện khóa mâu thuẫn, không tự lấy trung bình.
-- [x] Các thao tác clean trả `(DataFrame, số lỗi)`; phân biệt thiếu gốc với lỗi parse, tránh đếm trùng.
-- [x] `BangGia`: `kiem_tra()`, `__len__()`, `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_viet_nam()`, `lay_gia_the_gioi()`, `lay_trong_pham_vi()` — kiểm tra và lọc bảng, giữ dữ liệu đệm cho tính toán.
-- [x] Tests: `test_lam_sach_cot_toan_thieu()`, `test_thong_ke_lam_sach_khong_co_loi()`, `test_tach_bang_gia()`.
+- [ ] Notebook: thử parse ngày/số, xử lý NA, duplicate và mapping trên từng nguồn.
+- [ ] `LamSachDuLieu.chuyen_kieu()` — chuyển kiểu theo định dạng nguồn, đếm lỗi kiểu.
+- [ ] `LamSachDuLieu.xu_ly_thieu()` — xử lý thiếu ở cột áp dụng, giữ marker phiên EIA lỗi; không loại vì thiếu chỉ số ngoài phạm vi.
+- [ ] `LamSachDuLieu.chuan_hoa()` — chuẩn hóa mã chuỗi, đơn vị, cột theo YAML; giữ nguồn, vùng, quốc gia.
+- [ ] `LamSachDuLieu.bo_trung()` — loại bản sao, phát hiện khóa mâu thuẫn, không tự lấy trung bình.
+- [ ] Các thao tác clean trả `(DataFrame, số lỗi)`; phân biệt thiếu gốc với lỗi parse, tránh đếm trùng.
+- [ ] `BangGia`: `kiem_tra()`, `__len__()`, `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_viet_nam()`, `lay_gia_the_gioi()`, `lay_trong_pham_vi()` — kiểm tra và lọc bảng, giữ dữ liệu đệm cho tính toán.
+- [ ] Tests: `test_lam_sach_cot_toan_thieu()`, `test_thong_ke_lam_sach_khong_co_loi()`, `test_tach_bang_gia()`.
+
+<a name="tuan-1-02-03"></a>
 
 #### Đạt — Hợp nhất, quy đổi và phân loại
 
 - [ ] Notebook: thử concat, merge tỷ giá, merge chỉ số và quy đổi đơn vị.
-- [ ] `GhepDuLieu.noi_bang_gia()` — concat ba nguồn giá; khóa `(ngay, ma_chuoi, nguon, khu_vuc)`.
-- [ ] `GhepDuLieu.tong_hop_oxcgrt()` — tổng hợp Stringency theo ngày, đếm `so_quoc_gia`.
+- [ ] `GhepDuLieu.noi_bang_gia()` — concat hai bảng giá EIA và PVOIL; khóa `(ngay, ma_chuoi, nguon, khu_vuc)`.
+- [ ] `GhepDuLieu.tong_hop_oxcgrt()` — tổng hợp Stringency theo ngày và thị trường (quốc tế, USA, VNM), đếm `so_quoc_gia`.
 - [ ] `GhepDuLieu.ghep_ty_gia()` — `merge_asof` backward theo ngày hiệu lực, giới hạn tuổi tỷ giá từ YAML.
-- [ ] `GhepDuLieu.ghep_boi_canh()` — left merge GPR và OxCGRT, `many_to_one`, giữ số dòng và ghi nhận khóa không khớp.
+- [ ] `GhepDuLieu.ghep_boi_canh()` — left merge GPR và VIX theo ngày, OxCGRT theo ngày + thị trường; `many_to_one`, giữ số dòng và ghi nhận khóa không khớp; giữ NaN ngoài độ phủ chỉ số.
 - [ ] `GhepDuLieu.quy_doi()` — USD/thùng, USD/gallon sang VND/lít; giữ giá gốc khi thiếu tỷ giá.
-- [ ] `GhepDuLieu.phan_loai()`, `gan_su_kien()` — thêm loại sản phẩm, nhóm nhiên liệu, thị trường, sự kiện, năm/tháng; ngày đệm là `ngoai_pham_vi`.
+- [ ] `GhepDuLieu.phan_loai()`, `gan_su_kien()` — thêm loại sản phẩm, nhóm nhiên liệu, thị trường, sự kiện, năm/tháng; ngày đệm và ngày ngoài phạm vi là `ngoai_pham_vi`. Đọc mốc từ YAML, kiểm tra 27/02/2026 là đối chứng, 28/02/2026 và 10/12/2026 thuộc Hormuz, 11/12/2026 ngoài phạm vi (nếu có dữ liệu).
 - [ ] `GhepDuLieu.ghep_tat_ca()` — chạy toàn bộ các bước, trả đúng schema sạch.
-- [ ] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_ghep_ty_gia_khong_dung_tuong_lai()`.
+- [ ] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_lam_sach_khong_dung_ty_gia_tuong_lai()`, `test_lam_sach_vix_thieu_giu_nan()`, `test_lam_sach_oxcgrt_thieu_thi_truong()`.
+
+<a name="tuan-1-03"></a>
 
 ### Đầu ra tuần 1
 
@@ -91,93 +142,108 @@ data/processed/
 ket_qua/bang/a1_cac_buoc_lam_sach.csv
 ```
 
-Hoàn thành 3 test nạp, 10 test làm sạch/ghép và 1 test tách bảng. Hai bảng chuyên biệt được sinh từ bảng sạch chung.
+Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng theo danh sách 24 test đề xuất trong README. Hai bảng chuyên biệt được sinh từ bảng sạch chung.
 
 ---
 
-## TUẦN 2 — PHÂN TÍCH VÀ TÍCH HỢP
+<a name="tuan-2"></a>
 
-### Khoa — Q1–Q3, biểu đồ H2–H3 và CLI
+## 02. Tuần 2 — Phân tích và tích hợp
 
-**`phan_tich.py` — `PhanTichGia`**
+<a name="tuan-2-01"></a>
+
+### 1. Khoa — Q1–Q3, biểu đồ H2–H3 và CLI
+
+#### `phan_tich.py` — `PhanTichGia`
 
 - [ ] Notebook: thử log return, volatility Brent và Pearson với hai chỉ số bối cảnh.
 - [ ] `tinh_loi_suat_log()` — tính lợi suất trên giá Brent USD trước khi chia sự kiện; không nối qua phiên lỗi xác định.
-- [ ] `tinh_do_bien_dong()`, `bien_dong_theo_su_kien()` — độ lệch chuẩn mẫu × căn số phiên năm × 100; tỷ số đối chứng (Q1, b2).
-- [ ] `do_bien_dong_theo_thang()`, `tuong_quan_boi_canh()` — Pearson volatility tháng với GPR/OxCGRT, số cặp hợp lệ (Q2–Q3, b5).
+- [ ] `tinh_do_bien_dong()`, `bien_dong_theo_su_kien()` — độ lệch chuẩn mẫu × căn số phiên năm × 100; tỷ số đối chứng (Q1, b2), tính lại theo cửa sổ Hormuz và đối chứng mới; ghi số lợi suất hợp lệ.
+- [ ] `do_bien_dong_theo_thang()`, `tuong_quan_boi_canh()` — Pearson volatility tháng với GPR/OxCGRT, số cặp hợp lệ (Q2–Q3, b5); loại tháng biên không trọn phạm vi (08/2018, 12/2026), không ngoại suy OxCGRT.
 
-**Biểu đồ và tích hợp**
+#### Biểu đồ và tích hợp
 
 - [ ] `VeBieuDo.ve_bien_dong_brent()`, `ve_tuong_quan_boi_canh()` — H2, H3.
-- [ ] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — phục hồi kiểu bảng sạch, tạo đối tượng phân tích và xuất b1–b6.
+- [ ] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — phục hồi kiểu bảng sạch, tạo đối tượng phân tích và xuất b1–b5.
 - [ ] `chay.py`: `_chay_giai_doan()`, `chay_tat_ca()`, `main()` — argparse, logging, exit code, `[xong]`, dùng chung YAML, xuất JSON đúng 13 khóa từ lần chạy hiện tại.
-- [ ] Tests: `test_tinh_do_bien_dong_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`; fixture phân tích.
+- [ ] Tests: `test_tinh_volatility_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`; fixture phân tích.
 - [ ] Hoàn thiện `requirements.txt` theo môi trường thực tế và cập nhật lệnh chạy README nếu cần.
 
-### Danh — Q4, đối chiếu giá Việt Nam và H4
+<a name="tuan-2-02"></a>
 
-**`phan_tich.py` — `PhanTichGia`**
+### 2. Danh — Q4, giá Việt Nam và H4
+
+#### `phan_tich.py` — `PhanTichGia`
 
 - [ ] Notebook: thử rolling giá Mỹ, mốc giá trước sự kiện, cực trị tăng/giảm và tỷ số.
 - [ ] `tinh_phan_tram()` — static method tính phần trăm cho Series, xử lý giá mốc không hợp lệ.
 - [ ] `trung_binh_truot()` — rolling riêng hai chuỗi Mỹ theo VND/lít, đủ số phiên từ YAML; giữ dữ liệu đệm, không rolling VN.
-- [ ] `tinh_cuc_tri()` — tìm mốc trước sự kiện, cực trị tăng/giảm, ngày mốc, ngày cực trị và số quan sát.
+- [ ] `tinh_cuc_tri()` — tìm mốc trước sự kiện, cực trị tăng/giảm, ngày mốc, ngày cực trị và số quan sát; dùng cửa sổ Hormuz mới đến 10/12/2026, không tự tạo giá thiếu.
 - [ ] `tinh_ty_so_bien_dong()` — ghép sự kiện + nhóm nhiên liệu + chiều biến động; chia VN/Mỹ, xử lý mẫu số 0/thiếu (Q4, b3).
-- [ ] `doi_chieu_nguon_viet_nam()` — đối chiếu PVOIL/Petrolimex theo ngày, sản phẩm, vùng tương đương; báo trạng thái nếu vùng chưa xác định (b6).
 
-**Biểu đồ và tài liệu dữ liệu**
+#### Biểu đồ và tài liệu dữ liệu
 
 - [ ] `VeBieuDo.ve_ty_so_bien_dong()` — H4, grouped bar tăng/giảm Mỹ–VN.
 - [ ] Test `test_tra_loi_cau_hoi_mau_so_bang_0()`; bổ sung ca thiếu mốc hoặc không có biến động cùng hướng nếu cần.
-- [ ] `tai_lieu/tu_dien_du_lieu.md` — cột, đơn vị, miền giá trị, khóa của raw/clean và bảng kết quả.
+- [ ] `tai_lieu/tu_dien_du_lieu.md` — cột, đơn vị, miền giá trị, khóa của raw/clean và bảng kết quả; cập nhật độ phủ thực tế từng nguồn và mốc chốt nghiên cứu.
 
-### Đạt — Q5, thống kê, tổng hợp và H1–H5
+<a name="tuan-2-03"></a>
 
-**`phan_tich.py` — `PhanTichGia`**
+### 3. Đạt — Q5, thống kê, tổng hợp và H1–H5
+
+#### `phan_tich.py` — `PhanTichGia`
 
 - [ ] Notebook: thử trung bình tháng, lịch tháng đầy đủ, phần trăm thay đổi và Pearson Mỹ–VN.
 - [ ] `thong_ke_mo_ta()` — groupby theo yêu cầu, count/mean/median/min/max/std (b1).
-- [ ] `gia_trung_binh_thang()`, `thay_doi_gia_theo_thang()` — chọn PVOIL làm chuỗi VN chính, reindex lịch tháng, `pct_change(fill_method=None)`, loại tháng biên không trọn.
+- [ ] `gia_trung_binh_thang()`, `thay_doi_gia_theo_thang()` — chọn PVOIL làm chuỗi VN chính, reindex lịch tháng, `pct_change(fill_method=None)`, loại tháng biên không trọn (08/2018, 12/2026).
 - [ ] `tuong_quan_gia()` — Pearson hai cặp sản phẩm, số cặp hợp lệ, xử lý thiếu mẫu/chuỗi hằng (Q5, b4).
-- [ ] `tra_loi_cau_hoi()` — gom kết quả Q1–Q5 thành dict giá trị vô hướng, kết quả không xác định là `None`.
+- [ ] `tra_loi_cau_hoi()` — gom kết quả Q1–Q5 thành dict giá trị vô hướng, kết quả không xác định dùng chuỗi trạng thái phù hợp theo README; CSV giữ NA.
 - [ ] Public `tong_hop()`, `tra_loi_cau_hoi()`.
 
-**Biểu đồ và tích hợp**
+#### Biểu đồ và tích hợp
 
-- [ ] `VeBieuDo.ve_dien_bien_gia()`, `ve_tuong_quan_gia()` — H1, H5.
+- [ ] `VeBieuDo.ve_dien_bien_gia()`, `ve_tuong_quan_gia()` — H1, H5; lấy giới hạn trục thời gian và cửa sổ sự kiện từ YAML.
 - [ ] `VeBieuDo.ve_tat_ca()`; public `ve_bieu_do()` — gọi đủ năm hình, PNG ≥150 dpi, đóng figure, trả list Path.
 - [ ] CLI `chay_bieu_do()` — đọc bảng sạch, dùng YAML và xuất năm hình.
 - [ ] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_thang_bi_khuyet()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
 
-### Đầu ra tuần 2
+<a name="tuan-2-04"></a>
+
+### 4. Đầu ra tuần 2
 
 ```text
 ket_qua/
-├── bang/       # b1–b6 + audit a1
+├── bang/       # b1–b5 + audit a1
 ├── hinh/       # H1–H5
 ├── tom_tat.json
 └── nhat_ky.log
 ```
 
-Hoàn thành 22 test của cả project, chạy offline; `python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml` sinh đủ đầu ra trong 5 phút. README, báo cáo và slide dùng số liệu thực tế; công việc viết báo cáo và slide sẽ phân bổ riêng sau khi có kết quả.
+Hoàn thành danh sách 24 test đề xuất của cả project theo README, chạy offline; `python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml` sinh đủ đầu ra trong 5 phút. README, báo cáo và slide dùng số liệu thực tế; công việc viết báo cáo và slide sẽ phân bổ riêng sau khi có kết quả.
 
 ---
 
-## Bảng phân công chính thức
+<a name="bang-phan-cong"></a>
+
+## 03. Bảng phân công chính thức
 
 | MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit |
 |---|---|---|---:|
 | 24280078 | Phạm Minh Khoa | T1: `CauHinh`, `NguonDuLieu`, ngoại lệ, `NapEIA`, `BoNapDuLieu`, điều phối `LamSachDuLieu`, CLI nạp/clean. T2: Q1–Q3, H2/H3, CLI tổng hợp, tests. | — |
-| | Danh | T1: `NapGiaVietNam`, thao tác `LamSachDuLieu`, `BangGia`. T2: Q4, đối chiếu VN, H4, từ điển dữ liệu, tests. | — |
-| | Đạt | T1: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `GhepDuLieu`. T2: Q5, thống kê/tổng hợp, H1/H5, CLI biểu đồ, tests. | — |
+| | Danh | T1: `NapGiaVietNam`, thao tác `LamSachDuLieu`, `BangGia`. T2: Q4, H4, từ điển dữ liệu, tests. | — |
+| | Đạt | T1: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED`, `GhepDuLieu`. T2: Q5, thống kê/tổng hợp, H1/H5, CLI biểu đồ, tests. | — |
 
 > Hai tuần trên là kế hoạch hoàn thành code, không thay thế quy định tối thiểu 10 commit/người rải đều bốn tuần của đề bài (mục 5.8). Khi nộp, cập nhật MSSV, họ tên, số commit thực tế; giữ bảng bốn cột theo yêu cầu và chuyển checklist sang tài liệu kế hoạch riêng nếu cần bản `PHAN_CONG.md` chỉ chứa bảng.
 
 ---
 
-## QUY ƯỚC COMMIT VÀ PULL REQUEST – NHÓM 09
+<a name="quy-uoc-git"></a>
+
+## 04. Quy ước Commit và Pull Request – Nhóm 09
 
 > Quy ước làm việc nội bộ theo kế hoạch trên. Khi nộp chính thức, `PHAN_CONG.md` chỉ giữ một bảng bốn cột theo mục 5.8 của đề bài.
+
+<a name="quy-uoc-git-01"></a>
 
 ### 1. Nguyên tắc chung
 
@@ -185,6 +251,8 @@ Hoàn thành 22 test của cả project, chạy offline; `python chay.py --giai-
 - Commit phản ánh công việc thực tế; không tạo commit hình thức, dồn commit vào cuối kỳ hoặc sửa thời gian commit để đủ số lượng.
 - Khoa làm việc trên `dev-Khoa`, Danh trên `dev-Danh`, Đạt trên `dev-Dat`. Không push trực tiếp vào `main`; hợp nhất thông qua Pull Request sau khi kiểm tra.
 - Kho GitHub ở chế độ Private, chia sẻ quyền đọc cho giảng viên hướng dẫn; không thay đổi kho sau hạn nộp.
+
+<a name="quy-uoc-git-02"></a>
 
 ### 2. Quy tắc đặt tên Commit
 
@@ -203,7 +271,7 @@ Cú pháp: `type(scope): Nội dung công việc đã thực hiện`.
 
 Mỗi commit tập trung vào một thay đổi có ý nghĩa, mô tả cụ thể công việc đã thực hiện. Không đặt tên chung chung như `update`, `fix`, `done`, `test`, `commit lan 3`. Thống nhất tiếng Việt cho phần mô tả. Các ví dụ sau không phải danh sách commit bắt buộc hoặc bằng chứng đã hoàn thành.
 
-**Ví dụ commit của Khoa:**
+#### Ví dụ commit của Khoa
 
 - `analysis(eia): Khảo sát cấu trúc API và phân trang`
 - `feat(nap): Xây dựng lớp NapEIA`
@@ -216,9 +284,9 @@ Mỗi commit tập trung vào một thay đổi có ý nghĩa, mô tả cụ th�
 - `feat(cli): Tích hợp quy trình chạy toàn bộ`
 - `test(analysis): Kiểm chứng công thức volatility`
 
-**Ví dụ commit của Danh:**
+#### Ví dụ commit của Danh
 
-- `analysis(csv): Khảo sát dữ liệu PVOIL và Petrolimex`
+- `analysis(csv): Khảo sát dữ liệu PVOIL`
 - `feat(nap): Xây dựng lớp NapGiaVietNam`
 - `feat(clean): Xử lý giá trị thiếu`
 - `feat(clean): Chuẩn hóa kiểu dữ liệu và danh mục`
@@ -229,9 +297,9 @@ Mỗi commit tập trung vào một thay đổi có ý nghĩa, mô tả cụ th�
 - `feat(chart): Xây dựng biểu đồ H4`
 - `docs(data): Hoàn thiện từ điển dữ liệu`
 
-**Ví dụ commit của Đạt:**
+#### Ví dụ commit của Đạt
 
-- `analysis(external): Khảo sát Treasury, GPR và OxCGRT`
+- `analysis(external): Khảo sát USD/VND, GPR, OxCGRT và VIX`
 - `feat(nap): Xây dựng lớp NapTyGia`
 - `feat(nap): Xây dựng lớp NapGPR`
 - `feat(nap): Xây dựng lớp NapOxCGRT`
@@ -241,6 +309,8 @@ Mỗi commit tập trung vào một thay đổi có ý nghĩa, mô tả cụ th�
 - `analysis(q5): Tính tương quan giá Mỹ và Việt Nam`
 - `feat(chart): Xây dựng biểu đồ H1 và H5`
 - `feat(chart): Tích hợp chức năng xuất năm biểu đồ`
+
+<a name="quy-uoc-git-03"></a>
 
 ### 3. Quy tắc đặt tên Pull Request
 
@@ -259,14 +329,18 @@ Cả ba thành viên dùng chung tiền tố giai đoạn, nhưng ghi nội dung
 
 Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không thay đổi kế hoạch hay phân công gốc. Kiểm thử thực hiện trong từng giai đoạn, không chờ đến cuối.
 
+<a name="quy-uoc-git-03-01"></a>
+
 #### Giai đoạn 01 — Thu thập và nạp dữ liệu
 
 | Thành viên | Tiêu đề Pull Request mẫu |
 |---|---|
 | Khoa | `[01-LOAD][EIA] Thu thập và xây dựng bộ nạp dữ liệu EIA` |
 | Khoa | `[01-LOAD][CORE] Xây dựng cấu hình và bộ nạp chung` |
-| Danh | `[01-LOAD][VN] Khảo sát và nạp dữ liệu PVOIL, Petrolimex` |
-| Đạt | `[01-LOAD][EXTERNAL] Khảo sát và nạp Treasury, GPR, OxCGRT` |
+| Danh | `[01-LOAD][VN] Khảo sát và nạp dữ liệu PVOIL` |
+| Đạt | `[01-LOAD][EXTERNAL] Khảo sát và nạp USD/VND, GPR, OxCGRT, VIX` |
+
+<a name="quy-uoc-git-03-02"></a>
 
 #### Giai đoạn 02 — Làm sạch và hợp nhất
 
@@ -276,6 +350,8 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 | Danh | `[02-CLEAN-MERGE][CLEAN] Xây dựng các thao tác làm sạch và BangGia` |
 | Đạt | `[02-CLEAN-MERGE][MERGE] Hợp nhất, quy đổi và phân loại dữ liệu` |
 
+<a name="quy-uoc-git-03-03"></a>
+
 #### Giai đoạn 03 — Phân tích dữ liệu
 
 | Thành viên | Tiêu đề Pull Request mẫu |
@@ -283,6 +359,8 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 | Khoa | `[03-ANALYSIS][Q1-Q3] Phân tích biến động Brent và chỉ số bối cảnh` |
 | Danh | `[03-ANALYSIS][Q4] Phân tích tỷ số biến động giá Việt Nam so với Mỹ` |
 | Đạt | `[03-ANALYSIS][Q5] Phân tích tương quan giá và thống kê mô tả` |
+
+<a name="quy-uoc-git-03-04"></a>
 
 #### Giai đoạn 04 — Trực quan hóa
 
@@ -292,6 +370,8 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 | Danh | `[04-VISUALIZATION][H4] Biểu đồ tỷ số biến động giá Việt Nam so với Mỹ` |
 | Đạt | `[04-VISUALIZATION][H1-H5] Biểu đồ H1, H5 và tích hợp bộ vẽ chung` |
 
+<a name="quy-uoc-git-03-05"></a>
+
 #### Giai đoạn 05 — Tích hợp chương trình
 
 | Thành viên | Tiêu đề Pull Request mẫu |
@@ -299,6 +379,8 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 | Khoa | `[05-INTEGRATION][CLI] Tích hợp pipeline và xuất kết quả tổng hợp` |
 | Danh | `[05-INTEGRATION][QUALITY] Kiểm thử các phần làm sạch, BangGia và Q4` |
 | Đạt | `[05-INTEGRATION][OUTPUT] Tích hợp hàm tổng hợp và xuất biểu đồ` |
+
+<a name="quy-uoc-git-03-06"></a>
 
 #### Giai đoạn 06 — Hoàn thiện đồ án
 
@@ -310,6 +392,8 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 - `[06-FINAL][CONTRIBUTION] Cập nhật bảng phân công và số commit`
 
 Nhiệm vụ viết báo cáo và slide được phân công riêng sau khi có kết quả thực tế, như kế hoạch gốc. Tên PR là ví dụ, chỉ sử dụng khi thực hiện nhiệm vụ tương ứng.
+
+<a name="quy-uoc-git-04"></a>
 
 ### 4. Nguyên tắc tạo Pull Request
 
@@ -337,6 +421,8 @@ Ghi kết quả chạy thực tế và các ca kiểm thử đã thực hiện.
 Ghi nội dung chưa hoàn thành hoặc cần hỗ trợ (nếu có).
 ```
 
+<a name="quy-uoc-git-05"></a>
+
 ### 5. Quy trình làm việc
 
 Cập nhật từ `main` → Làm việc trên nhánh cá nhân → Kiểm tra code → Commit → Push → Pull Request → Review → Approve → Merge vào `main`.
@@ -344,6 +430,8 @@ Cập nhật từ `main` → Làm việc trên nhánh cá nhân → Kiểm tra c
 - Sử dụng **Create a merge commit** để bảo toàn lịch sử commit gốc và tác giả. Không sử dụng Squash and merge hoặc tự ý viết lại lịch sử đã chia sẻ.
 - Sau khi merge, cập nhật nhánh cá nhân từ `main` trước khi bắt đầu nhiệm vụ tiếp theo.
 - Cả ba thành viên cùng chỉnh sửa một số file như `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py` và notebook. Chỉ chỉnh sửa phần được phân công; trao đổi trước khi sửa phần dùng chung và tránh ghi đè công việc của người khác.
+
+<a name="quy-uoc-git-06"></a>
 
 ### 6. Kiểm tra trước khi Commit
 
@@ -355,6 +443,8 @@ Cập nhật từ `main` → Làm việc trên nhánh cá nhân → Kiểm tra c
 - Kiểm tra code, chạy các ca kiểm thử liên quan và ghi nhận kết quả thực tế.
 - Cấu hình tên và email Git đúng với danh tính và email liên kết tài khoản GitHub của mỗi thành viên.
 - Đảm bảo dung lượng kho GitHub dưới 50 MB.
+
+<a name="quy-uoc-git-07"></a>
 
 ### 7. Minh chứng đóng góp và lịch sử làm việc
 
