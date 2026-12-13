@@ -49,7 +49,7 @@ nguon:
   pvoil:
     tep: raw/raw_pvoil_oilprice.csv
     cot_ngay: date
-    khu_vuc: khong_ro
+    khu_vuc: viet_nam
     mapping_chuoi:
       xang_e5_ron_92_ii: e5_ron92
       dau_do_0_05s_ii: diesel_vn
@@ -66,8 +66,6 @@ nguon:
     dau_thap_phan: .
     dau_hang_nghin: ''
   treasury:
-    # Tỷ giá USD/VND theo ngày (Investing.com), giá đã là số VND cho 1 USD.
-    # Ngày dạng dd/mm/yyyy, giá có dấu phẩy hàng nghìn (vd "26,087.5").
     tep: raw/usd_vnd.csv
     url: https://vn.investing.com/currencies/usd-vnd-historical-data
     phan_cach: ','
