@@ -3,14 +3,13 @@
 
 from __future__ import annotations
 
-
+import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
 
-from .cau_hinh import CauHinh
-from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
+
 
 
 class BangGia:
@@ -386,12 +385,23 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tính vectorized (gia/gia_goc - 1) × 100; xử lý mốc thiếu hoặc không dương theo quy
-                tắc README.
         """
-        pass
+        # =====Kiểm tra đầu vào =====
+        # gia phải là Series để tính cả cột một lần (vectorized), không lặp từng dòng.
+        if not isinstance(gia, pd.Series):
+            raise DuLieuKhongHopLeError("gia phải là pandas Series")
+        # Giá mốc là mẫu số của phép chia nên phải là số dương hữu hạn:
+        #   - None hoặc NaN  -> không có mốc, không tính được
+        #   - 0              -> chia cho 0
+        #   - số âm          -> giá âm là vô nghĩa
+        # np.isfinite loại luôn cả NaN và vô cực (inf).
+        if gia_goc is None or not np.isfinite(gia_goc) or gia_goc <= 0:
+            raise DuLieuKhongHopLeError(f"Giá mốc phải là số dương hữu hạn, nhận được {gia_goc}")
+        # --- Tính phần trăm thay đổi so với mốc ---
+        # Công thức: (giá / giá mốc - 1) x 100
+        # Ví dụ mốc 100: giá 110 -> +10%, giá 95 -> -5%, giá 100 -> 0%.
+        # Kết quả giữ nguyên index của gia để ghép ngược lại đúng ngày.
+        return (gia / gia_goc - 1) * 100
 
     def trung_binh_truot(self, df: pd.DataFrame) -> pd.DataFrame:
         """Làm mượt giá thành phẩm Mỹ theo số phiên cấu hình.
@@ -405,12 +415,58 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tính rolling riêng từng chuỗi đã sắp ngày, đủ số phiên; dùng giá VND/lít, giữ nguyên
-                giá Việt Nam và dữ liệu đệm.
         """
-        pass
+        # =====Kiểm tra đầu vào=====
+        # Bảng rỗng thì không có gì để làm mượt -> báo lỗi rõ ràng thay vì trả bảng rỗng.
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá thành phẩm rỗng hoặc không phải DataFrame")
+        
+        # Bốn cột bắt buộc: ngày (để sắp xếp), mã chuỗi (để tách xăng/diesel),
+        # thị trường (để biết dòng nào là Mỹ, dòng nào là VN), giá VND/lít (để tính).
+        cot_can = ["ngay", "ma_chuoi", "thi_truong", "gia_vnd_lit"]
+        thieu = [cot for cot in cot_can if cot not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bảng giá thành phẩm thiếu cột: {thieu}")
+
+        # =====Đọc số phiên từ cấu hình=====
+        # Lấy từ cau_hinh.yaml (phan_tich.cua_so_truot = 7), không hard-code số 7 trong mã,
+        # để đổi cửa sổ chỉ cần sửa YAML.
+        so_phien = self.cau_hinh["phan_tich"]["cua_so_truot"]
+        if not isinstance(so_phien, int) or so_phien <= 0:
+            raise DuLieuKhongHopLeError("cua_so_truot trong cấu hình phải là số nguyên > 0")
+
+        # =====Sắp xếp dữ liệu =====
+        # rolling tính theo THỨ TỰ DÒNG, nên phải sắp theo từng chuỗi rồi theo ngày tăng dần.
+        # sort_values trả về bảng mới -> không làm thay đổi df đầu vào của người gọi.
+        # kind="mergesort" là cách sắp ổn định: chạy lại nhiều lần luôn ra cùng thứ tự.
+        bang = df.sort_values(["ma_chuoi", "ngay"], kind="mergesort").reset_index(drop=True)
+
+        # Đánh dấu dòng nào là giá Việt Nam (True) và dòng nào là giá Mỹ (False).
+        la_vn = bang["thi_truong"] == "viet_nam"
+        # Q4 cần giá Mỹ để so sánh; nếu toàn giá VN thì không làm tiếp được.
+        if la_vn.all():
+            raise DuLieuKhongHopLeError("Không có giá thành phẩm Mỹ để tính trung bình trượt")
+
+        # =====Tạo cột giá dùng để so sánh=====
+        # Bước 4.1: mặc định chép giá gốc cho mọi dòng.
+        #   -> Dòng VN giữ nguyên giá này: giá VN là giá điều hành, đứng yên nhiều ngày liền,
+        #      làm mượt sẽ tạo ra mức giá không có thật.
+        bang["gia_so_sanh"] = bang["gia_vnd_lit"]
+
+        # Bước 4.2: với dòng Mỹ, thay bằng trung bình trượt so_phien phiên gần nhất.
+        #   -> Giá Mỹ có mỗi ngày giao dịch và nhiễu nhiều; làm mượt để một ngày đột biến
+        #      không bị coi là cực trị ở bước sau.
+        #   - groupby("ma_chuoi"): tính riêng xăng Mỹ và diesel Mỹ, không trộn hai chuỗi.
+        #   - transform: trả kết quả cùng số dòng, cùng index -> gán thẳng lại vào bảng.
+        #   - min_periods=so_phien: chưa đủ 7 phiên hợp lệ thì để NaN (không tính thiếu).
+        #     Vì vậy 6 phiên đầu mỗi chuỗi là NaN; đó là dữ liệu đệm trước 22/08/2018.
+        gia_my = bang.loc[~la_vn]
+        bang.loc[~la_vn, "gia_so_sanh"] = gia_my.groupby("ma_chuoi")["gia_vnd_lit"].transform(
+            lambda chuoi: chuoi.rolling(window=so_phien, min_periods=so_phien).mean()
+        )
+
+        # Trả bảng đã sắp xếp, đủ cột cũ và thêm cột gia_so_sanh cho bước tìm cực trị.
+        return bang
 
     def tinh_cuc_tri(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tìm mức tăng và giảm lớn nhất theo từng sự kiện.
