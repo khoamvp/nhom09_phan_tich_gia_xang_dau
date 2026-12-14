@@ -468,24 +468,129 @@ class PhanTichGia:
         # Trả bảng đã sắp xếp, đủ cột cũ và thêm cột gia_so_sanh cho bước tìm cực trị.
         return bang
 
+    def _cuc_tri_mot_chuoi(self, chuoi: pd.DataFrame, bat_dau: pd.Timestamp,
+                           ket_thuc: pd.Timestamp) -> dict[str, object]:
+        """Tính giá mốc và mức tăng, giảm lớn nhất của một chuỗi trong một sự kiện.
+
+        Tham số:
+            chuoi: Các dòng của một ma_chuoi, đã sắp theo ngày, có cột gia_so_sanh.
+            bat_dau: Ngày bắt đầu sự kiện.
+            ket_thuc: Ngày kết thúc sự kiện.
+
+        Trả về:
+            Dict gồm ngay_moc, gia_moc, so_quan_sat, tang_pct, ngay_cuc_tri_tang, giam_pct,
+                ngay_cuc_tri_giam. Không đủ dữ liệu thì các mức để NaN.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng.
+        """
+        # ===== 1. Ngưỡng lấy từ YAML (không hard-code trong mã) =====
+        cfg = self.cau_hinh["phan_tich"]
+        la_vn = chuoi["thi_truong"].iloc[0] == "viet_nam"
+        # Giá VN đổi thưa (vài ngày một lần) nên cho phép mốc cũ hơn: VN 30 ngày, Mỹ 7 ngày
+        tuoi_toi_da = cfg["tuoi_moc_vn_toi_da_ngay"] if la_vn else cfg["tuoi_moc_my_toi_da_ngay"]
+        min_quan_sat = cfg["min_quan_sat_cuc_tri"]
+
+        # Chỉ dùng phiên có giá so sánh (bỏ NaN ở các phiên đầu chưa đủ 7 phiên rolling)
+        hop_le = chuoi.dropna(subset=["gia_so_sanh"])
+
+        # ===== 2. Tách phiên trước sự kiện (để tìm mốc) và phiên trong sự kiện =====
+        truoc = hop_le[hop_le["ngay"] < bat_dau]
+        trong = hop_le[(hop_le["ngay"] >= bat_dau) & (hop_le["ngay"] <= ket_thuc)]
+
+        # Kết quả mặc định = không đủ dữ liệu (NaN / NaT); sẽ điền dần nếu tính được
+        ket_qua = {
+            "ngay_moc": pd.NaT, "gia_moc": float("nan"), "so_quan_sat": len(trong),
+            "tang_pct": float("nan"), "ngay_cuc_tri_tang": pd.NaT,
+            "giam_pct": float("nan"), "ngay_cuc_tri_giam": pd.NaT,
+        }
+        if truoc.empty:
+            return ket_qua  # không có phiên nào trước sự kiện -> không có mốc
+
+        # Giá mốc P0 = phiên hợp lệ gần nhất TRƯỚC ngày bắt đầu (dòng cuối của "truoc")
+        moc = truoc.iloc[-1]
+        ket_qua["ngay_moc"] = moc["ngay"]
+        ket_qua["gia_moc"] = moc["gia_so_sanh"]
+
+        # Mốc quá cũ, hoặc trong sự kiện quá ít phiên -> không tính cực trị
+        moc_qua_cu = (bat_dau - moc["ngay"]).days > tuoi_toi_da
+        if moc_qua_cu or len(trong) < min_quan_sat:
+            return ket_qua
+
+        # ===== 3. Đổi giá trong sự kiện thành % so với mốc (dùng hàm tĩnh của bước 1) =====
+        phan_tram = self.tinh_phan_tram(trong["gia_so_sanh"], moc["gia_so_sanh"])
+        cao_nhat = phan_tram.max()
+        thap_nhat = phan_tram.min()
+
+        # ===== 4. Cực trị tăng: U = max(0, % lớn nhất) =====
+        # Giá không lúc nào vượt mốc thì mức tăng = 0 và không có ngày cực trị tăng
+        ket_qua["tang_pct"] = max(0.0, cao_nhat)
+        if cao_nhat > 0:
+            ket_qua["ngay_cuc_tri_tang"] = trong.loc[phan_tram.idxmax(), "ngay"]
+
+        # ===== 5. Cực trị giảm: D = max(0, -% nhỏ nhất), ghi thành số dương =====
+        ket_qua["giam_pct"] = max(0.0, -thap_nhat)
+        if thap_nhat < 0:
+            ket_qua["ngay_cuc_tri_giam"] = trong.loc[phan_tram.idxmin(), "ngay"]
+        return ket_qua
+
     def tinh_cuc_tri(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tìm mức tăng và giảm lớn nhất theo từng sự kiện.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng giá thành phẩm đã qua trung_binh_truot (có cột gia_so_sanh).
 
         Trả về:
-            Bảng cực trị theo sự kiện, chuỗi và hướng biến động.
+            Bảng cực trị, mỗi dòng là một sự kiện + một chuỗi + một hướng (tang/giam), gồm
+                ngay_moc, gia_moc, so_quan_sat, muc_pct, ngay_cuc_tri.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Chọn giá hợp lệ trước sự kiện theo ngưỡng độ cũ, tính phần trăm, lấy cực trị cùng
-                hướng và ghi ngày mốc, ngày cực trị.
+            DuLieuKhongHopLeError: Khi bảng rỗng hoặc không phải DataFrame.
+            ThieuCotError: Khi thiếu cột cần dùng (chưa gọi trung_binh_truot).
         """
-        pass
+        # ===== 1. Kiểm tra đầu vào =====
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá đầu vào rỗng hoặc không phải DataFrame")
+        cot_can = ["ngay", "ma_chuoi", "nhom_nhien_lieu", "thi_truong", "gia_so_sanh"]
+        thieu = [cot for cot in cot_can if cot not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bảng giá thiếu cột {thieu}; cần gọi trung_binh_truot trước")
+
+        # Làm trên bản sao để không sửa df của người gọi; đảm bảo cột ngày là kiểu ngày
+        bang = df.copy()
+        bang["ngay"] = pd.to_datetime(bang["ngay"])
+
+        # ===== 2. Lặp từng sự kiện (từ YAML) x từng chuỗi giá =====
+        cac_dong = []
+        for ten_su_kien, khoang in self.cau_hinh["su_kien"].items():
+            bat_dau = pd.Timestamp(khoang["bat_dau"])
+            ket_thuc = pd.Timestamp(khoang["ket_thuc"])
+
+            for ma_chuoi, chuoi in bang.groupby("ma_chuoi"):
+                chuoi = chuoi.sort_values("ngay", kind="mergesort")
+                kq = self._cuc_tri_mot_chuoi(chuoi, bat_dau, ket_thuc)
+
+                # Thông tin chung của chuỗi trong sự kiện này
+                thong_tin_chung = {
+                    "su_kien": ten_su_kien,
+                    "ma_chuoi": ma_chuoi,
+                    "nhom_nhien_lieu": chuoi["nhom_nhien_lieu"].iloc[0],
+                    "thi_truong": chuoi["thi_truong"].iloc[0],
+                    "ngay_moc": kq["ngay_moc"],
+                    "gia_moc": kq["gia_moc"],
+                    "so_quan_sat": kq["so_quan_sat"],
+                }
+
+                # ===== 3. Tách thành 2 dòng: hướng tăng và hướng giảm =====
+                # Để bước sau ghép Mỹ - VN theo su_kien + nhom_nhien_lieu + huong
+                cac_dong.append({**thong_tin_chung, "huong": "tang",
+                                 "muc_pct": kq["tang_pct"],
+                                 "ngay_cuc_tri": kq["ngay_cuc_tri_tang"]})
+                cac_dong.append({**thong_tin_chung, "huong": "giam",
+                                 "muc_pct": kq["giam_pct"],
+                                 "ngay_cuc_tri": kq["ngay_cuc_tri_giam"]})
+
+        return pd.DataFrame(cac_dong)
 
     def tinh_ty_so_bien_dong(self) -> pd.DataFrame:
         """Trả lời Q4: tỷ số tăng/giảm VN so với Mỹ.
