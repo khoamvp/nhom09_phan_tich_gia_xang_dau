@@ -172,6 +172,9 @@ phan_tich:
   min_quan_sat_cuc_tri: 2
   min_quan_sat_vn_cuc_tri: 1
   min_muc_my_pct: 2.0
+  thang_kiem_tra_do_vung:
+  - '2020-03'
+  - '2020-04'
   nhom_mo_ta:
   - ma_chuoi
   - nguon
@@ -274,3 +277,4 @@ bang_ket_qua:
   ty_so: b3_ty_so_bien_dong.csv
   tuong_quan_gia: b4_tuong_quan_gia.csv
   tuong_quan_boi_canh: b5_tuong_quan_boi_canh.csv
+  bat_on: b6_bien_dong_bat_on.csv

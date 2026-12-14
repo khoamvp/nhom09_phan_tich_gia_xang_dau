@@ -73,7 +73,7 @@ class VeBieuDo:
         pass
 
     def ve_tuong_quan_boi_canh(self, thu_muc_ra: Path) -> Path:
-        """Vẽ tương quan GPR/OxCGRT với Brent (Q2–Q3).
+        """Vẽ tương quan GPR, VIX, OxCGRT với Brent (Q2–Q3).
 
         Tham số:
             thu_muc_ra: Thư mục được phép ghi biểu đồ.
@@ -85,8 +85,9 @@ class VeBieuDo:
             DoAnError: Khi không thể tạo hoặc lưu hình.
 
         Gợi ý triển khai:
-            Dùng hệ số Pearson từ bảng bối cảnh; biểu diễn cả dấu âm/dương và số mẫu. Lưu PNG
-                theo YAML, tối thiểu 150 dpi; đóng figure.
+            Dùng hệ số Pearson từ bảng bối cảnh (b5); một cột mỗi chỉ số GPR, VIX, OxCGRT, đặt
+                cạnh cột pearson_bo_covid để thấy ảnh hưởng của 03-04/2020; biểu diễn cả dấu
+                âm/dương và số mẫu. Lưu PNG theo YAML, tối thiểu 150 dpi; đóng figure.
         """
         pass
 
@@ -204,7 +205,7 @@ class VeBieuDo:
         return duong_dan
 
     def ve_tuong_quan_gia(self, thu_muc_ra: Path) -> Path:
-        """Vẽ ma trận tương quan giá (Q5).
+        """Vẽ heatmap mức phản ứng của giá VN và Mỹ với bất ổn (Q5).
 
         Tham số:
             thu_muc_ra: Thư mục được phép ghi biểu đồ.
@@ -216,8 +217,11 @@ class VeBieuDo:
             DoAnError: Khi không thể tạo hoặc lưu hình.
 
         Gợi ý triển khai:
-            Dùng bảng thay đổi theo tháng; thể hiện thang hệ số từ -1 đến 1, không điền thiếu
-                bằng 0. Lưu PNG theo YAML, tối thiểu 150 dpi; đóng figure.
+            Dùng bảng b6 của tuong_quan_bat_on(): dòng là chỉ số (GPR, VIX, Stringency), cột là
+                xăng Mỹ, xăng VN, diesel Mỹ, diesel VN (cột Mỹ và VN của cùng nhiên liệu đứng
+                cạnh nhau). Ghi số r trong ô; có thể ghi thêm r cùng tháng và trễ 1 tháng của b4
+                ở chú thích. Thang màu từ -1 đến 1, ô thiếu để trống, không điền 0. Lưu PNG theo
+                YAML, tối thiểu 150 dpi; đóng figure.
         """
         pass
 

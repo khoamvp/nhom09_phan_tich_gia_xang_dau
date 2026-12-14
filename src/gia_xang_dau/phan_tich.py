@@ -321,7 +321,8 @@ class PhanTichGia:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng volatility, số lợi suất và tỷ số theo sự kiện.
+            Bảng b2: volatility, số lợi suất, tỷ số so với đối chứng và trung bình GPR, VIX,
+                Stringency theo sự kiện.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
@@ -330,6 +331,11 @@ class PhanTichGia:
         Gợi ý triển khai:
             Tính lợi suất toàn chuỗi, lọc phạm vi, nhóm sự kiện và đối chứng; so tỷ số với đối
                 chứng nếu mẫu số hợp lệ.
+            Thêm ba cột gpr_tb, vix_tb, stringency_tb: trung bình chỉ số trên các ngày Brent của
+                từng nhóm (groupby("su_kien")[["gpr", "vix", "stringency"]].mean()). Bảng này
+                cho biết cửa sổ nào là cú sốc địa chính trị (GPR cao) hay tài chính (VIX cao).
+            Sự kiện có ít lợi suất (vd Israel - Iran khoảng 8) vẫn tính nhưng ghi trạng thái
+                hoặc ghi chú "ít mẫu" theo ngưỡng YAML.
         """
         pass
 
@@ -347,27 +353,31 @@ class PhanTichGia:
                 thức.
 
         Gợi ý triển khai:
-            Dùng lợi suất đã tính, nhóm tháng; áp ngưỡng số lợi suất và tính GPR/Stringency
-                trung bình trên ngày có Brent.
+            Dùng lợi suất đã tính, nhóm tháng; áp ngưỡng số lợi suất và tính GPR, VIX,
+                Stringency trung bình trên ngày có Brent.
         """
         pass
 
     def tuong_quan_boi_canh(self) -> pd.DataFrame:
-        """Trả lời Q2 và Q3 bằng hệ số Pearson.
+        """Trả lời Q2 (GPR, VIX) và Q3 (OxCGRT quốc tế) bằng hệ số Pearson.
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng hệ số tương quan, số cặp tháng và chỉ số.
+            Bảng b5, một dòng mỗi chỉ số: chi_so, pearson_r, pearson_bo_covid, so_cap_thang,
+                thang_dau, thang_cuoi, trang_thai.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
         Gợi ý triển khai:
-            Dùng bảng tháng; ghép cặp hợp lệ riêng cho GPR và OxCGRT, kiểm tra ngưỡng mẫu và
-                chuỗi hằng; không suy ra nhân quả.
+            Dùng bảng tháng; ghép cặp hợp lệ riêng cho GPR, VIX và OxCGRT, kiểm tra ngưỡng mẫu
+                và chuỗi hằng; không suy ra nhân quả.
+            pearson_bo_covid: tính lại sau khi bỏ các tháng trong
+                phan_tich.thang_kiem_tra_do_vung (YAML, hiện là 03/2020 và 04/2020). Đây là kiểm
+                tra độ vững mô tả, không tính p-value hay khoảng tin cậy.
         """
         pass
 
@@ -711,6 +721,10 @@ class PhanTichGia:
 
         Gợi ý triển khai:
             Chọn nguồn VN chính; nhóm theo tháng và chuỗi, dùng VND/lít; giữ đủ lịch tháng.
+            Giá PVOIL là giá có hiệu lực từ ngày đó đến lần điều chỉnh sau: kéo ra theo ngày
+                (set_index("ngay").resample("D").ffill()) rồi mới lấy trung bình tháng, để mức
+                giá áp dụng 14 ngày nặng hơn mức giá áp dụng 1 ngày. Giá EIA lấy trung bình các
+                phiên trong tháng, không ffill.
         """
         pass
 
@@ -740,7 +754,8 @@ class PhanTichGia:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng tương quan, số cặp tháng và dữ liệu cần cho heatmap.
+            Bảng b4, một dòng mỗi cặp xăng/diesel: chuoi_my, chuoi_vn, pearson_r,
+                pearson_tre_1_thang, so_cap_thang, trang_thai.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
@@ -749,6 +764,39 @@ class PhanTichGia:
         Gợi ý triển khai:
             Tính Pearson trên cặp tháng hợp lệ cho từng nhóm xăng/diesel, kiểm tra số mẫu và
                 chuỗi hằng.
+            pearson_tre_1_thang: Mỹ đi trước 1 tháng, tức corr(thay_doi_my.shift(1), thay_doi_vn).
+                Chỉ mô tả mức đi cùng nhau khi lệch một tháng, không ước lượng độ trễ truyền dẫn.
+        """
+        pass
+
+    def tuong_quan_bat_on(self) -> pd.DataFrame:
+        """Trả lời Q5 phần 2: mức phản ứng của giá VN và giá Mỹ khi bất ổn tăng cao.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Bảng b6, một dòng mỗi chỉ số + nhóm nhiên liệu + thị trường: chi_so, nhom_nhien_lieu,
+                thi_truong, pearson_r, pearson_bo_covid, bien_dong_tb_pct, so_cap_thang,
+                thang_dau, thang_cuoi, trang_thai.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
+                thức.
+
+        Gợi ý triển khai:
+            Dùng lại bảng % thay đổi của thay_doi_gia_theo_thang(); lấy trị tuyệt đối |%| của
+                từng chuỗi (độ lớn biến động, không quan tâm chiều).
+            GPR và VIX: trung bình tháng lấy từ các dòng giá Mỹ (có theo ngày), dùng chung cho
+                cả hai thị trường, tính trên cả giai đoạn.
+            Stringency: mỗi thị trường dùng chỉ số của chính nước đó (cột stringency của dòng
+                thi_truong "my" là USA, "viet_nam" là VNM), chỉ các tháng có dữ liệu (2020-2022),
+                không điền 0.
+            Mỗi dòng: Pearson giữa |%| của chuỗi đó và chỉ số; pearson_bo_covid bỏ các tháng
+                trong phan_tich.thang_kiem_tra_do_vung; bien_dong_tb_pct là trung bình |%| của
+                chuỗi (để so VN với Mỹ lúc bình thường).
+            Áp ngưỡng min_cap_thang và kiểm tra chuỗi hằng như tuong_quan_gia().
+            Không dùng khoảng cách D = |%VN - %Mỹ|: D chủ yếu phản ánh biến động giá Mỹ.
         """
         pass
 
@@ -768,6 +816,11 @@ class PhanTichGia:
         Gợi ý triển khai:
             Gọi các phép phân tích dùng chung; lấy scalar từ bảng kết quả, không hardcode số;
                 chuyển giá trị không xác định thành None.
+            Q1: tỷ số của từng sự kiện (b2). Q2-Q3: pearson_r và pearson_bo_covid từng chỉ số (b5).
+            Q4: chỉ lấy các dòng la_huong_chinh == True của b3 (10 dòng); dòng không phải "ok"
+                ghi chuỗi trang_thai thay cho số.
+            Q5: pearson_r, pearson_tre_1_thang (b4); pearson_r của VN và Mỹ với GPR, VIX và
+                tỷ lệ bien_dong_tb_pct VN / Mỹ (b6).
         """
         pass
 

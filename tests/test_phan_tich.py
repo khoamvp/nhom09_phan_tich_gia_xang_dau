@@ -53,6 +53,34 @@ def test_tuong_quan_gia_thang_bi_khuyet() -> None:
     pass
 
 
+@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
+def test_tuong_quan_boi_canh_bo_covid() -> None:
+    """Kiểm thử: Fixture có 03-04/2020 là điểm ngoại lai; pearson_bo_covid khác pearson_r và
+    bằng Pearson tính tay trên các tháng còn lại; có đủ dòng GPR, VIX, OxCGRT."""
+    pass
+
+
+@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
+def test_gia_trung_binh_thang_theo_ngay_hieu_luc() -> None:
+    """Kiểm thử: VN giá 20.000 từ ngày 1, đổi 30.000 từ ngày 31 của tháng 31 ngày; trung bình
+    tháng = (20.000 x 30 + 30.000 x 1) / 31, không phải (20.000 + 30.000) / 2."""
+    pass
+
+
+@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
+def test_tuong_quan_bat_on_tinh_tay() -> None:
+    """Kiểm thử: Bảng tháng nhỏ; Pearson của |%VN| và |%Mỹ| với GPR, VIX khớp số tính tay;
+    bien_dong_tb_pct đúng trung bình |%|."""
+    pass
+
+
+@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
+def test_tuong_quan_bat_on_thieu_stringency() -> None:
+    """Kiểm thử: Stringency chỉ có một phần tháng; chỉ dùng tháng có dữ liệu, không điền 0;
+    VN dùng chỉ số VNM, Mỹ dùng USA; thiếu cặp dưới ngưỡng thì trang_thai khong_du_du_lieu."""
+    pass
+
+
 def test_tach_bang_gia() -> None:
     """Kiểm thử: Kiểm tra hai bảng con không giao nhau, tổng dòng bằng bảng chung, giữ schema."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")

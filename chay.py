@@ -204,7 +204,8 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
 
     Gợi ý triển khai:
-        Gọi các phép Q1–Q5 và đối chiếu; lưu bảng b1–b6, lấy kết quả scalar.
+        Gọi các phép Q1–Q5; lưu bảng b1–b6 theo tên tệp trong bang_ket_qua của YAML (b6 là
+            tuong_quan_bat_on()), lấy kết quả scalar.
     """
     pass
 
