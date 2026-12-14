@@ -484,7 +484,7 @@ class PhanTichGia:
         Ngoại lệ:
             Không có ngoại lệ riêng.
         """
-        # ===== 1. Ngưỡng lấy từ YAML (không hard-code trong mã) =====
+        # ===== Ngưỡng lấy từ YAML (không hard-code trong mã) =====
         cfg = self.cau_hinh["phan_tich"]
         la_vn = chuoi["thi_truong"].iloc[0] == "viet_nam"
         # Giá VN đổi thưa (vài ngày một lần) nên cho phép mốc cũ hơn: VN 30 ngày, Mỹ 7 ngày
@@ -517,18 +517,18 @@ class PhanTichGia:
         if moc_qua_cu or len(trong) < min_quan_sat:
             return ket_qua
 
-        # ===== 3. Đổi giá trong sự kiện thành % so với mốc (dùng hàm tĩnh của bước 1) =====
+        # ===== Đổi giá trong sự kiện thành % so với mốc (dùng hàm tĩnh của bước 1) =====
         phan_tram = self.tinh_phan_tram(trong["gia_so_sanh"], moc["gia_so_sanh"])
         cao_nhat = phan_tram.max()
         thap_nhat = phan_tram.min()
 
-        # ===== 4. Cực trị tăng: U = max(0, % lớn nhất) =====
+        # ===== Cực trị tăng: U = max(0, % lớn nhất) =====
         # Giá không lúc nào vượt mốc thì mức tăng = 0 và không có ngày cực trị tăng
         ket_qua["tang_pct"] = max(0.0, cao_nhat)
         if cao_nhat > 0:
             ket_qua["ngay_cuc_tri_tang"] = trong.loc[phan_tram.idxmax(), "ngay"]
 
-        # ===== 5. Cực trị giảm: D = max(0, -% nhỏ nhất), ghi thành số dương =====
+        # ===== Cực trị giảm: D = max(0, -% nhỏ nhất), ghi thành số dương =====
         ket_qua["giam_pct"] = max(0.0, -thap_nhat)
         if thap_nhat < 0:
             ket_qua["ngay_cuc_tri_giam"] = trong.loc[phan_tram.idxmin(), "ngay"]
@@ -548,7 +548,7 @@ class PhanTichGia:
             DuLieuKhongHopLeError: Khi bảng rỗng hoặc không phải DataFrame.
             ThieuCotError: Khi thiếu cột cần dùng (chưa gọi trung_binh_truot).
         """
-        # ===== 1. Kiểm tra đầu vào =====
+        # ===== Kiểm tra đầu vào =====
         if not isinstance(df, pd.DataFrame) or df.empty:
             raise DuLieuKhongHopLeError("Bảng giá đầu vào rỗng hoặc không phải DataFrame")
         cot_can = ["ngay", "ma_chuoi", "nhom_nhien_lieu", "thi_truong", "gia_so_sanh"]
@@ -560,7 +560,7 @@ class PhanTichGia:
         bang = df.copy()
         bang["ngay"] = pd.to_datetime(bang["ngay"])
 
-        # ===== 2. Lặp từng sự kiện (từ YAML) x từng chuỗi giá =====
+        # ===== Lặp từng sự kiện (từ YAML) x từng chuỗi giá =====
         cac_dong = []
         for ten_su_kien, khoang in self.cau_hinh["su_kien"].items():
             bat_dau = pd.Timestamp(khoang["bat_dau"])
@@ -581,7 +581,7 @@ class PhanTichGia:
                     "so_quan_sat": kq["so_quan_sat"],
                 }
 
-                # ===== 3. Tách thành 2 dòng: hướng tăng và hướng giảm =====
+                # ===== Tách thành 2 dòng: hướng tăng và hướng giảm =====
                 # Để bước sau ghép Mỹ - VN theo su_kien + nhom_nhien_lieu + huong
                 cac_dong.append({**thong_tin_chung, "huong": "tang",
                                  "muc_pct": kq["tang_pct"],
@@ -593,23 +593,57 @@ class PhanTichGia:
         return pd.DataFrame(cac_dong)
 
     def tinh_ty_so_bien_dong(self) -> pd.DataFrame:
-        """Trả lời Q4: tỷ số tăng/giảm VN so với Mỹ.
+        """Trả lời Q4: tỷ số tăng/giảm giá Việt Nam so với Mỹ theo từng sự kiện.
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng cực trị Mỹ/VN, mốc, tỷ số và số quan sát.
+            Bảng b3, mỗi dòng là một sự kiện + nhóm nhiên liệu + hướng, gồm mốc, cực trị,
+                mức % của Mỹ và VN, số quan sát, ty_so và trang_thai.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Chọn nguồn VN chính, tính rolling và cực trị; ghép theo sự kiện, nhóm nhiên liệu,
-                hướng; mẫu số 0 hoặc thiếu thì không tính.
+            DuLieuKhongHopLeError: Khi không có giá VN của nguồn chính hoặc ghép bị lệch dòng.
         """
-        pass
+        # ===== Lấy giá thành phẩm; VN chỉ giữ nguồn chính (PVOIL) khai báo trong YAML =====
+        nguon_vn = self.cau_hinh["phan_tich"]["nguon_vn_chinh"]
+        gia = self.bang_gia.lay_gia_thanh_pham()
+        la_vn = gia["thi_truong"] == "viet_nam"
+        gia = gia[~la_vn | (gia["nguon"] == nguon_vn)]
+        if not (gia["thi_truong"] == "viet_nam").any():
+            raise DuLieuKhongHopLeError(f"Không có giá Việt Nam của nguồn {nguon_vn}")
+
+        # ===== Dùng lại hai bước trước: làm mượt giá Mỹ rồi tìm cực trị =====
+        cuc_tri = self.tinh_cuc_tri(self.trung_binh_truot(gia))
+
+        # ===== Tách Mỹ và VN, ghép theo khoá sự kiện + nhóm nhiên liệu + hướng =====
+        khoa = ["su_kien", "nhom_nhien_lieu", "huong"]
+        cot_lay = khoa + ["ngay_moc", "gia_moc", "ngay_cuc_tri", "muc_pct", "so_quan_sat"]
+        my = cuc_tri.loc[cuc_tri["thi_truong"] == "my", cot_lay]
+        vn = cuc_tri.loc[cuc_tri["thi_truong"] == "viet_nam", cot_lay]
+        # validate="one_to_one": mỗi khoá chỉ có 1 dòng mỗi bên -> ghép không nhân dòng
+        bang = my.merge(vn, on=khoa, how="outer", suffixes=("_my", "_vn"),
+                        validate="one_to_one")
+        if len(bang) != len(my) or len(bang) != len(vn):
+            raise DuLieuKhongHopLeError("Ghép cực trị Mỹ - VN bị lệch số dòng")
+        bang = bang.rename(columns={"muc_pct_my": "muc_my_pct", "muc_pct_vn": "muc_vn_pct"})
+
+        # ===== Tỷ số = mức VN / mức Mỹ; mẫu số 0 đổi thành NaN nên không chia cho 0 =====
+        mau_so = bang["muc_my_pct"].where(bang["muc_my_pct"] > 0)
+        bang["ty_so"] = bang["muc_vn_pct"] / mau_so
+
+        # ===== Trạng thái: cho biết vì sao một dòng không có tỷ số =====
+        bang["trang_thai"] = "ok"
+        bang.loc[bang["muc_my_pct"] == 0, "trang_thai"] = "mau_so_bang_0"
+        # Thiếu cực trị một bên thì ghi đè thành không đủ dữ liệu (ưu tiên cao hơn)
+        thieu = bang["muc_my_pct"].isna() | bang["muc_vn_pct"].isna()
+        bang.loc[thieu, "trang_thai"] = "khong_du_du_lieu"
+
+        # ===== Giữ đúng các cột của bảng b3 theo README =====
+        cot_ra = khoa + ["ngay_moc_my", "ngay_moc_vn", "gia_moc_my", "gia_moc_vn",
+                         "ngay_cuc_tri_my", "ngay_cuc_tri_vn", "muc_my_pct", "muc_vn_pct",
+                         "so_quan_sat_my", "so_quan_sat_vn", "ty_so", "trang_thai"]
+        return bang[cot_ra].reset_index(drop=True)
 
     def gia_trung_binh_thang(self) -> pd.DataFrame:
         """Tính giá thành phẩm trung bình từng tháng.
