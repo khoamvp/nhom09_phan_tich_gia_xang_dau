@@ -66,6 +66,27 @@ Cùng cột với bảng sạch, chỉ lọc theo `loai_san_pham`:
 | `data/processed/gia_dau_tho.csv` | `loai_san_pham == "dau_tho"` (Brent) | 2.116 |
 | `data/processed/gia_thanh_pham.csv` | `loai_san_pham == "thanh_pham"` (xăng, diesel Mỹ và VN) | 4.824 |
 
+## Bảng kết quả Q4 (`ket_qua/bang/b3_ty_so_bien_dong.csv`)
+
+Mỗi dòng là một sự kiện + một nhóm nhiên liệu + một hướng: 5 sự kiện × 2 nhiên liệu × 2 hướng = 20 dòng. Khóa: (`su_kien`, `nhom_nhien_lieu`, `huong`), duy nhất. Hậu tố `_my` là giá giao ngay New York Harbor (trung bình trượt 7 phiên, VND/lít), `_vn` là giá bán lẻ PVOIL (VND/lít).
+
+| Cột | Kiểu | Ý nghĩa | Miền giá trị |
+|---|---|---|---|
+| `su_kien` | string | Mã sự kiện theo `cau_hinh.yaml` | `covid_2020`, `nga_ukraine_2022`, `israel_hamas_2023`, `israel_iran_2025`, `iran_hormuz_2026` |
+| `nhom_nhien_lieu` | string | Nhóm nhiên liệu | `xang` (gasoline Mỹ – E5 RON92), `diesel` (diesel Mỹ – diesel 0.05S) |
+| `huong` | string | Hướng biến động | `tang`, `giam` |
+| `ngay_moc_my`, `ngay_moc_vn` | date | Ngày của giá mốc: phiên hợp lệ gần nhất trước ngày bắt đầu sự kiện | Mỹ cách ngày bắt đầu ≤ 7 ngày, VN ≤ 30 ngày |
+| `gia_moc_my`, `gia_moc_vn` | float | Giá mốc (VND/lít) | > 0 |
+| `ngay_cuc_tri_my`, `ngay_cuc_tri_vn` | date | Ngày đạt mức tăng/giảm lớn nhất trong sự kiện | Trống nếu không có biến động theo hướng đó |
+| `muc_my_pct`, `muc_vn_pct` | float | Mức tăng (hoặc giảm) lớn nhất so với giá mốc, %, ghi số dương | ≥ 0; trống nếu không đủ dữ liệu |
+| `so_quan_sat_my`, `so_quan_sat_vn` | integer | Số quan sát trong sự kiện | Mỹ cần ≥ 2, VN cần ≥ 1 (`min_quan_sat_cuc_tri`, `min_quan_sat_vn_cuc_tri`) |
+| `ty_so` | float | `muc_vn_pct / muc_my_pct` — VN biến động bằng bao nhiêu phần Mỹ (số chính) | ≥ 0; trống khi `trang_thai` khác `ok` |
+| `gap_pp` | float | `muc_vn_pct − muc_my_pct`, điểm % (cột phụ, không có mẫu số) | Âm: VN biến động ít hơn Mỹ; dương: nhiều hơn |
+| `trang_thai` | string | Lý do có hay không có tỷ số | `ok`; `mau_so_bang_0` (Mỹ = 0); `mau_so_qua_nho` (Mỹ < `min_muc_my_pct` = 2%); `khong_du_du_lieu` (thiếu mốc hoặc thiếu quan sát) |
+| `la_huong_chinh` | boolean | Dòng cùng hướng chính của Brent trong sự kiện (hướng có mức lớn hơn so với giá Brent trước sự kiện) | `True` ở 10 dòng: số trả lời chính của Q4 |
+
+Hướng chính của Brent trên dữ liệu hiện tại: COVID giảm, Nga – Ukraine tăng, Israel – Hamas giảm, Israel – Iran tăng, Iran – Hormuz tăng.
+
 ## Thống kê làm sạch
 
 | Khuyết tật | Số lượng | Định nghĩa |

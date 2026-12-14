@@ -175,7 +175,7 @@ class BangGia:
         return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_gia_viet_nam(self) -> pd.DataFrame:
-        """Lấy các dòng giá bán lẻ Việt Nam, giữ hai nguồn riêng.
+        """Lấy các dòng giá bán lẻ Việt Nam, nguồn PVOIL.
 
         Tham số:
             Không có tham số bổ sung.
@@ -489,7 +489,9 @@ class PhanTichGia:
         la_vn = chuoi["thi_truong"].iloc[0] == "viet_nam"
         # Giá VN đổi thưa (vài ngày một lần) nên cho phép mốc cũ hơn: VN 30 ngày, Mỹ 7 ngày
         tuoi_toi_da = cfg["tuoi_moc_vn_toi_da_ngay"] if la_vn else cfg["tuoi_moc_my_toi_da_ngay"]
-        min_quan_sat = cfg["min_quan_sat_cuc_tri"]
+        # Giá VN chỉ có dòng ở ngày điều chỉnh (giá bậc thang): 1 lần điều chỉnh trong sự kiện
+        # đã là một phản ứng thật -> VN cần 1 quan sát, Mỹ (giá mỗi phiên) cần 2
+        min_quan_sat = cfg["min_quan_sat_vn_cuc_tri"] if la_vn else cfg["min_quan_sat_cuc_tri"]
 
         # Chỉ dùng phiên có giá so sánh (bỏ NaN ở các phiên đầu chưa đủ 7 phiên rolling)
         hop_le = chuoi.dropna(subset=["gia_so_sanh"])
@@ -592,6 +594,40 @@ class PhanTichGia:
 
         return pd.DataFrame(cac_dong)
 
+    def xac_dinh_huong_chinh(self) -> pd.Series:
+        """Xác định hướng chính của Brent (tăng hay giảm) trong từng sự kiện.
+
+        Hướng chính là hướng có mức lớn hơn so với giá Brent ngay trước sự kiện. Q4 dùng nó để
+        chọn số trả lời chính, ví dụ COVID là "giam", Nga - Ukraine là "tang".
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Series index là su_kien, giá trị "tang" hoặc "giam". Sự kiện không đủ dữ liệu Brent
+                thì không có trong Series.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng; không có Brent thì trả Series rỗng.
+        """
+        brent = self.bang_gia.lay_gia_dau_tho()
+        if brent.empty:
+            return pd.Series(dtype="object")
+
+        # Brent dùng giá USD gốc theo phiên (không cần quy đổi vì chỉ so % với mốc)
+        brent = brent.assign(ngay=pd.to_datetime(brent["ngay"]), gia_so_sanh=brent["gia_goc"])
+        brent = brent.sort_values("ngay", kind="mergesort")
+
+        # Dùng lại đúng hàm tìm mốc và cực trị của Q4 cho từng sự kiện
+        huong_chinh = {}
+        for ten_su_kien, khoang in self.cau_hinh["su_kien"].items():
+            kq = self._cuc_tri_mot_chuoi(brent, pd.Timestamp(khoang["bat_dau"]),
+                                         pd.Timestamp(khoang["ket_thuc"]))
+            if pd.isna(kq["tang_pct"]) or pd.isna(kq["giam_pct"]):
+                continue  # không đủ dữ liệu Brent -> không chọn hướng
+            huong_chinh[ten_su_kien] = "tang" if kq["tang_pct"] >= kq["giam_pct"] else "giam"
+        return pd.Series(huong_chinh, dtype="object")
+
     def tinh_ty_so_bien_dong(self) -> pd.DataFrame:
         """Trả lời Q4: tỷ số tăng/giảm giá Việt Nam so với Mỹ theo từng sự kiện.
 
@@ -628,21 +664,36 @@ class PhanTichGia:
             raise DuLieuKhongHopLeError("Ghép cực trị Mỹ - VN bị lệch số dòng")
         bang = bang.rename(columns={"muc_pct_my": "muc_my_pct", "muc_pct_vn": "muc_vn_pct"})
 
-        # ===== Tỷ số = mức VN / mức Mỹ; mẫu số 0 đổi thành NaN nên không chia cho 0 =====
-        mau_so = bang["muc_my_pct"].where(bang["muc_my_pct"] > 0)
+        # ===== Tỷ số = mức VN / mức Mỹ =====
+        # Mỹ biến động dưới ngưỡng (kể cả 0) thì không chia: mẫu số quá nhỏ làm tỷ số phóng đại
+        # (vd Mỹ 0,26% -> tỷ số 6,69). Ngưỡng min_muc_my_pct lấy từ YAML.
+        nguong = self.cau_hinh["phan_tich"]["min_muc_my_pct"]
+        mau_so = bang["muc_my_pct"].where(bang["muc_my_pct"] >= nguong)
         bang["ty_so"] = bang["muc_vn_pct"] / mau_so
+
+        # ===== Chênh lệch điểm % = mức VN - mức Mỹ (cột phụ, không có mẫu số) =====
+        # Dùng cho các dòng không có tỷ số, vd Mỹ không giảm nhưng VN giảm 8,6% -> +8,6
+        bang["gap_pp"] = bang["muc_vn_pct"] - bang["muc_my_pct"]
 
         # ===== Trạng thái: cho biết vì sao một dòng không có tỷ số =====
         bang["trang_thai"] = "ok"
+        bang.loc[bang["muc_my_pct"] < nguong, "trang_thai"] = "mau_so_qua_nho"
         bang.loc[bang["muc_my_pct"] == 0, "trang_thai"] = "mau_so_bang_0"
         # Thiếu cực trị một bên thì ghi đè thành không đủ dữ liệu (ưu tiên cao hơn)
         thieu = bang["muc_my_pct"].isna() | bang["muc_vn_pct"].isna()
         bang.loc[thieu, "trang_thai"] = "khong_du_du_lieu"
 
+        # ===== Đánh dấu hướng chính của Brent: dòng dùng để trả lời câu hỏi chính =====
+        # Mỗi sự kiện có 2 dòng mỗi nhiên liệu (tăng, giảm); chỉ dòng cùng hướng với Brent
+        # là số chính, dòng còn lại là thông tin phụ
+        huong_chinh = self.xac_dinh_huong_chinh()
+        bang["la_huong_chinh"] = bang["huong"] == bang["su_kien"].map(huong_chinh)
+
         # ===== Giữ đúng các cột của bảng b3 theo README =====
         cot_ra = khoa + ["ngay_moc_my", "ngay_moc_vn", "gia_moc_my", "gia_moc_vn",
                          "ngay_cuc_tri_my", "ngay_cuc_tri_vn", "muc_my_pct", "muc_vn_pct",
-                         "so_quan_sat_my", "so_quan_sat_vn", "ty_so", "trang_thai"]
+                         "so_quan_sat_my", "so_quan_sat_vn", "ty_so", "gap_pp", "trang_thai",
+                         "la_huong_chinh"]
         return bang[cot_ra].reset_index(drop=True)
 
     def gia_trung_binh_thang(self) -> pd.DataFrame:

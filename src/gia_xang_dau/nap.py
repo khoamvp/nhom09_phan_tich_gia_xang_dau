@@ -159,7 +159,7 @@ class NapGiaVietNam(NguonDuLieu):
                 self.duong_dan,
                 dtype=str,
                 keep_default_na=False,
-                encoding="utf-8",
+                encoding="utf-8-sig",  # bỏ BOM nếu tệp từng được lưu lại bằng Excel
             )
         except pd.errors.EmptyDataError as loi:
             raise DuLieuKhongHopLeError(

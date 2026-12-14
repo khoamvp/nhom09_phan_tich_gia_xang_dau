@@ -50,10 +50,10 @@
   - [5. Schema sạch và ba file đầu ra](#quyet-dinh-lam-sach-du-lieu-05)
   - [6. Hợp đồng dữ liệu trung gian và kiểm tra bất biến](#quyet-dinh-lam-sach-du-lieu-06)
 - [Ket qua chinh](#ket-qua-chinh)
-  - [Q1. Độ biến động Brent theo sự kiện](#ket-qua-chinh-01)
-  - [Q2 và Q3. Tương quan GPR/OxCGRT với độ biến động Brent](#ket-qua-chinh-02)
-  - [Q4. Tỷ số tăng giảm giá thành phẩm Việt Nam / Mỹ qua các cú sốc](#ket-qua-chinh-03)
-  - [Q5. Tương quan biến động thành phẩm Mỹ và VN theo tháng](#ket-qua-chinh-04)
+  - [Q1. Brent biến động gấp bao nhiêu lần trong từng sự kiện](#ket-qua-chinh-01)
+  - [Q2 và Q3. Biến động Brent có đi kèm GPR, VIX và OxCGRT cao không](#ket-qua-chinh-02)
+  - [Q4. Giá bán lẻ Việt Nam tăng giảm bằng bao nhiêu phần giá giao ngay Mỹ trong từng sự kiện](#ket-qua-chinh-03)
+  - [Q5. Giá Việt Nam đi cùng chiều Mỹ và phản ứng với bất ổn thế nào theo tháng](#ket-qua-chinh-04)
   - [Phân tích bổ trợ và kiểm chứng](#ket-qua-chinh-05)
   - [Bảng kết quả và biểu đồ](#ket-qua-chinh-06)
 - [Moi truong](#moi-truong)
@@ -76,27 +76,41 @@ Dự án có hai hướng nghiên cứu:
 (2) So sánh mức biến động của các sản phẩm nhiên liệu tương ứng giữa Mỹ và Việt Nam.   
 Sử dụng thống kê mô tả, phân tích chuỗi thời gian và tương quan; không dự báo, hồi quy hay khẳng định quan hệ nhân quả.
 
-**Câu hỏi chính:** Trong giai đoạn 22/08/2018–10/12/2026, giá dầu thô Brent biến động mạnh gấp bao nhiêu lần trong năm sự kiện kinh tế – địa chính trị so với giai đoạn đối chứng, và mức tăng giảm giá bán lẻ xăng E5 RON92, diesel 0.05S tại Việt Nam bằng bao nhiêu phần so với mức tăng giảm của các sản phẩm tương ứng tại New York Harbor khi cùng quy đổi về VND/lít?
+**Câu hỏi chính:** Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại Việt Nam biến động bằng bao nhiêu phần so với giá giao ngay tương ứng tại New York Harbor, trong các cú sốc cũng như khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao?
 
-| Mã | Câu hỏi nhỏ | Phương pháp | Bảng sử dụng |
-|---|---|---|---|
-| Q1 | Brent biến động mạnh gấp bao nhiêu lần qua các cú sốc? | Log return, annualized volatility | `gia_dau_tho.csv` |
-| Q2 | GPR tương quan thế nào với độ biến động Brent? | Trung bình tháng, Pearson | `gia_dau_tho.csv` |
-| Q3 | OxCGRT tương quan thế nào với độ biến động Brent? | Trung bình không trọng số các quốc gia theo ngày, Pearson theo tháng | `gia_dau_tho.csv` |
-| Q4 | Xăng/diesel Việt Nam tăng giảm bằng bao nhiêu phần so với thành phẩm Mỹ? | Rolling 7 phiên, cực trị phần trăm, tỷ số | `gia_thanh_pham.csv` |
-| Q5 | Thay đổi giá thành phẩm Mỹ và Việt Nam tương quan thế nào theo tháng? | Trung bình tháng, pct_change, Pearson | `gia_thanh_pham.csv` |
+Câu hỏi chính có ba vế:
 
-Thống kê mô tả là nội dung bổ trợ để kiểm tra và diễn giải dữ liệu, không phải câu hỏi chính riêng. VIX được ghép vào bảng sạch làm chỉ số bối cảnh thị trường tài chính. OxCGRT của Brent là trung bình quốc tế; chỉ số riêng USA và VNM được lưu cho thành phẩm Mỹ và Việt Nam làm bối cảnh, không thay đổi công thức Q4–Q5.
+- **(A)** Các cú sốc làm giá Brent biến động mạnh gấp bao nhiêu lần giai đoạn bình thường.
+- **(B)** Trong các cú sốc, giá bán lẻ Việt Nam biến động bằng bao nhiêu phần giá giao ngay New York Harbor.
+- **(C)** Khi bất ổn địa chính trị (GPR), tài chính (VIX) và dịch bệnh (OxCGRT) tăng cao, giá Việt Nam phản ứng khác Mỹ thế nào.
+
+| Mã | Vế | Câu hỏi nhỏ | Dữ liệu | Phương pháp | Bảng sử dụng |
+|---|---|---|---|---|---|
+| Q1 | A | Trong từng sự kiện, độ biến động của giá Brent gấp bao nhiêu lần giai đoạn đối chứng? | Brent, 5 cửa sổ sự kiện | Log return, độ biến động quy năm, tỷ số sự kiện/đối chứng | `gia_dau_tho.csv` |
+| Q2 | A | Những tháng rủi ro địa chính trị (GPR) và bất ổn tài chính (VIX) cao có đi kèm biến động Brent cao không? | Brent, GPR, VIX | Độ biến động tháng, trung bình chỉ số tháng, Pearson; báo thêm r khi bỏ 03–04/2020 | `gia_dau_tho.csv` |
+| Q3 | A | Trong 2020–2022, mức nghiêm ngặt chống dịch toàn cầu (OxCGRT) có đi kèm biến động Brent cao không? | Brent, OxCGRT quốc tế | Như Q2, chỉ các tháng có dữ liệu, không điền 0 | `gia_dau_tho.csv` |
+| Q4 | B | Trong từng sự kiện, mức tăng hoặc giảm **lớn nhất** của giá bán lẻ xăng E5 RON92, diesel 0.05S Việt Nam bằng bao nhiêu phần mức tương ứng của giá giao ngay New York Harbor? | PVOIL, EIA thành phẩm, tỷ giá | Giá mốc trước sự kiện, cực trị %, tỷ số Việt Nam/Mỹ; số chính lấy theo hướng chính của Brent | `gia_thanh_pham.csv`, `gia_dau_tho.csv` |
+| Q5 | C | Xét theo tháng trên cả giai đoạn, giá Việt Nam đi cùng chiều Mỹ đến mức nào (cùng tháng và trễ 1 tháng), và khi GPR, VIX, Stringency **của chính nước đó** tăng cao thì biến động giá Việt Nam tăng theo bằng bao nhiêu phần so với Mỹ? | PVOIL, EIA thành phẩm, GPR, VIX, OxCGRT USA/VNM | Trung bình tháng theo số ngày hiệu lực, % thay đổi, Pearson | `gia_thanh_pham.csv` |
+
+| Cụm chữ trong câu hỏi chính | Trả lời trực tiếp | Giải thích thêm |
+|---|---|---|
+| "biến động mạnh gấp bao nhiêu lần giai đoạn bình thường" | Q1 | Q2, Q3: biến động đó đi kèm loại bất ổn nào; bảng chỉ số trung bình theo sự kiện cho biết cú sốc thuộc loại nào |
+| "bằng bao nhiêu phần … trong các cú sốc" | Q4 | Q5: mốc lúc bình thường để so |
+| "khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao" | Q5 | GPR = địa chính trị, VIX = tài chính, OxCGRT = dịch bệnh |
+
+Thống kê mô tả là nội dung bổ trợ để kiểm tra và diễn giải dữ liệu, không phải câu hỏi chính riêng. Mỗi chỉ số bối cảnh đều được dùng ở ít nhất một câu: GPR ở Q2 và Q5, VIX ở Q2 và Q5, OxCGRT trung bình quốc tế ở Q3, OxCGRT riêng USA và VNM ở Q5 (mỗi thị trường dùng chỉ số của chính nước đó). Phần trăm thay đổi không có đơn vị nên việc quy đổi VND/lít không làm đổi kết quả Q4, Q5 (đã kiểm tra: tính theo USD thì tỷ số Q4 lệch tối đa 0,02); quy đổi giữ lại để đọc giá theo đồng tiền người Việt Nam trả.
 
 ```mermaid
 flowchart TD
-    A["Câu hỏi nghiên cứu"] --> B["Dầu thô Brent"]
-    A --> C["Xăng dầu thành phẩm"]
-    B --> Q1["Q1: Volatility theo sự kiện"]
-    B --> Q2["Q2: GPR và volatility"]
-    B --> Q3["Q3: OxCGRT và volatility"]
-    C --> Q4["Q4: Tỷ số tăng giảm Mỹ - VN"]
-    C --> Q5["Q5: Tương quan giá theo tháng"]
+    A["Câu hỏi chính"] --> B["Vế A: Brent biến động gấp bao nhiêu lần"]
+    A --> C["Vế B: VN bằng bao nhiêu phần Mỹ trong cú sốc"]
+    A --> D["Vế C: VN so với Mỹ khi bất ổn tăng cao"]
+    B --> Q1["Q1: Tỷ số volatility sự kiện / đối chứng"]
+    Q1 -.-> Q2["Q2: GPR, VIX và volatility Brent"]
+    Q1 -.-> Q3["Q3: OxCGRT và volatility Brent"]
+    C --> Q4["Q4: Tỷ số tăng giảm VN / Mỹ theo sự kiện"]
+    D --> Q5["Q5: Cùng chiều, trễ 1 tháng, mức phản ứng với GPR, VIX, Stringency"]
+    Q5 -.-> Q4
 ```
 
 <a name="cau-hoi-phan-tich-02"></a>
@@ -1028,6 +1042,8 @@ class PhanTichGia:
 
     def tinh_cuc_tri(self, df: pd.DataFrame) -> pd.DataFrame: ...
 
+    def xac_dinh_huong_chinh(self) -> pd.Series: ...
+
     def tinh_ty_so_bien_dong(self) -> pd.DataFrame: ...
 
     def gia_trung_binh_thang(self) -> pd.DataFrame: ...
@@ -1035,6 +1051,8 @@ class PhanTichGia:
     def thay_doi_gia_theo_thang(self) -> pd.DataFrame: ...
 
     def tuong_quan_gia(self) -> pd.DataFrame: ...
+
+    def tuong_quan_bat_on(self) -> pd.DataFrame: ...
 
     def doi_chieu_nguon_viet_nam(self) -> pd.DataFrame: ...
 
@@ -1049,14 +1067,16 @@ class PhanTichGia:
 | `tinh_volatility` | Series lợi suất → annualized volatility; thiếu mẫu trả NaN, caller áp ngưỡng theo mục đích. |
 | `bien_dong_theo_su_kien` | Q1: nhóm lợi suất theo sự kiện, tính số lần so với đối chứng. |
 | `volatility_theo_thang` | Brent → volatility tháng, số lợi suất và chỉ số bối cảnh trung bình trên ngày có giá. |
-| `tuong_quan_boi_canh` | Q2–Q3: Pearson riêng từng chỉ số, số cặp, thời gian và trạng thái. |
+| `tuong_quan_boi_canh` | Q2–Q3: Pearson riêng từng chỉ số (GPR, VIX, OxCGRT), thêm hệ số khi bỏ 03–04/2020, số cặp, thời gian và trạng thái. |
 | `tinh_phan_tram` | Series giá và một giá mốc dương → Series phần trăm vectorized; không phụ thuộc `self`. |
 | `trung_binh_truot` | Thành phẩm Mỹ đã quy đổi, theo từng chuỗi → cột `gia_ma7` (tên minh họa cho cửa sổ mặc định). |
 | `tinh_cuc_tri` | Từng chuỗi và sự kiện → giá/ngày mốc, mức tăng/giảm, ngày cực trị, số quan sát; dùng giá Mỹ đã rolling, VN nguyên giá. |
-| `tinh_ty_so_bien_dong` | Q4: ghép cực trị cùng nhóm, sự kiện và hướng; chia độ lớn VN/Mỹ, xử lý mẫu số 0. |
-| `gia_trung_binh_thang` | EIA thành phẩm + PVOIL → bảng wide theo tháng và 4 mã giá; reindex đủ lịch tháng. |
+| `xac_dinh_huong_chinh` | Dùng lại cách tính mốc và cực trị cho giá Brent USD → hướng chính (`tang`/`giam`) của từng sự kiện. |
+| `tinh_ty_so_bien_dong` | Q4: ghép cực trị cùng nhóm, sự kiện và hướng; chia độ lớn VN/Mỹ (mẫu số 0 hoặc < 2% thì không chia), thêm `gap_pp` và `la_huong_chinh`. |
+| `gia_trung_binh_thang` | EIA thành phẩm + PVOIL → bảng wide theo tháng và 4 mã giá; giá PVOIL kéo ra theo ngày hiệu lực trước khi lấy trung bình; reindex đủ lịch tháng. |
 | `thay_doi_gia_theo_thang` | Bảng trung bình tháng → % thay đổi liên tiếp, không fill tháng khuyết. |
-| `tuong_quan_gia` | Q5: Pearson cho hai cặp chính Mỹ–VN, số cặp tháng, trạng thái. |
+| `tuong_quan_gia` | Q5 phần 1: Pearson cho hai cặp chính Mỹ–VN, cùng tháng và trễ 1 tháng, số cặp tháng, trạng thái. |
+| `tuong_quan_bat_on` | Q5 phần 2: Pearson của \|%VN\| và \|%Mỹ\| với GPR, VIX (cả giai đoạn) và Stringency của chính nước đó (2020–2022); tỷ lệ biến động VN/Mỹ. |
 | `doi_chieu_nguon_viet_nam` | Đối chiếu theo ngày, sản phẩm và vùng tương đương; độ phủ/chênh lệch. |
 | `tra_loi_cau_hoi` | Gọi các phương thức kết quả Q1–Q5 và rút chỉ tiêu vô hướng, không ghi file. |
 
@@ -1557,11 +1577,11 @@ Ví dụ audit chi tiết cho `a1_cac_buoc_lam_sach.csv` (chưa phải số li�
 
 > Với logic OxCGRT mới, số dòng giá và bốn số thống kê lỗi dự kiến không đổi; cần chạy lại pipeline và kiểm thử để xác nhận, cập nhật audit tra cứu thực tế.
 
-> Kết quả Q1–Q5 chưa có: các bảng và số dưới đây chỉ minh họa cách tính. Sau khi chạy giai đoạn `phan-tich`, thay bằng kết quả thật khớp với `tom_tat.json`.
+> Q1–Q3 và Q5 chưa có mã chính thức: các bảng ghi "ví dụ" chỉ minh họa cách tính, các bảng ghi "số tính thử" là số nhóm tính nhanh trên bảng sạch để kiểm tra hướng phân tích. Q4 đã có mã; bảng Q4 là kết quả chạy `tinh_ty_so_bien_dong()`. Sau khi chạy giai đoạn `phan-tich`, thay toàn bộ bằng kết quả thật khớp với `tom_tat.json`.
 
 <a name="ket-qua-chinh-01"></a>
 
-### Q1. Độ biến động Brent theo sự kiện
+### Q1. Brent biến động gấp bao nhiêu lần trong từng sự kiện
 
 **Đầu vào:** `gia_dau_tho.csv`, giá USD/thùng gốc. Tính lợi suất log giữa hai phiên giao dịch liên tiếp, sau đó đo độ phân tán của lợi suất quy năm:
 
@@ -1588,19 +1608,40 @@ $$R_E=\frac{\sigma_E}{\sigma_{doi\_chung}}$$
 
 Các số liệu trong bảng chỉ là ví dụ giả định. 5,50 nghĩa là độ biến động lớn gấp 5,5 lần, **không phải giá tăng gấp 5,5 lần**. Không áp dụng hệ số 252 phiên cho chuỗi bán lẻ VN có tần suất không đều.
 
+**Bảng chỉ số bối cảnh theo sự kiện (thêm vào b2).** Tính trung bình GPR, VIX, Stringency trên các ngày Brent của từng sự kiện và của đối chứng:
+
+```python
+chi_so_su_kien = brent.groupby("su_kien")[["gpr", "vix", "stringency"]].mean()
+```
+
+Bảng này trả lời trước câu hỏi "dựa vào đâu gọi các cửa sổ này là cú sốc" bằng dữ liệu độc lập với giá, và chia sự kiện thành hai loại để diễn giải Q4. Số tính thử trên bảng sạch hiện tại (chưa phải kết quả chính thức):
+
+| Giai đoạn | GPR | VIX | Stringency |
+|---|---:|---:|---:|
+| Đối chứng | 121 | 18,6 | 44,8 (chỉ 2020–2022) |
+| COVID 2020 | 81 | **36,4** | **51,9** |
+| Nga – Ukraine 2022 | **193** | **26,1** | 26,6 |
+| Israel – Hamas 2023 | **188** | 15,1 | – |
+| Israel – Iran 2025 | **305** | 20,2 | – |
+| Iran – Hormuz 2026 | **210** | 18,9 | – |
+
+COVID là cú sốc tài chính – dịch bệnh (VIX, Stringency cao); bốn sự kiện còn lại là cú sốc địa chính trị (GPR cao gấp 1,5–2,5 lần đối chứng). Israel – Iran chỉ có khoảng 8 lợi suất nên tỷ số của sự kiện này ghi kèm "ít mẫu".
+
 <a name="ket-qua-chinh-02"></a>
 
-### Q2 và Q3. Tương quan GPR/OxCGRT với độ biến động Brent
+### Q2 và Q3. Biến động Brent có đi kèm GPR, VIX và OxCGRT cao không
 
-**Đầu vào:** `gia_dau_tho.csv`. Hai câu dùng cùng thuật toán; khác cột chỉ số. Dùng lợi suất Brent đã tính ở Q1, gom theo tháng để tính annualized volatility tháng. Tính trung bình chỉ số trên các ngày quan sát Brent trong tháng, ghép theo `thang`. Dùng Pearson trên các cặp tháng hợp lệ riêng cho từng chỉ số. Loại các tháng biên không trọn phạm vi nghiên cứu (tháng 08/2018 và 12/2026) trước khi tính tương quan; không loại các ngày thuộc tháng 12/2026 khỏi Q1 và Q4 nếu có quan sát hợp lệ. Q3 tiếp tục dùng trung bình không trọng số của các quốc gia/vùng lãnh thổ có chỉ số trong ngày (185 trên snapshot hiện tại), không sử dụng chỉ số USA/VNM riêng.
+**Đầu vào:** `gia_dau_tho.csv`. Hai câu dùng cùng thuật toán; khác cột chỉ số: Q2 dùng GPR và VIX, Q3 dùng OxCGRT quốc tế. Dùng lợi suất Brent đã tính ở Q1, gom theo tháng để tính annualized volatility tháng. Tính trung bình chỉ số trên các ngày quan sát Brent trong tháng, ghép theo `thang`. Dùng Pearson trên các cặp tháng hợp lệ riêng cho từng chỉ số. Loại các tháng biên không trọn phạm vi nghiên cứu (tháng 08/2018 và 12/2026) trước khi tính tương quan; không loại các ngày thuộc tháng 12/2026 khỏi Q1 và Q4 nếu có quan sát hợp lệ. Q3 tiếp tục dùng trung bình không trọng số của các quốc gia/vùng lãnh thổ có chỉ số trong ngày (185 trên snapshot hiện tại), không sử dụng chỉ số USA/VNM riêng.
 
 ```mermaid
 flowchart LR
     A["Brent theo phiên"] --> B["Lợi suất log"] --> C["Volatility tháng"]
     D["GPR theo ngày"] --> E["GPR trung bình tháng"]
+    V["VIX theo ngày"] --> W["VIX trung bình tháng"]
     F["OxCGRT: trung bình quốc tế theo ngày"] --> G["Stringency trung bình tháng"]
     C --> H["Ghép theo tháng"]
     E --> H
+    W --> H
     G --> H
     H --> I["Pearson r và số cặp tháng"]
 ```
@@ -1614,14 +1655,21 @@ flowchart LR
 
 ```python
 r_gpr = monthly["volatility_brent"].corr(monthly["gpr_mean"])
+r_vix = monthly["volatility_brent"].corr(monthly["vix_mean"])
 r_covid = monthly["volatility_brent"].corr(monthly["stringency_mean"])
+
+# Kiểm tra độ vững: bỏ hai tháng sập giá COVID rồi tính lại
+bo_covid = monthly.drop([pd.Period("2020-03"), pd.Period("2020-04")], errors="ignore")
+r_gpr_bo_covid = bo_covid["volatility_brent"].corr(bo_covid["gpr_mean"])
 ```
+
+Hai tháng 03–04/2020 chi phối mạnh kết quả nên luôn báo hai hệ số: trên toàn bộ tháng và khi bỏ hai tháng này (số tính thử: GPR 0,12 → 0,50; VIX 0,60 → 0,38; OxCGRT 0,28 → −0,01). Đây là kiểm tra độ vững mô tả, không phải kiểm định thống kê.
 
 Hệ số gần +1: tương quan tuyến tính thuận mạnh; gần -1: nghịch mạnh; gần 0: ít liên hệ tuyến tính. Báo cả số cặp tháng hợp lệ và khoảng thời gian của từng hệ số. Không gán Stringency = 0 trước/sau phạm vi nguồn, không ngoại suy đến 2026. Các ngày không có chỉ số được bỏ khỏi phép tính trung bình chỉ số, ghi nhận độ phủ. Không suy luận nhân quả.
 
 <a name="ket-qua-chinh-03"></a>
 
-### Q4. Tỷ số tăng giảm giá thành phẩm Việt Nam / Mỹ qua các cú sốc
+### Q4. Giá bán lẻ Việt Nam tăng giảm bằng bao nhiêu phần giá giao ngay Mỹ trong từng sự kiện
 
 **Đầu vào:** `gia_thanh_pham.csv`. Chọn EIA cho Mỹ và PVOIL cho VN.
 
@@ -1633,7 +1681,7 @@ Hệ số gần +1: tương quan tuyến tính thuận mạnh; gần -1: nghịc
 **Quy trình:**
 
 1. Sử dụng giá đã quy đổi VND/lít. Sắp xếp theo ngày và tính trung bình trượt 7 phiên riêng từng chuỗi Mỹ; yêu cầu đủ 7 phiên hợp lệ. Không rolling chung các loại nhiên liệu hoặc tính lại chỉ trên cửa sổ sự kiện. Giá VN giữ nguyên quan sát thực tế. Rolling là quy ước làm mượt, không phải công thức điều hành giá VN.
-2. Với mỗi chuỗi, lấy `P0` là quan sát hợp lệ gần nhất **trước** ngày bắt đầu sự kiện (giá đã làm mượt đối với Mỹ). Ngưỡng tuổi mốc dự kiến: 7 ngày Mỹ, 30 ngày VN; thiếu mốc thì không tính.
+2. Với mỗi chuỗi, lấy `P0` là quan sát hợp lệ gần nhất **trước** ngày bắt đầu sự kiện (giá đã làm mượt đối với Mỹ). Ngưỡng tuổi mốc: 7 ngày Mỹ, 30 ngày VN; thiếu mốc thì không tính. Số quan sát tối thiểu trong sự kiện: Mỹ 2 phiên, VN 1 lần điều chỉnh (giá VN là giá bậc thang, một lần điều chỉnh đã là một phản ứng thật; `min_quan_sat_cuc_tri`, `min_quan_sat_vn_cuc_tri`).
 3. Tính phần trăm thay đổi của mỗi quan sát trong sự kiện so với `P0`:
 
 $$\Delta_t=\left(\frac{P_t}{P_0}-1\right)\times100$$
@@ -1646,24 +1694,45 @@ $$U=\max(0,\max_t\Delta_t),\qquad D=\max(0,-\min_t\Delta_t)$$
 
 $$R_{tang}=\frac{U_{VN}}{U_{US}},\qquad R_{giam}=\frac{D_{VN}}{D_{US}}$$
 
-Mẫu số bằng 0 hoặc thiếu thì kết quả thiếu (không chia cho 0). Giữ ngày mốc, ngày cực trị và số quan sát. Các cực trị có thể xuất hiện ở những ngày khác nhau; không cần ghép giá theo ngày để tính Q4.
+Mỹ biến động dưới ngưỡng `min_muc_my_pct` = 2% (kể cả 0) thì không chia, vì mẫu số quá nhỏ làm tỷ số phóng đại (ví dụ Mỹ 0,26% cho tỷ số 6,69). Ngưỡng 2% được chọn sau khi thử 0,5–5%: từ 2% đến 5% kết quả không đổi. Giữ ngày mốc, ngày cực trị và số quan sát. Các cực trị có thể xuất hiện ở những ngày khác nhau; không cần ghép giá theo ngày để tính Q4.
 
-| Sự kiện (ví dụ) | Sản phẩm | Hướng | Mỹ | VN | Tỷ số |
-|---|---|---|---:|---:|---:|
-| COVID-19 | Xăng | Giảm | 50% | 30% | 0,60 |
-| Nga – Ukraine | Xăng | Tăng | 40% | 28% | 0,70 |
-| Nga – Ukraine | Diesel | Tăng | 60% | 48% | 0,80 |
-| Israel – Hamas | Xăng | Tăng | 10% | 7% | 0,70 |
-| Israel – Iran | Diesel | Giảm | 15% | 9% | 0,60 |
-| Iran – Hormuz | Diesel | Tăng | 50% | 45% | 0,90 |
+6. Tính cột phụ **chênh lệch điểm %** `gap_pp` = mức VN − mức Mỹ. Cột này không có mẫu số nên có giá trị cả ở dòng không có tỷ số (ví dụ Mỹ không giảm nhưng VN giảm 8,6% → `gap_pp` = +8,6). Tỷ số vẫn là số chính vì `gap_pp` phình to theo độ lớn cú sốc: Nga – Ukraine xăng tăng chênh −40,1 điểm %, Israel – Iran chênh −8,7 điểm %, nhưng tỷ số gần như bằng nhau (0,36 và 0,41).
+7. Xác định **hướng chính của Brent** trong từng sự kiện (`xac_dinh_huong_chinh`): dùng cùng cách tính mốc và cực trị cho giá Brent USD; hướng chính là hướng có mức lớn hơn. Dòng b3 cùng hướng chính có `la_huong_chinh = True` và là số trả lời chính của Q4 (10 dòng); dòng còn lại là thông tin phụ.
 
-Các số liệu trong bảng chỉ là ví dụ giả định. Tỷ số 0,70 nghĩa là mức tăng quan sát của VN bằng 70% mức tăng của Mỹ. Không có nghĩa giá VN bằng 70% giá Mỹ, không phải tỷ trọng chi phí và không phải hệ số truyền dẫn nhân quả. Do dữ liệu VN thưa, cực trị quan sát có thể bỏ sót cực trị thực.
+| `trang_thai` | Ý nghĩa |
+|---|---|
+| `ok` | Có tỷ số |
+| `mau_so_bang_0` | Mỹ không biến động theo hướng đó |
+| `mau_so_qua_nho` | Mỹ biến động dưới 2% |
+| `khong_du_du_lieu` | Thiếu mốc hoặc thiếu quan sát ở một bên |
+
+Kết quả chạy `tinh_ty_so_bien_dong()` trên bảng sạch hiện tại, 10 dòng hướng chính (cần chạy lại pipeline để khớp `tom_tat.json`):
+
+| Sự kiện | Hướng chính Brent | Sản phẩm | Mỹ | VN | Tỷ số | Chênh (điểm %) |
+|---|---|---|---:|---:|---:|---:|
+| COVID-19 | Giảm | Xăng | 67,0% | 44,9% | 0,67 | −22,2 |
+| COVID-19 | Giảm | Diesel | 59,8% | 40,4% | 0,68 | −19,4 |
+| Nga – Ukraine | Tăng | Xăng | 62,7% | 22,6% | 0,36 | −40,1 |
+| Nga – Ukraine | Tăng | Diesel | 82,7% | 44,3% | 0,54 | −38,4 |
+| Israel – Hamas | Giảm | Xăng | 16,1% | 12,7% | 0,79 | −3,4 |
+| Israel – Hamas | Giảm | Diesel | 18,8% | 19,4% | 1,03 | +0,6 |
+| Israel – Iran | Tăng | Xăng | 14,7% | 6,0% | 0,41 | −8,7 |
+| Israel – Iran | Tăng | Diesel | 14,2% | 8,2% | 0,58 | −6,0 |
+| Iran – Hormuz | Tăng | Xăng | 86,4% | 54,3% | 0,63 | −32,2 |
+| Iran – Hormuz | Tăng | Diesel | 91,3% | 132,4% | 1,45 | +41,1 |
+
+Trong các cú sốc, giá bán lẻ VN biến động bằng 0,36–1,45 phần giá giao ngay Mỹ, tùy sự kiện và nhiên liệu. Israel – Iran chỉ có 1 lần điều chỉnh giá VN trong cửa sổ 11 ngày nên ghi kèm "ít mẫu". Tỷ số 0,70 nghĩa là mức tăng quan sát của VN bằng 70% mức tăng của Mỹ. Không có nghĩa giá VN bằng 70% giá Mỹ, không phải tỷ trọng chi phí và không phải hệ số truyền dẫn nhân quả. Do dữ liệu VN thưa, cực trị quan sát có thể bỏ sót cực trị thực.
 
 <a name="ket-qua-chinh-04"></a>
 
-### Q5. Tương quan biến động thành phẩm Mỹ và VN theo tháng
+### Q5. Giá Việt Nam đi cùng chiều Mỹ và phản ứng với bất ổn thế nào theo tháng
 
-**Đầu vào:** `gia_thanh_pham.csv`, EIA và PVOIL; sử dụng giá VND/lít **chưa làm mượt**. Tổng hợp riêng từng chuỗi về trung bình các quan sát trong tháng; đối với VN, đây không phải giá trung bình gia quyền theo số ngày có hiệu lực. Ghép theo tháng và nhóm nhiên liệu.
+**Đầu vào:** `gia_thanh_pham.csv`, EIA và PVOIL; sử dụng giá VND/lít **chưa làm mượt**. Mỗi dòng PVOIL là giá có hiệu lực từ ngày đó đến lần điều chỉnh sau, nên kéo giá VN ra theo ngày (`resample("D").ffill()`) rồi mới lấy trung bình tháng; như vậy mức giá áp dụng 14 ngày nặng hơn mức giá áp dụng 1 ngày. Giá EIA lấy trung bình các phiên trong tháng. Ghép theo tháng và nhóm nhiên liệu.
+
+Q5 gồm hai phần, cùng dùng bảng % thay đổi theo tháng:
+
+1. **Cùng chiều (b4):** Pearson giữa %VN và %Mỹ trong cùng tháng, và khi Mỹ đi trước 1 tháng (`shift(1)` chuỗi Mỹ).
+2. **Mức phản ứng với bất ổn (b6):** Pearson của \|%VN\| với từng chỉ số, đặt cạnh Pearson của \|%Mỹ\| với chính chỉ số đó. GPR và VIX lấy trung bình tháng từ các dòng giá Mỹ (có theo ngày), dùng chung cho hai nước, tính trên cả giai đoạn. Stringency dùng chỉ số của chính nước đó (USA cho Mỹ, VNM cho VN), chỉ 2020–2022. Thêm tỷ lệ trung bình \|%VN\| / \|%Mỹ\| làm mốc lúc bình thường để so với tỷ số Q4, và r khi bỏ 03–04/2020.
 
 | thang (ví dụ) | gasoline_us | e5_ron92 | diesel_us | diesel_vn |
 |---|---:|---:|---:|---:|
@@ -1678,6 +1747,11 @@ Tạo đủ lịch tháng liên tục, kể cả tháng thiếu, loại các th�
 changes = monthly_wide.pct_change(fill_method=None) * 100
 r_xang = changes["gasoline_us"].corr(changes["e5_ron92"])
 r_diesel = changes["diesel_us"].corr(changes["diesel_vn"])
+r_xang_tre_1 = changes["gasoline_us"].shift(1).corr(changes["e5_ron92"])  # Mỹ đi trước 1 tháng
+
+# Phần 2: mức phản ứng của từng nước với một chỉ số (ví dụ GPR trung bình tháng)
+r_gpr_vn = changes["e5_ron92"].abs().corr(chi_so_thang["gpr"])
+r_gpr_my = changes["gasoline_us"].abs().corr(chi_so_thang["gpr"])
 ```
 
 | Cặp sản phẩm (ví dụ) | Pearson r | Số cặp tháng hợp lệ |
@@ -1685,14 +1759,33 @@ r_diesel = changes["diesel_us"].corr(changes["diesel_vn"])
 | Xăng Mỹ – E5 RON92 VN | 0,78 | 80 |
 | Diesel Mỹ – diesel VN | 0,85 | 80 |
 
-Dùng phần trăm thay đổi để tập trung vào mức biến động, hạn chế ảnh hưởng xu hướng tăng dài hạn. Không suy luận quan hệ nhân quả hay độ trễ truyền dẫn.
+Số tính thử phần 2 (chưa phải kết quả chính thức, 98 tháng; Stringency 36 tháng):
+
+| Chỉ số | Xăng Mỹ | Xăng VN | Diesel Mỹ | Diesel VN |
+|---|---:|---:|---:|---:|
+| Biến động trung bình mỗi tháng | 8,7% | 5,2% | 8,3% | 5,9% |
+| r với GPR | 0,16 | 0,22 | 0,35 | 0,44 |
+| r với VIX | 0,61 | 0,42 | 0,46 | 0,28 |
+| r với Stringency của chính nước đó | 0,15 | 0,05 | −0,11 | 0,14 |
+
+Cách đọc: lúc bình thường giá VN biến động bằng khoảng 0,6–0,7 phần Mỹ; VN nhạy với rủi ro địa chính trị ngang hoặc hơn Mỹ nhưng ít nhạy với bất ổn tài chính hơn; chính sách chống dịch của từng nước gần như không đi kèm biến động giá nước đó.
+
+Dùng phần trăm thay đổi để tập trung vào mức biến động, hạn chế ảnh hưởng xu hướng tăng dài hạn. Tương quan trễ 1 tháng chỉ mô tả mức đi cùng nhau khi lệch một tháng, không phải ước lượng độ trễ truyền dẫn. Không suy luận quan hệ nhân quả.
+
+Không dùng khoảng cách D = \|%VN − %Mỹ\| làm thước đo chính: đã kiểm tra, D đi theo \|%Mỹ\| (r = 0,71 với xăng) gần như không đi theo \|%VN\| (r = 0,11), nên tương quan của D với chỉ số chủ yếu nói về thị trường Mỹ.
 
 <a name="ket-qua-chinh-05"></a>
 
 ### Phân tích bổ trợ và kiểm chứng
 
 - Thống kê mô tả mỗi chuỗi theo năm/tháng/sự kiện: `count`, `mean`, `median`, `min`, `max`, `std`. Giữ nhóm nguồn riêng, ghi rõ đơn vị.
-- Ngưỡng phân tích đề xuất: ít nhất 5 lợi suất mỗi sự kiện, 10 lợi suất mỗi tháng, 12 cặp tháng để tính tương quan, ít nhất 2 quan sát hợp lệ trong sự kiện đối với Q4. Chuỗi hằng hoặc thiếu mẫu trả giá trị thiếu và trạng thái phù hợp. Kiểm chứng các ngưỡng sau khảo sát; cấu hình trong YAML.
+- Ngưỡng phân tích: ít nhất 5 lợi suất mỗi sự kiện, 10 lợi suất mỗi tháng, 12 cặp tháng để tính tương quan; Q4 cần ít nhất 2 phiên Mỹ và 1 lần điều chỉnh giá VN trong sự kiện, mức Mỹ ≥ 2% mới tính tỷ số. Chuỗi hằng hoặc thiếu mẫu trả giá trị thiếu và trạng thái phù hợp. Các ngưỡng cấu hình trong YAML.
+- **Giới hạn khi diễn giải:**
+  - Giá New York Harbor là giá giao ngay bán buôn chưa thuế, giá VN là giá bán lẻ có thuế, phí cố định; vì vậy tỷ số Q4 thiên về dưới 1 ngay cả khi VN chuyển đủ biến động thế giới vào giá.
+  - Cửa sổ sự kiện được thiết kế cho Brent và dùng chung cho Q4; không tính độ trễ điều chỉnh giá VN (đỉnh diesel VN năm 2022 trễ đỉnh Mỹ khoảng 1 tháng). Israel – Iran (11 ngày) có ít mẫu ở cả Q1 và Q4. Iran – Hormuz kết thúc tại mốc chốt dữ liệu.
+  - Cửa sổ sự kiện được chọn khi đã biết giá biến động, nên tỷ số Q1 lớn hơn 1 một phần do cách chọn; bảng chỉ số theo sự kiện giúp kiểm tra cửa sổ bằng dữ liệu độc lập.
+  - OxCGRT chỉ có 2020–2022 (khoảng 36 tháng, gần như một đợt dịch).
+  - Năm sự kiện là mẫu nhỏ; mọi kết quả là tương quan mô tả, không khẳng định nhân quả.
 
 <a name="ket-qua-chinh-06"></a>
 
@@ -1701,23 +1794,24 @@ Dùng phần trăm thay đổi để tập trung vào mức biến động, hạ
 | CSV trong `ket_qua/bang/` | Nội dung |
 |---|---|
 | `b1_thong_ke_mo_ta.csv` | Thống kê giá |
-| `b2_bien_dong_su_kien.csv` | Q1: volatility, số lần, số lợi suất |
-| `b3_ty_so_bien_dong.csv` | Q4: mốc, cực trị, tỷ số từng hướng |
-| `b4_tuong_quan_gia.csv` | Q5: Pearson và số cặp tháng |
-| `b5_tuong_quan_boi_canh.csv` | Q2–Q3: Pearson, số cặp, thời gian |
+| `b2_bien_dong_su_kien.csv` | Q1: volatility, số lần, số lợi suất, chỉ số bối cảnh trung bình theo sự kiện |
+| `b3_ty_so_bien_dong.csv` | Q4: mốc, cực trị, tỷ số và chênh lệch điểm % từng hướng, hướng chính |
+| `b4_tuong_quan_gia.csv` | Q5 phần 1: Pearson cùng tháng, trễ 1 tháng và số cặp tháng |
+| `b5_tuong_quan_boi_canh.csv` | Q2–Q3: Pearson với GPR, VIX, OxCGRT, khi bỏ 03–04/2020, số cặp, thời gian |
+| `b6_bien_dong_bat_on.csv` | Q5 phần 2: Pearson của \|%VN\| và \|%Mỹ\| với GPR, VIX, Stringency; tỷ lệ biến động VN/Mỹ |
 | `a1_cac_buoc_lam_sach.csv` | Audit số dòng và khuyết tật |
 
 | PNG trong `ket_qua/hinh/` | Loại biểu đồ | Phục vụ |
 |---|---|---|
 | `h1_dien_bien_gia.png` | Line chart, chia vùng dầu thô/thành phẩm, VND/lít | Tổng quan |
 | `h2_bien_dong_brent.png` | Bar chart | Q1 |
-| `h3_tuong_quan_boi_canh.png` | Bar chart, ghi số cặp tháng | Q2, Q3 |
-| `h4_muc_tang_giam.png` | Grouped bar chart, tăng/giảm rõ ràng | Q4 |
-| `h5_tuong_quan_gia.png` | Heatmap thay đổi giá theo tháng | Q5 |
+| `h3_tuong_quan_boi_canh.png` | Bar chart GPR, VIX, OxCGRT, ghi số cặp tháng | Q2, Q3 |
+| `h4_muc_tang_giam.png` | Grouped bar chart 2 × 2 (tăng/giảm × xăng/diesel), ★ hướng chính, ghi tỷ số hoặc chênh lệch | Q4 |
+| `h5_tuong_quan_gia.png` | Heatmap từ b6: dòng là chỉ số, cột là xăng Mỹ, xăng VN, diesel Mỹ, diesel VN | Q5 |
 
 Xuất PNG ≥150 dpi, đủ tiêu đề, nhãn trục, đơn vị, chú giải. Không dùng hai trục tung khác đơn vị trên cùng biểu đồ, không `plt.show()` trong pipeline. Không biểu diễn số thiếu thành 0.
 
-`ket_qua/tom_tat.json` phải có đúng 13 khóa ngoài: `nhom`, `thanh_vien`, `cau_hoi`, `nguon_du_lieu`, `so_dong_tho`, `so_dong_sach`, `thong_ke_lam_sach`, `ket_qua`, `hinh`, `bang`, `seed`, `phien_ban_python`, `thoi_gian_chay_giay`. `ket_qua` có ít nhất 3 giá trị vô hướng trả lời câu hỏi, dự kiến khoảng 12–15 chỉ tiêu chính (tỷ số Brent theo 5 sự kiện; tỷ số xăng/diesel theo các sự kiện; tương quan giá và bối cảnh). Dùng chuỗi trạng thái cho chỉ tiêu tóm tắt không xác định theo mục 5.4; CSV giữ NA, không xuất NaN/Infinity vào JSON. Bảng CSV lưu đầy đủ cả hai hướng biến động. README, báo cáo và slide cuối kỳ dùng cùng kết quả chạy thật.
+`ket_qua/tom_tat.json` phải có đúng 13 khóa ngoài: `nhom`, `thanh_vien`, `cau_hoi`, `nguon_du_lieu`, `so_dong_tho`, `so_dong_sach`, `thong_ke_lam_sach`, `ket_qua`, `hinh`, `bang`, `seed`, `phien_ban_python`, `thoi_gian_chay_giay`. `ket_qua` có ít nhất 3 giá trị vô hướng trả lời câu hỏi, dự kiến khoảng 12–15 chỉ tiêu chính (tỷ số Brent theo 5 sự kiện; tỷ số xăng/diesel theo các sự kiện, chỉ lấy 10 dòng `la_huong_chinh = True` của b3; tương quan giá cùng tháng, trễ 1 tháng; tương quan với GPR, VIX, OxCGRT). Dùng chuỗi trạng thái cho chỉ tiêu tóm tắt không xác định theo mục 5.4; CSV giữ NA, không xuất NaN/Infinity vào JSON. Bảng CSV lưu đầy đủ cả hai hướng biến động. README, báo cáo và slide cuối kỳ dùng cùng kết quả chạy thật.
 
 <a name="ket-qua-chinh-06-01"></a>
 
@@ -1726,12 +1820,13 @@ Xuất PNG ≥150 dpi, đủ tiêu đề, nhãn trục, đơn vị, chú giải.
 | Bảng | Grain / khóa | Cột kết quả tối thiểu đề xuất |
 |---|---|---|
 | `b1` | Cột nhóm được chọn | `count, mean, median, min, max, std` trên giá VND/lít |
-| `b2` | `su_kien` (Brent) | `so_loi_suat, volatility_pct, so_lan, trang_thai` |
-| `b3` | `su_kien, nhom_nhien_lieu, huong` | `ngay_moc_my, ngay_moc_vn, gia_moc_my, gia_moc_vn, ngay_cuc_tri_my, ngay_cuc_tri_vn, muc_my_pct, muc_vn_pct, so_quan_sat_my, so_quan_sat_vn, ty_so, trang_thai` |
-| `b4` | Cặp chuỗi | `chuoi_my, chuoi_vn, pearson_r, so_cap_thang, trang_thai` |
-| `b5` | Chỉ số bối cảnh | `chi_so, pearson_r, so_cap_thang, thang_dau, thang_cuoi, trang_thai` |
+| `b2` | `su_kien` (Brent) | `so_loi_suat, volatility_pct, so_lan, gpr_tb, vix_tb, stringency_tb, trang_thai` |
+| `b3` | `su_kien, nhom_nhien_lieu, huong` | `ngay_moc_my, ngay_moc_vn, gia_moc_my, gia_moc_vn, ngay_cuc_tri_my, ngay_cuc_tri_vn, muc_my_pct, muc_vn_pct, so_quan_sat_my, so_quan_sat_vn, ty_so, gap_pp, trang_thai, la_huong_chinh` |
+| `b4` | Cặp chuỗi | `chuoi_my, chuoi_vn, pearson_r, pearson_tre_1_thang, so_cap_thang, trang_thai` |
+| `b5` | Chỉ số bối cảnh | `chi_so, pearson_r, pearson_bo_covid, so_cap_thang, thang_dau, thang_cuoi, trang_thai` |
+| `b6` | `chi_so, nhom_nhien_lieu, thi_truong` | `pearson_r, pearson_bo_covid, bien_dong_tb_pct, so_cap_thang, thang_dau, thang_cuoi, trang_thai` |
 
-Các tên cột là đề xuất triển khai để người viết phân tích và người vẽ thống nhất. `trang_thai` có thể là `ok`, `khong_du_du_lieu`, `mau_so_bang_0`, `chuoi_hang`, `vung_khong_tuong_duong`. Q4: nếu có quan sát nhưng không có chiều tăng/giảm thì độ lớn là 0 và ngày cực trị chiều đó để thiếu; nếu không có dữ liệu hoặc mốc giá thì độ lớn cũng thiếu. Q5 và Q2–Q3 dùng số cặp hợp lệ riêng cho từng hệ số, không dùng số tháng toàn bảng làm mẫu số. Thống kê độ phủ VN phải nêu rõ mẫu số (ngày quan sát hoặc kỳ dự kiến đã xác minh), không tính theo số ngày lịch nếu dataset chỉ có kỳ điều chỉnh.
+Các tên cột là đề xuất triển khai để người viết phân tích và người vẽ thống nhất. `trang_thai` có thể là `ok`, `khong_du_du_lieu`, `mau_so_bang_0`, `mau_so_qua_nho`, `chuoi_hang`, `vung_khong_tuong_duong`. Q4: nếu có quan sát nhưng không có chiều tăng/giảm thì độ lớn là 0 và ngày cực trị chiều đó để thiếu; nếu không có dữ liệu hoặc mốc giá thì độ lớn cũng thiếu. Q5 và Q2–Q3 dùng số cặp hợp lệ riêng cho từng hệ số, không dùng số tháng toàn bảng làm mẫu số. Thống kê độ phủ VN phải nêu rõ mẫu số (ngày quan sát hoặc kỳ dự kiến đã xác minh), không tính theo số ngày lịch nếu dataset chỉ có kỳ điều chỉnh.
 
 Ví dụ cấu trúc `ket_qua` (chỉ minh họa tên khóa; không phải kết quả đã chạy):
 
@@ -1907,6 +2002,19 @@ Kiểm tra thêm: `merge_asof` không dùng tỷ giá tương lai; join N:1 khô
 | | `test_tach_bang_gia` | Hai lát cắt hợp lại đúng bảng chung |
 | `test_bieu_do.py` | `test_ve_bieu_do_tao_png` | 5 tệp PNG có thật trong `tmp_path` |
 | | `test_ve_bieu_do_du_lieu_rong` | Ngoại lệ đúng, không sinh hình giả |
+
+Kiểm thử bổ sung cho Q4 và H4 (đã viết):
+
+| Tệp test | Hàm test | Điều cần kiểm |
+|---|---|---|
+| `test_phan_tich.py` | `test_tinh_phan_tram_moc_khong_hop_le` | % tính tay đúng; mốc 0, âm, NaN báo lỗi |
+| | `test_tinh_cuc_tri_tinh_tay` | Mốc 100, giá 110/80/100 → tăng 10%, giảm 20% |
+| | `test_tinh_ty_so_bien_dong_mau_so_bang_0` | Mỹ = 0 thì không chia, trạng thái `mau_so_bang_0` |
+| | `test_tinh_cuc_tri_vn_mot_quan_sat` | VN chỉ 1 lần điều chỉnh trong sự kiện vẫn tính được cực trị |
+| | `test_tinh_ty_so_bien_dong_mau_so_qua_nho` | Mỹ 0,5% (< 2%) thì không chia, trạng thái `mau_so_qua_nho` |
+| | `test_tinh_ty_so_bien_dong_gap_va_huong_chinh` | `gap_pp` tính tay đúng; chỉ dòng cùng hướng chính của Brent có `la_huong_chinh` |
+| `test_bieu_do.py` | `test_ve_ty_so_bien_dong_tao_png` | Đúng một PNG, đúng tên tệp YAML, trong thư mục được truyền |
+| | `test_ve_ty_so_bien_dong_bang_rong` | b3 rỗng hoặc thiếu cột báo lỗi, không tạo hình |
 
 **Ví dụ fixture tính tay:** một bảng giá thử có hai dòng trùng khóa và giá (bản thứ hai bị loại), một ô giá rỗng thật, một ô giá token `abc` không chuyển thành số và một nhãn sai chuẩn có mapping. Các dòng lỗi đặt riêng để audit dễ kiểm chứng; các bảng tra cứu đi kèm hợp lệ. Kỳ vọng: `gia_tri_thieu=1`, `ban_ghi_trung=1`, `kieu_sai=1`, `danh_muc_chuan_hoa=1`, nếu các trường khác đều chuẩn và quy tắc xác định lỗi đúng như mục làm sạch. Fixture là dữ liệu kiểm thử tổng hợp, không tính vào điều kiện khuyết tật của dữ liệu thật.
 

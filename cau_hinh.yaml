@@ -170,6 +170,8 @@ phan_tich:
   min_loi_suat_thang: 10
   min_cap_thang: 12
   min_quan_sat_cuc_tri: 2
+  min_quan_sat_vn_cuc_tri: 1
+  min_muc_my_pct: 2.0
   nhom_mo_ta:
   - ma_chuoi
   - nguon
@@ -195,10 +197,10 @@ bieu_do:
     ty_so: h4_muc_tang_giam.png
     tuong_quan_gia: h5_tuong_quan_gia.png
 cau_hoi: >-
-  Trong giai đoạn 22/08/2018–10/12/2026, độ biến động của giá dầu thô Brent trong các sự kiện kinh
-  tế – địa chính trị bằng bao nhiêu lần so với giai đoạn đối chứng, và mức tăng, giảm giá bán lẻ
-  xăng E5 RON92, diesel 0.05S tại Việt Nam bằng bao nhiêu phần so với các sản phẩm tương ứng tại
-  New York Harbor khi cùng quy đổi về VND/lít?
+  Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến
+  động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại
+  Việt Nam biến động bằng bao nhiêu phần so với giá giao ngay tương ứng tại New York Harbor, trong
+  các cú sốc cũng như khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao?
 schema:
   raw:
   - nguon
