@@ -288,12 +288,15 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Sắp xếp theo ngày; dùng log(Pt/Pt-1) trên giá USD gốc dương, không nối qua marker
-                phiên lỗi; tính trước khi chia nhóm sự kiện.
         """
-        pass
+        bang = df.sort_values("ngay").copy()
+        gia = bang["gia_goc"]
+        gia = gia.where((gia > 0) & np.isfinite(gia))
+
+        # Giu marker NaN de shift khong noi qua phien loi
+        bang["log_return"] = np.log(gia / gia.shift(1))
+
+        return bang
 
     def tinh_do_bien_dong(self, loi_suat: pd.Series) -> float:
         """Tính độ biến động quy năm từ lợi suất.
@@ -307,12 +310,15 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Dùng std(ddof=1) × sqrt(số phiên/năm) × 100; ngưỡng số mẫu theo mục đích do phương
-                thức gọi kiểm tra.
         """
-        pass
+        
+        if loi_suat.count() < 2:
+            return np.nan
+
+        return float(
+            loi_suat.std(ddof=1)
+            * np.sqrt(self.cau_hinh["phan_tich"]["so_phien_nam"])
+            * 100)
 
     def bien_dong_theo_su_kien(self) -> pd.DataFrame:
         """Trả lời Q1: độ biến động Brent theo sự kiện.
@@ -326,18 +332,59 @@ class PhanTichGia:
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Tính lợi suất toàn chuỗi, lọc phạm vi, nhóm sự kiện và đối chứng; so tỷ số với đối
-                chứng nếu mẫu số hợp lệ.
-            Thêm ba cột gpr_tb, vix_tb, stringency_tb: trung bình chỉ số trên các ngày Brent của
-                từng nhóm (groupby("su_kien")[["gpr", "vix", "stringency"]].mean()). Bảng này
-                cho biết cửa sổ nào là cú sốc địa chính trị (GPR cao) hay tài chính (VIX cao).
-            Sự kiện có ít lợi suất (vd Israel - Iran khoảng 8) vẫn tính nhưng ghi trạng thái
-                hoặc ghi chú "ít mẫu" theo ngưỡng YAML.
+                thức
         """
-        pass
+        tham_so = self.cau_hinh["phan_tich"]
+        doi_chung = tham_so["ma_doi_chung"]
+
+        brent = self.bang_gia.lay_gia_dau_tho()
+        brent = self.bang_gia.lay_trong_pham_vi(self.tinh_loi_suat_log(brent))
+           # Ngày không thuộc sự kiện được xếp vào nhóm đối chứng
+        brent["su_kien"] = brent["su_kien"].fillna(doi_chung)
+        # Tinh volatility va so loi suat hop le theo su kien
+        b2 = brent.groupby("su_kien").agg(
+            so_loi_suat=("log_return", "count"),
+            volatility_pct=("log_return", self.tinh_do_bien_dong)
+        )
+
+        # Bao dam co du cac nhom su kien theo YAML
+        b2 = b2.reindex([doi_chung, *self.cau_hinh["su_kien"]])
+        b2["so_loi_suat"] = b2["so_loi_suat"].fillna(0).astype(int)
+
+        # Loai volatility cua nhom khong du mau
+        b2.loc[b2["so_loi_suat"] < tham_so["min_loi_suat_su_kien"],"volatility_pct"
+            ] = np.nan
+
+        # Chi tinh ty so khi volatility doi chung hop le va lon hon 0
+        vol_doi_chung = b2.loc[doi_chung, "volatility_pct"]
+        b2["so_lan"] = np.nan
+        b2["trang_thai"] = "ok"
+
+        if pd.notna(vol_doi_chung) and vol_doi_chung > 0:
+            b2["so_lan"] = b2["volatility_pct"] / vol_doi_chung
+        else:
+            b2["trang_thai"] = (
+                "mau_so_bang_0" if vol_doi_chung == 0
+                else "khong_du_du_lieu"
+            )
+
+        b2.loc[b2["volatility_pct"].isna(), "trang_thai"] = "khong_du_du_lieu"
+
+        # Trung binh boi canh tren cac ngay Brent co gia hop le
+        hop_le = brent.dropna(subset=["gia_goc"])
+
+        boi_canh = hop_le.groupby("su_kien").agg(
+            gpr_tb=("gpr", "mean"),
+            vix_tb=("vix", "mean"),
+            stringency_tb=("stringency", "mean")
+        )
+
+        b2 = b2.join(boi_canh).rename_axis("su_kien").reset_index()
+
+        return b2[[
+            "su_kien", "so_loi_suat", "volatility_pct", "so_lan",
+            "gpr_tb", "vix_tb", "stringency_tb", "trang_thai"
+        ]]
 
     def do_bien_dong_theo_thang(self) -> pd.DataFrame:
         """Tổng hợp độ biến động Brent theo tháng.
@@ -351,12 +398,48 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Dùng lợi suất đã tính, nhóm tháng; áp ngưỡng số lợi suất và tính GPR, VIX,
-                Stringency trung bình trên ngày có Brent.
         """
-        pass
+        tham_so = self.cau_hinh["phan_tich"]
+
+        brent = self.bang_gia.lay_gia_dau_tho()
+        brent = self.bang_gia.lay_trong_pham_vi(
+            self.tinh_loi_suat_log(brent)
+        )
+
+        brent["thang"] = brent["ngay"].dt.to_period("M")
+
+        # Loai thang bien khong tron pham vi sau khi da tinh loi suat
+        bat_dau = pd.Timestamp(self.cau_hinh["thoi_gian"]["bat_dau"])
+        ket_thuc = pd.Timestamp(self.cau_hinh["thoi_gian"]["ket_thuc"])
+
+        if bat_dau.day != 1:
+            brent = brent[brent["thang"] != bat_dau.to_period("M")]
+
+        if ket_thuc.day != ket_thuc.days_in_month:
+            brent = brent[brent["thang"] != ket_thuc.to_period("M")]
+
+        # Tinh volatility theo thang
+        bang_thang = brent.groupby("thang").agg(
+            so_loi_suat=("log_return", "count"),
+            volatility_brent=("log_return", self.tinh_do_bien_dong)
+        )
+
+        # Danh dau NaN neu thang khong du loi suat hop le
+        bang_thang.loc[
+            bang_thang["so_loi_suat"] < tham_so["min_loi_suat_thang"],
+            "volatility_brent"
+        ] = np.nan
+
+        # Tinh trung binh chi so tren cac ngay Brent co gia hop le
+        hop_le = brent.dropna(subset=["gia_goc"])
+
+        boi_canh = hop_le.groupby("thang").agg(
+            gpr_tb=("gpr", "mean"),
+            vix_tb=("vix", "mean"),
+            stringency_tb=("stringency", "mean")
+        )
+
+        return bang_thang.join(boi_canh)
 
     def tuong_quan_boi_canh(self) -> pd.DataFrame:
         """Trả lời Q2 (GPR, VIX) và Q3 (OxCGRT quốc tế) bằng hệ số Pearson.
@@ -372,14 +455,46 @@ class PhanTichGia:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Dùng bảng tháng; ghép cặp hợp lệ riêng cho GPR, VIX và OxCGRT, kiểm tra ngưỡng mẫu
-                và chuỗi hằng; không suy ra nhân quả.
-            pearson_bo_covid: tính lại sau khi bỏ các tháng trong
-                phan_tich.thang_kiem_tra_do_vung (YAML, hiện là 03/2020 và 04/2020). Đây là kiểm
-                tra độ vững mô tả, không tính p-value hay khoảng tin cậy.
         """
-        pass
+        bang_thang = self.do_bien_dong_theo_thang()
+        min_cap = self.cau_hinh["phan_tich"]["min_cap_thang"]
+
+        # Kiem tra do vung khi loai 5 thang COVID (02-06/2020)
+        bo_covid = bang_thang.drop(
+            pd.period_range("2020-02", "2020-06", freq="M"),
+            errors="ignore"
+        )
+
+        def tinh_pearson(bang, cot):
+            # Chi giu cac cap thang co du du lieu cua hai bien
+            cap = bang[["volatility_brent", cot]].dropna()
+            if len(cap) < min_cap:
+                return np.nan, cap, "khong_du_du_lieu"
+            # Pearson khong xac dinh neu mot bien la chuoi hang
+            if cap.nunique().min() < 2:
+                return np.nan, cap, "chuoi_hang"
+            return cap["volatility_brent"].corr(cap[cot]), cap, "ok"
+
+        ket_qua = []
+        for chi_so in ("gpr", "vix", "stringency"):
+            cot = f"{chi_so}_tb"
+            # Pearson tren toan ky
+            r, cap, trang_thai = tinh_pearson(bang_thang, cot)
+            # Pearson sau khi loai COVID
+            r_bo_covid, cap_bo_covid, trang_thai_bo_covid = (tinh_pearson(bo_covid, cot))
+            ket_qua.append({
+                "chi_so": chi_so,
+                "pearson_r": r,
+                "pearson_bo_covid": r_bo_covid,
+                "so_cap_thang": len(cap),
+                "so_cap_thang_bo_covid": len(cap_bo_covid),
+                "thang_dau": str(cap.index.min()) if len(cap) else None,
+                "thang_cuoi": str(cap.index.max()) if len(cap) else None,
+                "trang_thai": trang_thai,
+                "trang_thai_bo_covid": trang_thai_bo_covid
+            })
+
+        return pd.DataFrame(ket_qua)
 
     @staticmethod
     def tinh_phan_tram(gia: pd.Series, gia_goc: float) -> pd.Series:
