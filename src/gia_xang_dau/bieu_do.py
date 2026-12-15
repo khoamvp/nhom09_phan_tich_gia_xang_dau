@@ -52,7 +52,85 @@ class VeBieuDo:
             Dùng giá VND/lít, lọc phạm vi, chọn nguồn VN chính; nhãn rõ các chuỗi và đơn vị. Lưu
                 PNG theo YAML, tối thiểu 150 dpi; đóng figure.
         """
-        pass
+        fig = None
+        try:
+            thu_muc_ra = Path(thu_muc_ra)
+            thu_muc_ra.mkdir(parents=True, exist_ok=True)
+
+            bieu_do_ch = self.cau_hinh["bieu_do"]
+            thoi_gian_ch = self.cau_hinh["thoi_gian"]
+            nguon_ch = self.cau_hinh["nguon"]
+            su_kien_ch = self.cau_hinh["su_kien"]
+
+            dpi = max(int(bieu_do_ch.get("dpi", 150)), 150)
+            ten_tep = bieu_do_ch.get("h1", "h1_dien_bien_gia.png")
+            nguon_vn_chinh = nguon_ch.get("vn_chinh", "pvoil")
+
+            # Lấy bảng sạch từ PhanTichGia
+            df = self.phan_tich.bang_gia.df.copy()
+            if df.empty:
+                raise DoAnError("Dữ liệu rỗng, không thể vẽ biểu đồ diễn biến giá.")
+
+            df["ngay"] = pd.to_datetime(df["ngay"])
+
+            # Lọc phạm vi thời gian theo YAML
+            ngay_dau = pd.to_datetime(thoi_gian_ch["bat_dau"])
+            ngay_cuoi = pd.to_datetime(thoi_gian_ch["ket_thuc"])
+            df = df[(df["ngay"] >= ngay_dau) & (df["ngay"] <= ngay_cuoi)].sort_values("ngay")
+
+            df_my = df[df["thi_truong"] == "my"]
+            df_vn = df[df["thi_truong"] == "viet_nam"]
+            if "nguon" in df_vn.columns:
+                df_vn = df_vn[df_vn["nguon"] == nguon_vn_chinh]
+
+            fig, ax = plt.subplots(figsize=(12, 6))
+
+            # Tô nền các cửa sổ sự kiện từ YAML
+            for ten_sk, thong_tin in su_kien_ch.items():
+                if isinstance(thong_tin, dict) and "bat_dau" in thong_tin and "ket_thuc" in thong_tin:
+                    sk_dau = pd.to_datetime(thong_tin["bat_dau"])
+                    sk_cuoi = pd.to_datetime(thong_tin["ket_thuc"])
+                    ax.axvspan(sk_dau, sk_cuoi, color="gray", alpha=0.15)
+
+            # Vẽ 2 chuỗi giá Mỹ (nét đứt)
+            cac_chuoi_my = [
+                ("gasoline_us", "Xăng Mỹ (Gasoline US)"),
+                ("diesel_us", "Dầu diesel Mỹ (Diesel US)"),
+            ]
+            for cot, nhan in cac_chuoi_my:
+                if cot in df_my.columns:
+                    sub = df_my[["ngay", cot]].dropna()
+                    ax.plot(sub["ngay"], sub[cot], linestyle="--", linewidth=1.3, label=nhan)
+
+            # Vẽ 3 chuỗi giá Việt Nam (nét liền)
+            cac_chuoi_vn = [
+                ("e5_ron92", "Xăng E5 RON 92 (VN)"),
+                ("ron95", "Xăng RON 95 (VN)"),
+                ("diesel_vn", "Dầu diesel (VN)"),
+            ]
+            for cot, nhan in cac_chuoi_vn:
+                if cot in df_vn.columns:
+                    sub = df_vn[["ngay", cot]].dropna()
+                    ax.plot(sub["ngay"], sub[cot], linestyle="-", linewidth=1.6, label=nhan)
+
+            ax.set_xlim(ngay_dau, ngay_cuoi)
+            ax.set_title("Diễn biến 5 loại giá xăng dầu Mỹ và Việt Nam (VND/lít)")
+            ax.set_xlabel("Thời gian")
+            ax.set_ylabel("Giá (VND/lít)")
+            ax.grid(True, alpha=0.3)
+            ax.legend(loc="best")
+
+            duong_dan_ra = thu_muc_ra / ten_tep
+            fig.savefig(duong_dan_ra, dpi=dpi, bbox_inches="tight")
+            return duong_dan_ra
+
+        except DoAnError:
+            raise
+        except Exception as loi:
+            raise DoAnError(f"Không thể tạo biểu đồ diễn biến giá: {loi}") from loi
+        finally:
+            if fig is not None:
+                plt.close(fig)
 
     def ve_bien_dong_brent(self, thu_muc_ra: Path) -> Path:
         """Vẽ độ biến động Brent theo sự kiện (Q1).
@@ -223,6 +301,102 @@ class VeBieuDo:
                 ở chú thích. Thang màu từ -1 đến 1, ô thiếu để trống, không điền 0. Lưu PNG theo
                 YAML, tối thiểu 150 dpi; đóng figure.
         """
+        fig = None
+        try:
+            thu_muc_ra = Path(thu_muc_ra)
+            thu_muc_ra.mkdir(parents=True, exist_ok=True)
+
+            bieu_do_ch = self.cau_hinh["bieu_do"]
+            dpi = max(int(bieu_do_ch.get("dpi", 150)), 150)
+            ten_tep_ch = bieu_do_ch.get("ten_tep", {})
+            ten_tep = ten_tep_ch.get("tuong_quan_gia", "h5_tuong_quan_gia.png")
+
+            b6 = self.phan_tich.tuong_quan_bat_on()
+            b4 = self.phan_tich.tuong_quan_gia()
+            if b6.empty:
+                raise DoAnError("Bảng tương quan bất ổn (b6) rỗng, không thể vẽ heatmap.")
+
+            # Sắp xếp ma trận 3 dòng x 4 cột theo đúng thứ tự yêu cầu
+            bang_xoay = b6.pivot_table(
+                index="chi_so",
+                columns=["nhom_nhien_lieu", "thi_truong"],
+                values="pearson_r",
+                aggfunc="first",
+            )
+            thu_tu_dong = ["gpr", "vix", "stringency"]
+            thu_tu_cot = [
+                ("xang", "my"),
+                ("xang", "viet_nam"),
+                ("diesel", "my"),
+                ("diesel", "viet_nam"),
+            ]
+            ma_tran = bang_xoay.reindex(index=thu_tu_dong, columns=thu_tu_cot).to_numpy(
+                dtype=float
+            )
+
+            if np.isnan(ma_tran).all():
+                raise DoAnError("Không có giá trị tương quan hợp lệ để vẽ heatmap.")
+
+            fig, ax = plt.subplots(figsize=(8, 5))
+
+            # Thang màu cố định [-1, 1]; ô NaN tự động để trống, không điền 0
+            im = ax.imshow(ma_tran, cmap="RdBu_r", vmin=-1.0, vmax=1.0, aspect="auto")
+            cbar = fig.colorbar(im, ax=ax)
+            cbar.set_label("Hệ số tương quan Pearson (r)")
+
+            # Ghi giá trị r vào từng ô có dữ liệu
+            for i in range(ma_tran.shape[0]):
+                for j in range(ma_tran.shape[1]):
+                    gia_tri = ma_tran[i, j]
+                    if not np.isnan(gia_tri):
+                        mau_chu = "white" if abs(gia_tri) > 0.55 else "black"
+                        ax.text(
+                            j,
+                            i,
+                            f"{gia_tri:.2f}",
+                            ha="center",
+                            va="center",
+                            color=mau_chu,
+                            fontsize=10,
+                            fontweight="bold",
+                        )
+
+            # Đường kẻ phân tách nhóm Xăng và nhóm Diesel
+            ax.axvline(1.5, color="black", linewidth=1.5)
+
+            ax.set_xticks(range(4))
+            ax.set_xticklabels(["Xăng Mỹ", "Xăng VN", "Diesel Mỹ", "Diesel VN"])
+            ax.set_yticks(range(3))
+            ax.set_yticklabels(["GPR", "VIX", "Stringency"])
+            ax.set_title("Mức phản ứng biến động giá Mỹ & VN với bất ổn (Q5)")
+
+            # Ghi chú thêm r cùng tháng và r trễ 1 tháng từ b4
+            if not b4.empty:
+                cac_ghi_chu = []
+                for _, dong in b4.iterrows():
+                    r_cung = dong.get("pearson_r")
+                    r_tre = dong.get("pearson_tre_1_thang")
+                    s_cung = f"{r_cung:.2f}" if pd.notna(r_cung) else "N/A"
+                    s_tre = f"{r_tre:.2f}" if pd.notna(r_tre) else "N/A"
+                    cac_ghi_chu.append(
+                        f"{dong['chuoi_my']}–{dong['chuoi_vn']}: r={s_cung}, trễ 1T={s_tre}"
+                    )
+                ax.set_xlabel(
+                    "Tương quan giá Mỹ–VN (b4): " + " | ".join(cac_ghi_chu),
+                    fontsize=9,
+                )
+
+            duong_dan_ra = thu_muc_ra / ten_tep
+            fig.savefig(duong_dan_ra, dpi=dpi, bbox_inches="tight")
+            return duong_dan_ra
+
+        except DoAnError:
+            raise
+        except Exception as loi:
+            raise DoAnError(f"Không thể tạo heatmap tương quan giá: {loi}") from loi
+        finally:
+            if fig is not None:
+                plt.close(fig)
         pass
 
     def ve_tat_ca(self, thu_muc_ra: Path) -> list[Path]:
