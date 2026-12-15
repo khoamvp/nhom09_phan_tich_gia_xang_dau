@@ -83,6 +83,7 @@ nguon:
     - NA
     dau_thap_phan: .
     dau_hang_nghin: ','
+    tuoi_ty_gia_toi_da_ngay: 120
   gpr:
     tep: external/gpr_daily_recent.xls
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
@@ -150,7 +151,6 @@ su_kien:
   israel_hamas_2023:
     bat_dau: '2023-10-07'
     ket_thuc: '2023-12-31'
-
   israel_iran_2025:
     bat_dau: '2025-06-13'
     ket_thuc: '2025-06-24'
@@ -158,16 +158,19 @@ su_kien:
     bat_dau: '2026-02-28'
     ket_thuc: '2026-12-10'
 phan_tich:
-  nguon_vn_chinh: pvoil
   so_phien_nam: 252
   cua_so_truot: 7
-  tuoi_ty_gia_toi_da_ngay: 120
   tuoi_moc_my_toi_da_ngay: 7
   tuoi_moc_vn_toi_da_ngay: 30
   min_loi_suat_su_kien: 5
   min_loi_suat_thang: 10
   min_cap_thang: 12
   min_quan_sat_cuc_tri: 2
+  min_quan_sat_vn_cuc_tri: 1
+  min_muc_my_pct: 2.0
+  thang_kiem_tra_do_vung:
+  - '2020-03'
+  - '2020-04'
   nhom_mo_ta:
   - ma_chuoi
   - nguon
@@ -193,10 +196,10 @@ bieu_do:
     ty_so: h4_muc_tang_giam.png
     tuong_quan_gia: h5_tuong_quan_gia.png
 cau_hoi: >-
-  Trong giai đoạn 22/08/2018–10/12/2026, độ biến động của giá dầu thô Brent trong các sự kiện kinh
-  tế – địa chính trị bằng bao nhiêu lần so với giai đoạn đối chứng, và mức tăng, giảm giá bán lẻ
-  xăng E5 RON92, diesel 0.05S tại Việt Nam bằng bao nhiêu phần so với các sản phẩm tương ứng tại
-  New York Harbor khi cùng quy đổi về VND/lít?
+  Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến
+  động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại
+  Việt Nam biến động bằng bao nhiêu phần so với giá giao ngay tương ứng tại New York Harbor, trong
+  các cú sốc cũng như khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao?
 schema:
   raw:
   - nguon
@@ -270,3 +273,4 @@ bang_ket_qua:
   ty_so: b3_ty_so_bien_dong.csv
   tuong_quan_gia: b4_tuong_quan_gia.csv
   tuong_quan_boi_canh: b5_tuong_quan_boi_canh.csv
+  bat_on: b6_bien_dong_bat_on.csv

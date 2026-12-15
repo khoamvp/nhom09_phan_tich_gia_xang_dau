@@ -146,7 +146,7 @@ class GhepDuLieu:
             raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0")
 
         # Ngưỡng độ cũ: tỷ giá cũ hơn số ngày này so với ngày giá thì để trống, không dùng
-        so_ngay_do_cu = self.cau_hinh["phan_tich"]["tuoi_ty_gia_toi_da_ngay"]
+        so_ngay_do_cu = self.cau_hinh["nguon"]["treasury"]["tuoi_ty_gia_toi_da_ngay"]
         if not isinstance(so_ngay_do_cu, int) or so_ngay_do_cu <= 0:
             raise DuLieuKhongHopLeError(
                 "tuoi_ty_gia_toi_da_ngay trong cấu hình phải là số nguyên > 0"
