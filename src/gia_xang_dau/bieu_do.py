@@ -415,7 +415,21 @@ class VeBieuDo:
             Gọi các phương thức vẽ, dùng cùng thư mục đầu ra và cấu hình; không ghi ngoài thư
                 mục được truyền.
         """
-        pass
+        try:
+            thu_muc = Path(thu_muc_ra)
+            thu_muc.mkdir(parents=True, exist_ok=True)
+
+            return [
+                self.ve_dien_bien_gia(thu_muc),
+                self.ve_bien_dong_brent(thu_muc),
+                self.ve_tuong_quan_boi_canh(thu_muc),
+                self.ve_ty_so_bien_dong(thu_muc),
+                self.ve_tuong_quan_gia(thu_muc),
+            ]
+        except DoAnError:
+            raise
+        except Exception as loi:
+            raise DoAnError(f"Không thể tạo đầy đủ năm biểu đồ: {loi}") from loi
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -435,4 +449,8 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
         Tạo BangGia, PhanTichGia, VeBieuDo; gọi ve_tat_ca() và chỉ ghi vào thư mục được truyền.
             Wrapper chỉ tạo đối tượng và gọi phương thức, không chứa thuật toán.
     """
-    pass
+    cau_hinh = CauHinh.tu_tep("cau_hinh.yaml")
+    bang_gia = BangGia(df)
+    phan_tich = PhanTichGia(bang_gia, cau_hinh)
+    bieu_do = VeBieuDo(phan_tich, cau_hinh)
+    return bieu_do.ve_tat_ca(Path(thu_muc_ra))
