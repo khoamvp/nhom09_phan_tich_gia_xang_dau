@@ -810,6 +810,29 @@ class PhanTichGia:
         lich_thang = pd.period_range(
             start=bang_thang.index.min(), end=bang_thang.index.max(), freq="M"
         )
+        # kiểm tra tháng đầu và tháng cuối có đủ thời gian không
+        ngay_my = pd.to_datetime(df_my["ngay"]).dropna()
+        ngay_vn = pd.to_datetime(df_vn["ngay"]).dropna()
+
+        #  Xét tháng đầu tiên
+        thieu_dau_thang = not (
+            ngay_my.min().is_month_start and ngay_vn.min().is_month_start
+        )
+        if thieu_dau_thang or bang_thang.iloc[0].isna().any():
+            bang_thang = bang_thang.iloc[1:]
+
+        #  Xét tháng cuối cùng
+        chua_het_thang = not (
+            ngay_my.max().is_month_end and ngay_vn.max().is_month_end
+        )
+        if chua_het_thang or bang_thang.iloc[-1].isna().any():
+            bang_thang = bang_thang.iloc[:-1]
+
+        if bang_thang.empty:
+            raise DuLieuKhongHopLeError(
+                "Không còn tháng trọn vẹn nào sau khi loại bỏ tháng biên."
+            )
+            
         bang_thang = bang_thang.reindex(lich_thang)
         bang_thang.index.name = "thang"
         bang_thang.columns.name = None
@@ -818,7 +841,7 @@ class PhanTichGia:
         
         
 
-    def thay_doi_gia_theo_thang(self) -> pd.DataFrame:
+    def bang_thay_doi_gia_gia_theo_thang(self) -> pd.DataFrame:
         """Tính phần trăm thay đổi giá giữa hai tháng liền nhau.
 
         Tham số:
@@ -831,12 +854,21 @@ class PhanTichGia:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
-        Gợi ý triển khai:
-            Sắp xếp và reindex lịch tháng đầy đủ; pct_change(fill_method=None); bỏ tháng biên
-                không trọn theo quy tắc README.
         """
-        pass
+        bang_thang = self.gia_trung_binh_thang()
+        
+        # Tính phần trăm thay đổi giữa hai tháng liền nhau và bỏ tháng đầu (NaN)
+        bang_thay_doi_gia = bang_thang.pct_change(fill_method=None).iloc[1:]
 
+        if bang_thay_doi_gia.empty:
+            raise DuLieuKhongHopLeError(
+                "Không đủ tối thiểu 2 tháng trọn vẹn để tính thay đổi theo tháng."
+            )
+
+        bang_thay_doi_gia.index.name = "thang"
+        return bang_thay_doi_gia
+    
+    
     def tuong_quan_gia(self) -> pd.DataFrame:
         """Trả lời Q5: tương quan thay đổi giá Mỹ–VN.
 
@@ -850,14 +882,77 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tính Pearson trên cặp tháng hợp lệ cho từng nhóm xăng/diesel, kiểm tra số mẫu và
-                chuỗi hằng.
-            pearson_tre_1_thang: Mỹ đi trước 1 tháng, tức corr(thay_doi_my.shift(1), thay_doi_vn).
-                Chỉ mô tả mức đi cùng nhau khi lệch một tháng, không ước lượng độ trễ truyền dẫn.
         """
-        pass
+        bang_thay_doi = self.thay_doi_gia_theo_thang()
+        cap_so_sanh = self.cau_hinh["phan_tich"]["cap_so_sanh"]
+        min_cap_thang = self.cau_hinh["phan_tich"]["min_cap_thang"]
+
+        ket_qua = []
+
+        for chuoi_my, chuoi_vn in cap_so_sanh.values():
+            s_my = pd.to_numeric(bang_thay_doi[chuoi_my], errors="coerce")
+            s_vn = pd.to_numeric(bang_thay_doi[chuoi_vn], errors="coerce")
+
+            #  Tương quan đồng thời trên các cặp tháng cùng hợp lệ
+            cap_dong_thoi = pd.DataFrame({"my": s_my, "vn": s_vn}).dropna()
+            so_cap_thang = int(len(cap_dong_thoi))
+            # kiểm so số cặp hợp lệ
+            if so_cap_thang < min_cap_thang: # nếu số cặp hợp lệ bé hơn quy định
+                pearson_r = np.nan
+                trang_thai = "khong_du_mau"
+                
+            elif (
+                cap_dong_thoi["my"].nunique() <= 1
+                or cap_dong_thoi["vn"].nunique() <= 1
+                or np.isclose(cap_dong_thoi["my"].std(ddof=1), 0.0, atol=1e-12)
+                or np.isclose(cap_dong_thoi["vn"].std(ddof=1), 0.0, atol=1e-12)
+            ):
+                pearson_r = np.nan
+                trang_thai = "chuoi_hang"
+                
+            else:
+                pearson_r = float(
+                    cap_dong_thoi["my"].corr(cap_dong_thoi["vn"], method="pearson")
+                )
+                trang_thai = "hop_le"
+
+            # Tương quan trễ 1 tháng 
+            cap_tre = pd.DataFrame({"my_tre": s_my.shift(1), "vn": s_vn}).dropna()
+            if (
+                len(cap_tre) < min_cap_thang
+                or cap_tre["my_tre"].nunique() <= 1
+                or cap_tre["vn"].nunique() <= 1
+                or np.isclose(cap_tre["my_tre"].std(ddof=1), 0.0, atol=1e-12)
+                or np.isclose(cap_tre["vn"].std(ddof=1), 0.0, atol=1e-12)
+            ):
+                pearson_tre = np.nan
+            else:
+                pearson_tre = float(
+                    cap_tre["my_tre"].corr(cap_tre["vn"], method="pearson")
+                )
+
+            ket_qua.append(
+                {
+                    "chuoi_my": chuoi_my,
+                    "chuoi_vn": chuoi_vn,
+                    "pearson_r": pearson_r,
+                    "pearson_tre_1_thang": pearson_tre,
+                    "so_cap_thang": so_cap_thang,
+                    "trang_thai": trang_thai,
+                }
+            )
+
+        return pd.DataFrame(
+            ket_qua,
+            columns=[
+                "chuoi_my",
+                "chuoi_vn",
+                "pearson_r",
+                "pearson_tre_1_thang",
+                "so_cap_thang",
+                "trang_thai",
+            ],
+        )
 
     def tuong_quan_bat_on(self) -> pd.DataFrame:
         """Trả lời Q5 phần 2: mức phản ứng của giá VN và giá Mỹ khi bất ổn tăng cao.
@@ -875,7 +970,7 @@ class PhanTichGia:
                 thức.
 
         Gợi ý triển khai:
-            Dùng lại bảng % thay đổi của thay_doi_gia_theo_thang(); lấy trị tuyệt đối |%| của
+            Dùng lại bảng % thay đổi của bang_thay_doi_gia_gia_theo_thang(); lấy trị tuyệt đối |%| của
                 từng chuỗi (độ lớn biến động, không quan tâm chiều).
             GPR và VIX: trung bình tháng lấy từ các dòng giá Mỹ (có theo ngày), dùng chung cho
                 cả hai thị trường, tính trên cả giai đoạn.
