@@ -3,14 +3,13 @@
 
 from __future__ import annotations
 
-
+import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
 
-from .cau_hinh import CauHinh
-from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
+
 
 
 class BangGia:
@@ -176,7 +175,7 @@ class BangGia:
         return self.df.loc[loc].copy().reset_index(drop=True)
 
     def lay_gia_viet_nam(self) -> pd.DataFrame:
-        """Lấy các dòng giá bán lẻ Việt Nam, giữ hai nguồn riêng.
+        """Lấy các dòng giá bán lẻ Việt Nam, nguồn PVOIL.
 
         Tham số:
             Không có tham số bổ sung.
@@ -322,7 +321,8 @@ class PhanTichGia:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng volatility, số lợi suất và tỷ số theo sự kiện.
+            Bảng b2: volatility, số lợi suất, tỷ số so với đối chứng và trung bình GPR, VIX,
+                Stringency theo sự kiện.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
@@ -331,6 +331,11 @@ class PhanTichGia:
         Gợi ý triển khai:
             Tính lợi suất toàn chuỗi, lọc phạm vi, nhóm sự kiện và đối chứng; so tỷ số với đối
                 chứng nếu mẫu số hợp lệ.
+            Thêm ba cột gpr_tb, vix_tb, stringency_tb: trung bình chỉ số trên các ngày Brent của
+                từng nhóm (groupby("su_kien")[["gpr", "vix", "stringency"]].mean()). Bảng này
+                cho biết cửa sổ nào là cú sốc địa chính trị (GPR cao) hay tài chính (VIX cao).
+            Sự kiện có ít lợi suất (vd Israel - Iran khoảng 8) vẫn tính nhưng ghi trạng thái
+                hoặc ghi chú "ít mẫu" theo ngưỡng YAML.
         """
         pass
 
@@ -348,27 +353,31 @@ class PhanTichGia:
                 thức.
 
         Gợi ý triển khai:
-            Dùng lợi suất đã tính, nhóm tháng; áp ngưỡng số lợi suất và tính GPR/Stringency
-                trung bình trên ngày có Brent.
+            Dùng lợi suất đã tính, nhóm tháng; áp ngưỡng số lợi suất và tính GPR, VIX,
+                Stringency trung bình trên ngày có Brent.
         """
         pass
 
     def tuong_quan_boi_canh(self) -> pd.DataFrame:
-        """Trả lời Q2 và Q3 bằng hệ số Pearson.
+        """Trả lời Q2 (GPR, VIX) và Q3 (OxCGRT quốc tế) bằng hệ số Pearson.
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng hệ số tương quan, số cặp tháng và chỉ số.
+            Bảng b5, một dòng mỗi chỉ số: chi_so, pearson_r, pearson_bo_covid, so_cap_thang,
+                thang_dau, thang_cuoi, trang_thai.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
 
         Gợi ý triển khai:
-            Dùng bảng tháng; ghép cặp hợp lệ riêng cho GPR và OxCGRT, kiểm tra ngưỡng mẫu và
-                chuỗi hằng; không suy ra nhân quả.
+            Dùng bảng tháng; ghép cặp hợp lệ riêng cho GPR, VIX và OxCGRT, kiểm tra ngưỡng mẫu
+                và chuỗi hằng; không suy ra nhân quả.
+            pearson_bo_covid: tính lại sau khi bỏ các tháng trong
+                phan_tich.thang_kiem_tra_do_vung (YAML, hiện là 03/2020 và 04/2020). Đây là kiểm
+                tra độ vững mô tả, không tính p-value hay khoảng tin cậy.
         """
         pass
 
@@ -386,12 +395,23 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tính vectorized (gia/gia_goc - 1) × 100; xử lý mốc thiếu hoặc không dương theo quy
-                tắc README.
         """
-        pass
+        # =====Kiểm tra đầu vào =====
+        # gia phải là Series để tính cả cột một lần (vectorized), không lặp từng dòng.
+        if not isinstance(gia, pd.Series):
+            raise DuLieuKhongHopLeError("gia phải là pandas Series")
+        # Giá mốc là mẫu số của phép chia nên phải là số dương hữu hạn:
+        #   - None hoặc NaN  -> không có mốc, không tính được
+        #   - 0              -> chia cho 0
+        #   - số âm          -> giá âm là vô nghĩa
+        # np.isfinite loại luôn cả NaN và vô cực (inf).
+        if gia_goc is None or not np.isfinite(gia_goc) or gia_goc <= 0:
+            raise DuLieuKhongHopLeError(f"Giá mốc phải là số dương hữu hạn, nhận được {gia_goc}")
+        # --- Tính phần trăm thay đổi so với mốc ---
+        # Công thức: (giá / giá mốc - 1) x 100
+        # Ví dụ mốc 100: giá 110 -> +10%, giá 95 -> -5%, giá 100 -> 0%.
+        # Kết quả giữ nguyên index của gia để ghép ngược lại đúng ngày.
+        return (gia / gia_goc - 1) * 100
 
     def trung_binh_truot(self, df: pd.DataFrame) -> pd.DataFrame:
         """Làm mượt giá thành phẩm Mỹ theo số phiên cấu hình.
@@ -405,50 +425,286 @@ class PhanTichGia:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
-
-        Gợi ý triển khai:
-            Tính rolling riêng từng chuỗi đã sắp ngày, đủ số phiên; dùng giá VND/lít, giữ nguyên
-                giá Việt Nam và dữ liệu đệm.
         """
-        pass
+        # =====Kiểm tra đầu vào=====
+        # Bảng rỗng thì không có gì để làm mượt -> báo lỗi rõ ràng thay vì trả bảng rỗng.
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá thành phẩm rỗng hoặc không phải DataFrame")
+        
+        # Bốn cột bắt buộc: ngày (để sắp xếp), mã chuỗi (để tách xăng/diesel),
+        # thị trường (để biết dòng nào là Mỹ, dòng nào là VN), giá VND/lít (để tính).
+        cot_can = ["ngay", "ma_chuoi", "thi_truong", "gia_vnd_lit"]
+        thieu = [cot for cot in cot_can if cot not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bảng giá thành phẩm thiếu cột: {thieu}")
+
+        # =====Đọc số phiên từ cấu hình=====
+        # Lấy từ cau_hinh.yaml (phan_tich.cua_so_truot = 7), không hard-code số 7 trong mã,
+        # để đổi cửa sổ chỉ cần sửa YAML.
+        so_phien = self.cau_hinh["phan_tich"]["cua_so_truot"]
+        if not isinstance(so_phien, int) or so_phien <= 0:
+            raise DuLieuKhongHopLeError("cua_so_truot trong cấu hình phải là số nguyên > 0")
+
+        # =====Sắp xếp dữ liệu =====
+        # rolling tính theo THỨ TỰ DÒNG, nên phải sắp theo từng chuỗi rồi theo ngày tăng dần.
+        # sort_values trả về bảng mới -> không làm thay đổi df đầu vào của người gọi.
+        # kind="mergesort" là cách sắp ổn định: chạy lại nhiều lần luôn ra cùng thứ tự.
+        bang = df.sort_values(["ma_chuoi", "ngay"], kind="mergesort").reset_index(drop=True)
+
+        # Đánh dấu dòng nào là giá Việt Nam (True) và dòng nào là giá Mỹ (False).
+        la_vn = bang["thi_truong"] == "viet_nam"
+        # Q4 cần giá Mỹ để so sánh; nếu toàn giá VN thì không làm tiếp được.
+        if la_vn.all():
+            raise DuLieuKhongHopLeError("Không có giá thành phẩm Mỹ để tính trung bình trượt")
+
+        # =====Tạo cột giá dùng để so sánh=====
+        # Bước 4.1: mặc định chép giá gốc cho mọi dòng.
+        #   -> Dòng VN giữ nguyên giá này: giá VN là giá điều hành, đứng yên nhiều ngày liền,
+        #      làm mượt sẽ tạo ra mức giá không có thật.
+        bang["gia_so_sanh"] = bang["gia_vnd_lit"]
+
+        # Bước 4.2: với dòng Mỹ, thay bằng trung bình trượt so_phien phiên gần nhất.
+        #   -> Giá Mỹ có mỗi ngày giao dịch và nhiễu nhiều; làm mượt để một ngày đột biến
+        #      không bị coi là cực trị ở bước sau.
+        #   - groupby("ma_chuoi"): tính riêng xăng Mỹ và diesel Mỹ, không trộn hai chuỗi.
+        #   - transform: trả kết quả cùng số dòng, cùng index -> gán thẳng lại vào bảng.
+        #   - min_periods=so_phien: chưa đủ 7 phiên hợp lệ thì để NaN (không tính thiếu).
+        #     Vì vậy 6 phiên đầu mỗi chuỗi là NaN; đó là dữ liệu đệm trước 22/08/2018.
+        gia_my = bang.loc[~la_vn]
+        bang.loc[~la_vn, "gia_so_sanh"] = gia_my.groupby("ma_chuoi")["gia_vnd_lit"].transform(
+            lambda chuoi: chuoi.rolling(window=so_phien, min_periods=so_phien).mean()
+        )
+
+        # Trả bảng đã sắp xếp, đủ cột cũ và thêm cột gia_so_sanh cho bước tìm cực trị.
+        return bang
+
+    def _cuc_tri_mot_chuoi(self, chuoi: pd.DataFrame, bat_dau: pd.Timestamp,
+                           ket_thuc: pd.Timestamp) -> dict[str, object]:
+        """Tính giá mốc và mức tăng, giảm lớn nhất của một chuỗi trong một sự kiện.
+
+        Tham số:
+            chuoi: Các dòng của một ma_chuoi, đã sắp theo ngày, có cột gia_so_sanh.
+            bat_dau: Ngày bắt đầu sự kiện.
+            ket_thuc: Ngày kết thúc sự kiện.
+
+        Trả về:
+            Dict gồm ngay_moc, gia_moc, so_quan_sat, tang_pct, ngay_cuc_tri_tang, giam_pct,
+                ngay_cuc_tri_giam. Không đủ dữ liệu thì các mức để NaN.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng.
+        """
+        # ===== Ngưỡng lấy từ YAML (không hard-code trong mã) =====
+        cfg = self.cau_hinh["phan_tich"]
+        la_vn = chuoi["thi_truong"].iloc[0] == "viet_nam"
+        # Giá VN đổi thưa (vài ngày một lần) nên cho phép mốc cũ hơn: VN 30 ngày, Mỹ 7 ngày
+        tuoi_toi_da = cfg["tuoi_moc_vn_toi_da_ngay"] if la_vn else cfg["tuoi_moc_my_toi_da_ngay"]
+        # Giá VN chỉ có dòng ở ngày điều chỉnh (giá bậc thang): 1 lần điều chỉnh trong sự kiện
+        # đã là một phản ứng thật -> VN cần 1 quan sát, Mỹ (giá mỗi phiên) cần 2
+        min_quan_sat = cfg["min_quan_sat_vn_cuc_tri"] if la_vn else cfg["min_quan_sat_cuc_tri"]
+
+        # Chỉ dùng phiên có giá so sánh (bỏ NaN ở các phiên đầu chưa đủ 7 phiên rolling)
+        hop_le = chuoi.dropna(subset=["gia_so_sanh"])
+
+        # ===== 2. Tách phiên trước sự kiện (để tìm mốc) và phiên trong sự kiện =====
+        truoc = hop_le[hop_le["ngay"] < bat_dau]
+        trong = hop_le[(hop_le["ngay"] >= bat_dau) & (hop_le["ngay"] <= ket_thuc)]
+
+        # Kết quả mặc định = không đủ dữ liệu (NaN / NaT); sẽ điền dần nếu tính được
+        ket_qua = {
+            "ngay_moc": pd.NaT, "gia_moc": float("nan"), "so_quan_sat": len(trong),
+            "tang_pct": float("nan"), "ngay_cuc_tri_tang": pd.NaT,
+            "giam_pct": float("nan"), "ngay_cuc_tri_giam": pd.NaT,
+        }
+        if truoc.empty:
+            return ket_qua  # không có phiên nào trước sự kiện -> không có mốc
+
+        # Giá mốc P0 = phiên hợp lệ gần nhất TRƯỚC ngày bắt đầu (dòng cuối của "truoc")
+        moc = truoc.iloc[-1]
+        ket_qua["ngay_moc"] = moc["ngay"]
+        ket_qua["gia_moc"] = moc["gia_so_sanh"]
+
+        # Mốc quá cũ, hoặc trong sự kiện quá ít phiên -> không tính cực trị
+        moc_qua_cu = (bat_dau - moc["ngay"]).days > tuoi_toi_da
+        if moc_qua_cu or len(trong) < min_quan_sat:
+            return ket_qua
+
+        # ===== Đổi giá trong sự kiện thành % so với mốc (dùng hàm tĩnh của bước 1) =====
+        phan_tram = self.tinh_phan_tram(trong["gia_so_sanh"], moc["gia_so_sanh"])
+        cao_nhat = phan_tram.max()
+        thap_nhat = phan_tram.min()
+
+        # ===== Cực trị tăng: U = max(0, % lớn nhất) =====
+        # Giá không lúc nào vượt mốc thì mức tăng = 0 và không có ngày cực trị tăng
+        ket_qua["tang_pct"] = max(0.0, cao_nhat)
+        if cao_nhat > 0:
+            ket_qua["ngay_cuc_tri_tang"] = trong.loc[phan_tram.idxmax(), "ngay"]
+
+        # ===== Cực trị giảm: D = max(0, -% nhỏ nhất), ghi thành số dương =====
+        ket_qua["giam_pct"] = max(0.0, -thap_nhat)
+        if thap_nhat < 0:
+            ket_qua["ngay_cuc_tri_giam"] = trong.loc[phan_tram.idxmin(), "ngay"]
+        return ket_qua
 
     def tinh_cuc_tri(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tìm mức tăng và giảm lớn nhất theo từng sự kiện.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng giá thành phẩm đã qua trung_binh_truot (có cột gia_so_sanh).
 
         Trả về:
-            Bảng cực trị theo sự kiện, chuỗi và hướng biến động.
+            Bảng cực trị, mỗi dòng là một sự kiện + một chuỗi + một hướng (tang/giam), gồm
+                ngay_moc, gia_moc, so_quan_sat, muc_pct, ngay_cuc_tri.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Chọn giá hợp lệ trước sự kiện theo ngưỡng độ cũ, tính phần trăm, lấy cực trị cùng
-                hướng và ghi ngày mốc, ngày cực trị.
+            DuLieuKhongHopLeError: Khi bảng rỗng hoặc không phải DataFrame.
+            ThieuCotError: Khi thiếu cột cần dùng (chưa gọi trung_binh_truot).
         """
-        pass
+        # ===== Kiểm tra đầu vào =====
+        if not isinstance(df, pd.DataFrame) or df.empty:
+            raise DuLieuKhongHopLeError("Bảng giá đầu vào rỗng hoặc không phải DataFrame")
+        cot_can = ["ngay", "ma_chuoi", "nhom_nhien_lieu", "thi_truong", "gia_so_sanh"]
+        thieu = [cot for cot in cot_can if cot not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bảng giá thiếu cột {thieu}; cần gọi trung_binh_truot trước")
 
-    def tinh_ty_so_bien_dong(self) -> pd.DataFrame:
-        """Trả lời Q4: tỷ số tăng/giảm VN so với Mỹ.
+        # Làm trên bản sao để không sửa df của người gọi; đảm bảo cột ngày là kiểu ngày
+        bang = df.copy()
+        bang["ngay"] = pd.to_datetime(bang["ngay"])
+
+        # ===== Lặp từng sự kiện (từ YAML) x từng chuỗi giá =====
+        cac_dong = []
+        for ten_su_kien, khoang in self.cau_hinh["su_kien"].items():
+            bat_dau = pd.Timestamp(khoang["bat_dau"])
+            ket_thuc = pd.Timestamp(khoang["ket_thuc"])
+
+            for ma_chuoi, chuoi in bang.groupby("ma_chuoi"):
+                chuoi = chuoi.sort_values("ngay", kind="mergesort")
+                kq = self._cuc_tri_mot_chuoi(chuoi, bat_dau, ket_thuc)
+
+                # Thông tin chung của chuỗi trong sự kiện này
+                thong_tin_chung = {
+                    "su_kien": ten_su_kien,
+                    "ma_chuoi": ma_chuoi,
+                    "nhom_nhien_lieu": chuoi["nhom_nhien_lieu"].iloc[0],
+                    "thi_truong": chuoi["thi_truong"].iloc[0],
+                    "ngay_moc": kq["ngay_moc"],
+                    "gia_moc": kq["gia_moc"],
+                    "so_quan_sat": kq["so_quan_sat"],
+                }
+
+                # ===== Tách thành 2 dòng: hướng tăng và hướng giảm =====
+                # Để bước sau ghép Mỹ - VN theo su_kien + nhom_nhien_lieu + huong
+                cac_dong.append({**thong_tin_chung, "huong": "tang",
+                                 "muc_pct": kq["tang_pct"],
+                                 "ngay_cuc_tri": kq["ngay_cuc_tri_tang"]})
+                cac_dong.append({**thong_tin_chung, "huong": "giam",
+                                 "muc_pct": kq["giam_pct"],
+                                 "ngay_cuc_tri": kq["ngay_cuc_tri_giam"]})
+
+        return pd.DataFrame(cac_dong)
+
+    def xac_dinh_huong_chinh(self) -> pd.Series:
+        """Xác định hướng chính của Brent (tăng hay giảm) trong từng sự kiện.
+
+        Hướng chính là hướng có mức lớn hơn so với giá Brent ngay trước sự kiện. Q4 dùng nó để
+        chọn số trả lời chính, ví dụ COVID là "giam", Nga - Ukraine là "tang".
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng cực trị Mỹ/VN, mốc, tỷ số và số quan sát.
+            Series index là su_kien, giá trị "tang" hoặc "giam". Sự kiện không đủ dữ liệu Brent
+                thì không có trong Series.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Chọn nguồn VN chính, tính rolling và cực trị; ghép theo sự kiện, nhóm nhiên liệu,
-                hướng; mẫu số 0 hoặc thiếu thì không tính.
+            Không có ngoại lệ riêng; không có Brent thì trả Series rỗng.
         """
-        pass
+        brent = self.bang_gia.lay_gia_dau_tho()
+        if brent.empty:
+            return pd.Series(dtype="object")
+
+        # Brent dùng giá USD gốc theo phiên (không cần quy đổi vì chỉ so % với mốc)
+        brent = brent.assign(ngay=pd.to_datetime(brent["ngay"]), gia_so_sanh=brent["gia_goc"])
+        brent = brent.sort_values("ngay", kind="mergesort")
+
+        # Dùng lại đúng hàm tìm mốc và cực trị của Q4 cho từng sự kiện
+        huong_chinh = {}
+        for ten_su_kien, khoang in self.cau_hinh["su_kien"].items():
+            kq = self._cuc_tri_mot_chuoi(brent, pd.Timestamp(khoang["bat_dau"]),
+                                         pd.Timestamp(khoang["ket_thuc"]))
+            if pd.isna(kq["tang_pct"]) or pd.isna(kq["giam_pct"]):
+                continue  # không đủ dữ liệu Brent -> không chọn hướng
+            huong_chinh[ten_su_kien] = "tang" if kq["tang_pct"] >= kq["giam_pct"] else "giam"
+        return pd.Series(huong_chinh, dtype="object")
+
+    def tinh_ty_so_bien_dong(self) -> pd.DataFrame:
+        """Trả lời Q4: tỷ số tăng/giảm giá Việt Nam so với Mỹ theo từng sự kiện.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Bảng b3, mỗi dòng là một sự kiện + nhóm nhiên liệu + hướng, gồm mốc, cực trị,
+                mức % của Mỹ và VN, số quan sát, ty_so và trang_thai.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi không có giá VN của nguồn chính hoặc ghép bị lệch dòng.
+        """
+        # ===== Lấy giá thành phẩm; VN chỉ giữ nguồn chính (PVOIL) khai báo trong YAML =====
+        nguon_vn = self.cau_hinh["phan_tich"]["nguon_vn_chinh"]
+        gia = self.bang_gia.lay_gia_thanh_pham()
+        la_vn = gia["thi_truong"] == "viet_nam"
+        gia = gia[~la_vn | (gia["nguon"] == nguon_vn)]
+        if not (gia["thi_truong"] == "viet_nam").any():
+            raise DuLieuKhongHopLeError(f"Không có giá Việt Nam của nguồn {nguon_vn}")
+
+        # ===== Dùng lại hai bước trước: làm mượt giá Mỹ rồi tìm cực trị =====
+        cuc_tri = self.tinh_cuc_tri(self.trung_binh_truot(gia))
+
+        # ===== Tách Mỹ và VN, ghép theo khoá sự kiện + nhóm nhiên liệu + hướng =====
+        khoa = ["su_kien", "nhom_nhien_lieu", "huong"]
+        cot_lay = khoa + ["ngay_moc", "gia_moc", "ngay_cuc_tri", "muc_pct", "so_quan_sat"]
+        my = cuc_tri.loc[cuc_tri["thi_truong"] == "my", cot_lay]
+        vn = cuc_tri.loc[cuc_tri["thi_truong"] == "viet_nam", cot_lay]
+        # validate="one_to_one": mỗi khoá chỉ có 1 dòng mỗi bên -> ghép không nhân dòng
+        bang = my.merge(vn, on=khoa, how="outer", suffixes=("_my", "_vn"),
+                        validate="one_to_one")
+        if len(bang) != len(my) or len(bang) != len(vn):
+            raise DuLieuKhongHopLeError("Ghép cực trị Mỹ - VN bị lệch số dòng")
+        bang = bang.rename(columns={"muc_pct_my": "muc_my_pct", "muc_pct_vn": "muc_vn_pct"})
+
+        # ===== Tỷ số = mức VN / mức Mỹ =====
+        # Mỹ biến động dưới ngưỡng (kể cả 0) thì không chia: mẫu số quá nhỏ làm tỷ số phóng đại
+        # (vd Mỹ 0,26% -> tỷ số 6,69). Ngưỡng min_muc_my_pct lấy từ YAML.
+        nguong = self.cau_hinh["phan_tich"]["min_muc_my_pct"]
+        mau_so = bang["muc_my_pct"].where(bang["muc_my_pct"] >= nguong)
+        bang["ty_so"] = bang["muc_vn_pct"] / mau_so
+
+        # ===== Chênh lệch điểm % = mức VN - mức Mỹ (cột phụ, không có mẫu số) =====
+        # Dùng cho các dòng không có tỷ số, vd Mỹ không giảm nhưng VN giảm 8,6% -> +8,6
+        bang["gap_pp"] = bang["muc_vn_pct"] - bang["muc_my_pct"]
+
+        # ===== Trạng thái: cho biết vì sao một dòng không có tỷ số =====
+        bang["trang_thai"] = "ok"
+        bang.loc[bang["muc_my_pct"] < nguong, "trang_thai"] = "mau_so_qua_nho"
+        bang.loc[bang["muc_my_pct"] == 0, "trang_thai"] = "mau_so_bang_0"
+        # Thiếu cực trị một bên thì ghi đè thành không đủ dữ liệu (ưu tiên cao hơn)
+        thieu = bang["muc_my_pct"].isna() | bang["muc_vn_pct"].isna()
+        bang.loc[thieu, "trang_thai"] = "khong_du_du_lieu"
+
+        # ===== Đánh dấu hướng chính của Brent: dòng dùng để trả lời câu hỏi chính =====
+        # Mỗi sự kiện có 2 dòng mỗi nhiên liệu (tăng, giảm); chỉ dòng cùng hướng với Brent
+        # là số chính, dòng còn lại là thông tin phụ
+        huong_chinh = self.xac_dinh_huong_chinh()
+        bang["la_huong_chinh"] = bang["huong"] == bang["su_kien"].map(huong_chinh)
+
+        # ===== Giữ đúng các cột của bảng b3 theo README =====
+        cot_ra = khoa + ["ngay_moc_my", "ngay_moc_vn", "gia_moc_my", "gia_moc_vn",
+                         "ngay_cuc_tri_my", "ngay_cuc_tri_vn", "muc_my_pct", "muc_vn_pct",
+                         "so_quan_sat_my", "so_quan_sat_vn", "ty_so", "gap_pp", "trang_thai",
+                         "la_huong_chinh"]
+        return bang[cot_ra].reset_index(drop=True)
 
     def gia_trung_binh_thang(self) -> pd.DataFrame:
         """Tính giá thành phẩm trung bình từng tháng.
@@ -465,6 +721,10 @@ class PhanTichGia:
 
         Gợi ý triển khai:
             Chọn nguồn VN chính; nhóm theo tháng và chuỗi, dùng VND/lít; giữ đủ lịch tháng.
+            Giá PVOIL là giá có hiệu lực từ ngày đó đến lần điều chỉnh sau: kéo ra theo ngày
+                (set_index("ngay").resample("D").ffill()) rồi mới lấy trung bình tháng, để mức
+                giá áp dụng 14 ngày nặng hơn mức giá áp dụng 1 ngày. Giá EIA lấy trung bình các
+                phiên trong tháng, không ffill.
         """
         pass
 
@@ -494,7 +754,8 @@ class PhanTichGia:
             Không có tham số bổ sung.
 
         Trả về:
-            Bảng tương quan, số cặp tháng và dữ liệu cần cho heatmap.
+            Bảng b4, một dòng mỗi cặp xăng/diesel: chuoi_my, chuoi_vn, pearson_r,
+                pearson_tre_1_thang, so_cap_thang, trang_thai.
 
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
@@ -503,6 +764,39 @@ class PhanTichGia:
         Gợi ý triển khai:
             Tính Pearson trên cặp tháng hợp lệ cho từng nhóm xăng/diesel, kiểm tra số mẫu và
                 chuỗi hằng.
+            pearson_tre_1_thang: Mỹ đi trước 1 tháng, tức corr(thay_doi_my.shift(1), thay_doi_vn).
+                Chỉ mô tả mức đi cùng nhau khi lệch một tháng, không ước lượng độ trễ truyền dẫn.
+        """
+        pass
+
+    def tuong_quan_bat_on(self) -> pd.DataFrame:
+        """Trả lời Q5 phần 2: mức phản ứng của giá VN và giá Mỹ khi bất ổn tăng cao.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Bảng b6, một dòng mỗi chỉ số + nhóm nhiên liệu + thị trường: chi_so, nhom_nhien_lieu,
+                thi_truong, pearson_r, pearson_bo_covid, bien_dong_tb_pct, so_cap_thang,
+                thang_dau, thang_cuoi, trang_thai.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
+                thức.
+
+        Gợi ý triển khai:
+            Dùng lại bảng % thay đổi của thay_doi_gia_theo_thang(); lấy trị tuyệt đối |%| của
+                từng chuỗi (độ lớn biến động, không quan tâm chiều).
+            GPR và VIX: trung bình tháng lấy từ các dòng giá Mỹ (có theo ngày), dùng chung cho
+                cả hai thị trường, tính trên cả giai đoạn.
+            Stringency: mỗi thị trường dùng chỉ số của chính nước đó (cột stringency của dòng
+                thi_truong "my" là USA, "viet_nam" là VNM), chỉ các tháng có dữ liệu (2020-2022),
+                không điền 0.
+            Mỗi dòng: Pearson giữa |%| của chuỗi đó và chỉ số; pearson_bo_covid bỏ các tháng
+                trong phan_tich.thang_kiem_tra_do_vung; bien_dong_tb_pct là trung bình |%| của
+                chuỗi (để so VN với Mỹ lúc bình thường).
+            Áp ngưỡng min_cap_thang và kiểm tra chuỗi hằng như tuong_quan_gia().
+            Không dùng khoảng cách D = |%VN - %Mỹ|: D chủ yếu phản ánh biến động giá Mỹ.
         """
         pass
 
@@ -522,6 +816,11 @@ class PhanTichGia:
         Gợi ý triển khai:
             Gọi các phép phân tích dùng chung; lấy scalar từ bảng kết quả, không hardcode số;
                 chuyển giá trị không xác định thành None.
+            Q1: tỷ số của từng sự kiện (b2). Q2-Q3: pearson_r và pearson_bo_covid từng chỉ số (b5).
+            Q4: chỉ lấy các dòng la_huong_chinh == True của b3 (10 dòng); dòng không phải "ok"
+                ghi chuỗi trang_thai thay cho số.
+            Q5: pearson_r, pearson_tre_1_thang (b4); pearson_r của VN và Mỹ với GPR, VIX và
+                tỷ lệ bien_dong_tb_pct VN / Mỹ (b6).
         """
         pass
 

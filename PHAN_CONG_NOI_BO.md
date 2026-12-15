@@ -9,6 +9,18 @@ Cả ba cùng tham gia từng giai đoạn. Mỗi đầu việc có một ngư�
 
 **Cập nhật phạm vi:** giữ nguyên bốn cửa sổ COVID-19, Nga – Ukraine, Israel – Hamas và Israel – Iran; mở rộng `iran_hormuz_2026` từ 28/02/2026 đến 10/12/2026. Ngày kết thúc là mốc chốt quan sát, không phải ngày khẳng định sự kiện chấm dứt. Nhóm đối chứng gồm các ngày trong phạm vi nghiên cứu ngoài năm cửa sổ. Không thêm mã sự kiện hoặc thay đổi trách nhiệm thành viên.
 
+**Cập nhật câu hỏi (15/12/2026):** nhóm chốt lại câu hỏi chính ba vế và năm câu hỏi nhỏ (bảng đầy đủ ở README, mục Câu hỏi phân tích). Tóm tắt thay đổi so với kế hoạch cũ:
+
+| Câu | Thay đổi | Người làm |
+|---|---|---|
+| Q1 | Giữ phương pháp; thêm bảng GPR, VIX, Stringency trung bình theo sự kiện (cột thêm của b2) | Khoa |
+| Q2 | Thêm VIX bên cạnh GPR; báo thêm r khi bỏ tháng 03–04/2020 | Khoa |
+| Q3 | Giữ nguyên (OxCGRT quốc tế, 2020–2022) | Khoa |
+| Q4 | Giữ tỷ số VN/Mỹ làm số chính; thêm `gap_pp`, trạng thái `mau_so_qua_nho`, cột `la_huong_chinh` (hướng chính của Brent) | Danh (đã làm) |
+| Q5 | Trung bình tháng PVOIL theo số ngày hiệu lực; thêm tương quan trễ 1 tháng; thêm phần so mức phản ứng của VN và Mỹ với GPR, VIX, Stringency của chính nước đó (bảng mới b6) | Đạt |
+
+Không làm: thước đo khoảng cách D = \|%VN − %US\|, chênh lệch có dấu G, PolicyGap (đã kiểm tra: D chủ yếu phản ánh biến động giá Mỹ, r = 0,71 với \|%US\| nhưng 0,11 với \|%VN\|). Không đổi tên bảng b1–b5 và hình H1–H5; chỉ thêm `b6_bien_dong_bat_on.csv`. Phần nạp, làm sạch, ghép không đổi: bảng sạch đã có `gpr`, `vix`, `stringency` theo từng thị trường.
+
 - **Tuần 1:** Thu thập → Nạp → Làm sạch → Hợp nhất → Xuất dữ liệu sạch.
 - **Tuần 2:** Phân tích Q1–Q5 → Biểu đồ → Tích hợp chương trình → Hoàn thiện đầu ra.
 
@@ -156,15 +168,17 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 
 #### `phan_tich.py` — `PhanTichGia`
 
-- [ ] Notebook: thử log return, volatility Brent và Pearson với hai chỉ số bối cảnh.
+- [ ] Notebook: thử log return, volatility Brent và Pearson với ba chỉ số bối cảnh (GPR, VIX, OxCGRT).
 - [ ] `tinh_loi_suat_log()` — tính lợi suất trên giá Brent USD trước khi chia sự kiện; không nối qua phiên lỗi xác định.
 - [ ] `tinh_do_bien_dong()`, `bien_dong_theo_su_kien()` — độ lệch chuẩn mẫu × căn số phiên năm × 100; tỷ số đối chứng (Q1, b2), tính lại theo cửa sổ Hormuz và đối chứng mới; ghi số lợi suất hợp lệ.
-- [ ] `do_bien_dong_theo_thang()`, `tuong_quan_boi_canh()` — Pearson volatility tháng với GPR/OxCGRT, số cặp hợp lệ (Q2–Q3, b5); loại tháng biên không trọn phạm vi (08/2018, 12/2026), không ngoại suy OxCGRT.
+- [ ] **Mới:** thêm vào b2 ba cột `gpr_tb`, `vix_tb`, `stringency_tb` = trung bình chỉ số trên các ngày Brent của từng sự kiện và của đối chứng (`groupby("su_kien")[["gpr", "vix", "stringency"]].mean()`). Mục đích: chứng minh năm cửa sổ là thời kỳ bất ổn và phân loại cú sốc (COVID: VIX cao; bốn sự kiện còn lại: GPR cao).
+- [ ] `do_bien_dong_theo_thang()`, `tuong_quan_boi_canh()` — Pearson volatility tháng với **GPR, VIX** (Q2) và OxCGRT quốc tế (Q3), số cặp hợp lệ (b5); loại tháng biên không trọn phạm vi (08/2018, 12/2026), không ngoại suy OxCGRT.
+- [ ] **Mới:** b5 có thêm cột `pearson_bo_covid` = Pearson khi bỏ tháng 03/2020 và 04/2020 (kiểm tra độ vững; số tính thử: GPR 0,12 → 0,50, OxCGRT 0,28 → −0,01). Không thêm p-value hay khoảng tin cậy (ngoài phạm vi đề).
 
 #### Biểu đồ và tích hợp
 
-- [ ] `VeBieuDo.ve_bien_dong_brent()`, `ve_tuong_quan_boi_canh()` — H2, H3.
-- [ ] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — phục hồi kiểu bảng sạch, tạo đối tượng phân tích và xuất b1–b5.
+- [ ] `VeBieuDo.ve_bien_dong_brent()`, `ve_tuong_quan_boi_canh()` — H2, H3 (H3 có thêm cột VIX).
+- [ ] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — phục hồi kiểu bảng sạch, tạo đối tượng phân tích và xuất b1–b6.
 - [ ] `chay.py`: `_chay_giai_doan()`, `chay_tat_ca()`, `main()` — argparse, logging, exit code, `[xong]`, dùng chung YAML, xuất JSON đúng 13 khóa từ lần chạy hiện tại.
 - [ ] Tests: `test_tinh_volatility_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`; fixture phân tích.
 - [ ] Hoàn thiện `requirements.txt` theo môi trường thực tế và cập nhật lệnh chạy README nếu cần.
@@ -175,17 +189,20 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 
 #### `phan_tich.py` — `PhanTichGia`
 
-- [ ] Notebook: thử rolling giá Mỹ, mốc giá trước sự kiện, cực trị tăng/giảm và tỷ số.
-- [ ] `tinh_phan_tram()` — static method tính phần trăm cho Series, xử lý giá mốc không hợp lệ.
-- [ ] `trung_binh_truot()` — rolling riêng hai chuỗi Mỹ theo VND/lít, đủ số phiên từ YAML; giữ dữ liệu đệm, không rolling VN.
-- [ ] `tinh_cuc_tri()` — tìm mốc trước sự kiện, cực trị tăng/giảm, ngày mốc, ngày cực trị và số quan sát; dùng cửa sổ Hormuz mới đến 10/12/2026, không tự tạo giá thiếu.
-- [ ] `tinh_ty_so_bien_dong()` — ghép sự kiện + nhóm nhiên liệu + chiều biến động; chia VN/Mỹ, xử lý mẫu số 0/thiếu (Q4, b3).
+- [x] Notebook: thử rolling giá Mỹ, mốc giá trước sự kiện, cực trị tăng/giảm và tỷ số.
+- [x] `tinh_phan_tram()` — static method tính phần trăm cho Series, xử lý giá mốc không hợp lệ.
+- [x] `trung_binh_truot()` — rolling riêng hai chuỗi Mỹ theo VND/lít, đủ số phiên từ YAML; giữ dữ liệu đệm, không rolling VN.
+- [x] `tinh_cuc_tri()` — tìm mốc trước sự kiện, cực trị tăng/giảm, ngày mốc, ngày cực trị và số quan sát; dùng cửa sổ Hormuz mới đến 10/12/2026, không tự tạo giá thiếu. Giá VN chỉ cần 1 quan sát trong sự kiện (`min_quan_sat_vn_cuc_tri`), giá Mỹ cần 2.
+- [x] `tinh_ty_so_bien_dong()` — ghép sự kiện + nhóm nhiên liệu + chiều biến động; chia VN/Mỹ, xử lý mẫu số 0/thiếu (Q4, b3). Mỹ dưới `min_muc_my_pct` (2%) thì không chia, ghi `mau_so_qua_nho`.
+- [x] **Mới:** cột phụ `gap_pp` = mức VN − mức Mỹ (điểm %), dùng cho dòng không có tỷ số.
+- [x] **Mới:** `xac_dinh_huong_chinh()` và cột `la_huong_chinh` — hướng chính của Brent trong từng sự kiện; 10 dòng `la_huong_chinh == True` là số trả lời chính của Q4 (Đạt dùng cho `tom_tat.json`).
 
 #### Biểu đồ và tài liệu dữ liệu
 
-- [ ] `VeBieuDo.ve_ty_so_bien_dong()` — H4, grouped bar tăng/giảm Mỹ–VN.
-- [ ] Test `test_tra_loi_cau_hoi_mau_so_bang_0()`; bổ sung ca thiếu mốc hoặc không có biến động cùng hướng nếu cần.
-- [ ] `tai_lieu/tu_dien_du_lieu.md` — cột, đơn vị, miền giá trị, khóa của raw/clean và bảng kết quả; cập nhật độ phủ thực tế từng nguồn và mốc chốt nghiên cứu.
+- [x] `VeBieuDo.ve_ty_so_bien_dong()` — H4, grouped bar tăng/giảm Mỹ–VN; ★ đánh dấu hướng chính, ghi chênh lệch điểm % khi không có tỷ số.
+- [x] Tests Q4/H4: `test_tinh_cuc_tri_vn_mot_quan_sat()`, `test_tinh_ty_so_bien_dong_mau_so_qua_nho()`, `test_tinh_ty_so_bien_dong_gap_va_huong_chinh()`, `test_ve_ty_so_bien_dong_tao_png()`, `test_ve_ty_so_bien_dong_bang_rong()`.
+- [ ] Test `test_tra_loi_cau_hoi_mau_so_bang_0()` — làm sau khi Đạt xong `tra_loi_cau_hoi()`.
+- [x] `tai_lieu/tu_dien_du_lieu.md` — thêm mục bảng kết quả b3. [ ] Bổ sung b2, b4–b6 khi các bảng đó có.
 
 <a name="tuan-2-03"></a>
 
@@ -195,14 +212,15 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 
 - [ ] Notebook: thử trung bình tháng, lịch tháng đầy đủ, phần trăm thay đổi và Pearson Mỹ–VN.
 - [ ] `thong_ke_mo_ta()` — groupby theo yêu cầu, count/mean/median/min/max/std (b1).
-- [ ] `gia_trung_binh_thang()`, `thay_doi_gia_theo_thang()` — chọn PVOIL làm chuỗi VN chính, reindex lịch tháng, `pct_change(fill_method=None)`, loại tháng biên không trọn (08/2018, 12/2026).
-- [ ] `tuong_quan_gia()` — Pearson hai cặp sản phẩm, số cặp hợp lệ, xử lý thiếu mẫu/chuỗi hằng (Q5, b4).
-- [ ] `tra_loi_cau_hoi()` — gom kết quả Q1–Q5 thành dict giá trị vô hướng, kết quả không xác định dùng chuỗi trạng thái phù hợp theo README; CSV giữ NA.
+- [ ] `gia_trung_binh_thang()`, `thay_doi_gia_theo_thang()` — chọn PVOIL làm chuỗi VN chính, reindex lịch tháng, `pct_change(fill_method=None)`, loại tháng biên không trọn (08/2018, 12/2026). **Mới:** giá PVOIL là giá có hiệu lực đến lần điều chỉnh sau, nên kéo ra theo ngày (`resample("D").ffill()`) rồi mới lấy trung bình tháng.
+- [ ] `tuong_quan_gia()` — Pearson hai cặp sản phẩm, số cặp hợp lệ, xử lý thiếu mẫu/chuỗi hằng (Q5, b4). **Mới:** thêm Pearson trễ 1 tháng (Mỹ đi trước: `shift(1)` chuỗi Mỹ).
+- [ ] **Mới:** phương thức `tuong_quan_bat_on()` (Q5, b6) — Pearson của \|%US\| và \|%VN\| theo tháng với GPR, VIX (cả giai đoạn, trung bình tháng lấy từ dòng giá Mỹ, dùng chung hai nước) và Stringency của chính nước đó (USA cho Mỹ, VNM cho VN; chỉ 2020–2022). Thêm dòng trung bình \|%VN\| / \|%US\| (mốc lúc bình thường) và r khi bỏ 03–04/2020. Dùng lại bảng tháng của `thay_doi_gia_theo_thang()`; thêm 1–2 test.
+- [ ] `tra_loi_cau_hoi()` — gom kết quả Q1–Q5 thành dict giá trị vô hướng, kết quả không xác định dùng chuỗi trạng thái phù hợp theo README; CSV giữ NA. Q4 lấy các dòng `la_huong_chinh == True` của b3; Q5 lấy cả b4 và b6.
 - [ ] Public `tong_hop()`, `tra_loi_cau_hoi()`.
 
 #### Biểu đồ và tích hợp
 
-- [ ] `VeBieuDo.ve_dien_bien_gia()`, `ve_tuong_quan_gia()` — H1, H5; lấy giới hạn trục thời gian và cửa sổ sự kiện từ YAML.
+- [ ] `VeBieuDo.ve_dien_bien_gia()`, `ve_tuong_quan_gia()` — H1, H5; lấy giới hạn trục thời gian và cửa sổ sự kiện từ YAML. **Mới:** H5 là heatmap từ b6 — dòng là chỉ số (GPR, VIX, Stringency), cột là xăng Mỹ, xăng VN, diesel Mỹ, diesel VN; hai cột Mỹ và VN đứng cạnh nhau để thấy khác biệt.
 - [ ] `VeBieuDo.ve_tat_ca()`; public `ve_bieu_do()` — gọi đủ năm hình, PNG ≥150 dpi, đóng figure, trả list Path.
 - [ ] CLI `chay_bieu_do()` — đọc bảng sạch, dùng YAML và xuất năm hình.
 - [ ] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_thang_bi_khuyet()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
@@ -213,7 +231,7 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 
 ```text
 ket_qua/
-├── bang/       # b1–b5 + audit a1
+├── bang/       # b1–b6 + audit a1
 ├── hinh/       # H1–H5
 ├── tom_tat.json
 └── nhat_ky.log
@@ -229,9 +247,9 @@ Hoàn thành danh sách 24 test đề xuất của cả project theo README, ch�
 
 | MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit |
 |---|---|---|---:|
-| 24280078 | Phạm Minh Khoa | T1: `CauHinh`, `NguonDuLieu`, ngoại lệ, `NapEIA`, `BoNapDuLieu`, điều phối `LamSachDuLieu`, CLI nạp/clean. T2: Q1–Q3, H2/H3, CLI tổng hợp, tests. | — |
-| | Danh | T1: `NapGiaVietNam`, thao tác `LamSachDuLieu`, `BangGia`. T2: Q4, H4, từ điển dữ liệu, tests. | — |
-| | Đạt | T1: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED`, `GhepDuLieu`. T2: Q5, thống kê/tổng hợp, H1/H5, CLI biểu đồ, tests. | — |
+| 24280078 | Phạm Minh Khoa | T1: `CauHinh`, `NguonDuLieu`, ngoại lệ, `NapEIA`, `BoNapDuLieu`, điều phối `LamSachDuLieu`, CLI nạp/clean. T2: Q1–Q3 (GPR, VIX, OxCGRT), H2/H3, CLI tổng hợp, tests. | — |
+| | Danh | T1: `NapGiaVietNam`, thao tác `LamSachDuLieu`, `BangGia`. T2: Q4 (tỷ số, `gap_pp`, hướng chính), H4, từ điển dữ liệu, tests. | — |
+| | Đạt | T1: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED`, `GhepDuLieu`. T2: Q5 (cùng chiều, trễ 1 tháng, mức phản ứng với bất ổn — b6), thống kê/tổng hợp, H1/H5, CLI biểu đồ, tests. | — |
 
 > Hai tuần trên là kế hoạch hoàn thành code, không thay thế quy định tối thiểu 10 commit/người rải đều bốn tuần của đề bài (mục 5.8). Khi nộp, cập nhật MSSV, họ tên, số commit thực tế; giữ bảng bốn cột theo yêu cầu và chuyển checklist sang tài liệu kế hoạch riêng nếu cần bản `PHAN_CONG.md` chỉ chứa bảng.
 
