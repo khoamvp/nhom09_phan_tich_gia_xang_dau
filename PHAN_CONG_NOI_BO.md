@@ -180,7 +180,7 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 - [ ] `VeBieuDo.ve_bien_dong_brent()`, `ve_tuong_quan_boi_canh()` — H2, H3 (H3 có thêm cột VIX).
 - [ ] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — phục hồi kiểu bảng sạch, tạo đối tượng phân tích và xuất b1–b6.
 - [ ] `chay.py`: `_chay_giai_doan()`, `chay_tat_ca()`, `main()` — argparse, logging, exit code, `[xong]`, dùng chung YAML, xuất JSON đúng 13 khóa từ lần chạy hiện tại.
-- [ ] Tests: `test_tinh_volatility_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`; fixture phân tích.
+- [ ] Tests (khối code soạn sẵn trong tệp `Khoa_test_phan_tich.py` Danh gửi; thay mục "3. KHOA" trong `tests/test_phan_tich.py`): `test_tinh_do_bien_dong_tinh_tay()`, `test_bien_dong_theo_su_kien_ty_so()`, `test_tuong_quan_boi_canh_bo_covid()`.
 - [ ] Hoàn thiện `requirements.txt` theo môi trường thực tế và cập nhật lệnh chạy README nếu cần.
 
 <a name="tuan-2-02"></a>
@@ -200,8 +200,9 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 #### Biểu đồ và tài liệu dữ liệu
 
 - [x] `VeBieuDo.ve_ty_so_bien_dong()` — H4, grouped bar tăng/giảm Mỹ–VN; ★ đánh dấu hướng chính, ghi chênh lệch điểm % khi không có tỷ số.
-- [x] Tests Q4/H4: `test_tinh_cuc_tri_vn_mot_quan_sat()`, `test_tinh_ty_so_bien_dong_mau_so_qua_nho()`, `test_tinh_ty_so_bien_dong_gap_va_huong_chinh()`, `test_ve_ty_so_bien_dong_tao_png()`, `test_ve_ty_so_bien_dong_bang_rong()`.
-- [ ] Test `test_tra_loi_cau_hoi_mau_so_bang_0()` — làm sau khi Đạt xong `tra_loi_cau_hoi()`.
+- [x] Viết lại `tests/test_phan_tich.py`, `tests/test_bieu_do.py` theo mục từng thành viên; hàm phụ dùng chung `tao_dong_gia()`, `lay_dong()`.
+- [x] Tests BangGia/Q4/H4: `test_tach_bang_gia()`, `test_tinh_phan_tram()`, `test_tinh_cuc_tri_tinh_tay()` (gồm ca VN 1 quan sát), `test_tinh_ty_so_bien_dong_mau_so_bang_0()`, `test_tinh_ty_so_bien_dong_mau_so_qua_nho()`, `test_tinh_ty_so_bien_dong_gap_va_huong_chinh()`, `test_ve_ty_so_bien_dong_tao_png()`, `test_ve_ty_so_bien_dong_bang_rong()`.
+- Bỏ `test_tra_loi_cau_hoi_mau_so_bang_0()`: trường hợp mẫu số 0 đã kiểm ngay trong hàm Q4.
 - [x] `tai_lieu/tu_dien_du_lieu.md` — thêm mục bảng kết quả b3. [ ] Bổ sung b2, b4–b6 khi các bảng đó có.
 
 <a name="tuan-2-03"></a>
@@ -223,7 +224,7 @@ Hoàn thành 3 test nạp, các test làm sạch/ghép và test tách bảng the
 - [ ] `VeBieuDo.ve_dien_bien_gia()`, `ve_tuong_quan_gia()` — H1, H5; lấy giới hạn trục thời gian và cửa sổ sự kiện từ YAML. **Mới:** H5 là heatmap từ b6 — dòng là chỉ số (GPR, VIX, Stringency), cột là xăng Mỹ, xăng VN, diesel Mỹ, diesel VN; hai cột Mỹ và VN đứng cạnh nhau để thấy khác biệt.
 - [ ] `VeBieuDo.ve_tat_ca()`; public `ve_bieu_do()` — gọi đủ năm hình, PNG ≥150 dpi, đóng figure, trả list Path.
 - [ ] CLI `chay_bieu_do()` — đọc bảng sạch, dùng YAML và xuất năm hình.
-- [ ] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_thang_bi_khuyet()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
+- [ ] Tests (khối code soạn sẵn trong tệp `Dat_test_phan_tich.py`, `Dat_test_bieu_do.py` Danh gửi; thay mục "4. ĐẠT" trong `tests/test_phan_tich.py` và mục "ĐẠT" trong `tests/test_bieu_do.py`): `test_tong_hop()`, `test_gia_trung_binh_thang_theo_ngay_hieu_luc()`, `test_thay_doi_gia_theo_thang_bi_khuyet()`, `test_tuong_quan_gia()`, `test_tuong_quan_bat_on()`, `test_tra_loi_cau_hoi()` (chuyển từ Khoa sang vì `tra_loi_cau_hoi()` là hàm của Đạt), `test_ve_tuong_quan_gia_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
 
 <a name="tuan-2-04"></a>
 
