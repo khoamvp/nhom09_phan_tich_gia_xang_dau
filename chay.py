@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-
+import json
+import time
+import numpy as np
 import pandas as pd
 
 from src.gia_xang_dau.cau_hinh import CauHinh
@@ -185,10 +187,20 @@ def _tao_phan_tich(cau_hinh: CauHinh) -> PhanTichGia:
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
 
-    Gợi ý triển khai:
-        Đọc processed đúng kiểu ngày/số và truyền chung cấu hình; không đọc mạng.
     """
-    pass
+    tep = Path(__file__).resolve().parent / cau_hinh["duong_dan"]["bang_sach"]
+    try:
+        df = pd.read_csv(tep)
+        # Phuc hoi kieu so; BangGia se phuc hoi kieu ngay
+        for cot in [
+            "gia_goc", "ty_gia", "gia_vnd_lit", "gpr",
+            "vix", "stringency", "so_quoc_gia", "nam"
+        ]:
+            if cot in df:
+                df[cot] = pd.to_numeric(df[cot])
+    except (OSError, ValueError) as loi:
+        raise DoAnError(f"Không đọc được bảng sạch {tep}: {loi}") from loi
+    return PhanTichGia(BangGia(df, cau_hinh), cau_hinh)
 
 
 def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
@@ -207,7 +219,34 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
         Gọi các phép Q1–Q5; lưu bảng b1–b6 theo tên tệp trong bang_ket_qua của YAML (b6 là
             tuong_quan_bat_on()), lấy kết quả scalar.
     """
-    pass
+    phan_tich = _tao_phan_tich(cau_hinh)
+    thu_muc = Path(__file__).resolve().parent / cau_hinh["duong_dan"]["bang_ket_qua"]
+    ten_tep = cau_hinh["bang_ket_qua"]
+    # Anh xa ten bang voi phuong thuc phan tich tuong ung
+    cac_ham = {
+        "mo_ta": lambda: phan_tich.thong_ke_mo_ta(
+            cau_hinh["phan_tich"]["nhom_mo_ta"]
+        ),
+        "bien_dong": phan_tich.bien_dong_theo_su_kien,
+        "ty_so": phan_tich.tinh_ty_so_bien_dong,
+        "tuong_quan_gia": phan_tich.tuong_quan_gia,
+        "tuong_quan_boi_canh": phan_tich.tuong_quan_boi_canh,
+        "bat_on": phan_tich.tuong_quan_bat_on
+    }
+    cac_bang = {}
+    for ten, ham in cac_ham.items():
+        bang = ham()
+        if not isinstance(bang, pd.DataFrame) or bang.empty:
+            raise DoAnError(f"Chưa có bảng kết quả hợp lệ: {ten_tep[ten]}")
+        cac_bang[ten] = bang
+    ket_qua = phan_tich.tra_loi_cau_hoi()
+    if not isinstance(ket_qua, dict) or len(ket_qua) < 3:
+        raise DoAnError("Chưa có kết quả tổng hợp Q1–Q5 hợp lệ")
+    # Chi luu khi da tinh xong ca sau bang va ket qua tong hop
+    for ten, bang in cac_bang.items():
+        _luu_csv(bang, thu_muc / ten_tep[ten])
+
+    return ket_qua
 
 
 def chay_bieu_do(cau_hinh: CauHinh) -> list[Path]:
@@ -240,11 +279,29 @@ def _chay_giai_doan(ten: str, cau_hinh: CauHinh) -> object:
 
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    Gợi ý triển khai:
-        Chọn hàm tương ứng, ghi log thời điểm và số dòng; chỉ in [xong] khi thực sự thành công.
     """
-    pass
+    cac_ham = {
+        "nap": chay_nap,
+        "lam-sach": chay_lam_sach,
+        "phan-tich": chay_phan_tich,
+        "bieu-do": chay_bieu_do
+    }
+    if ten not in cac_ham:
+        raise DoAnError(f"Giai đoạn không hợp lệ: {ten}")
+    bat_dau = time.perf_counter()
+    logger.info("Bắt đầu giai đoạn %s", ten)
+    ket_qua = cac_ham[ten](cau_hinh)
+    # Khong bao thanh cong neu giai doan chua co ket qua
+    if ket_qua is None:
+        raise DoAnError(f"Giai đoạn {ten} chưa triển khai hoặc không có kết quả")
+    logger.info(
+        "Hoàn thành %s: %d phần tử, %.2f giây",
+        ten,
+        len(ket_qua),
+        time.perf_counter() - bat_dau
+    )
+    print(f"[xong] {ten}")
+    return ket_qua
 
 
 def chay_tat_ca(cau_hinh: CauHinh) -> None:
@@ -258,79 +315,116 @@ def chay_tat_ca(cau_hinh: CauHinh) -> None:
 
     Ngoại lệ:
         DoAnError: Khi giai đoạn không hoàn thành; main xử lý ở ranh giới CLI.
-
-    Gợi ý triển khai:
-        Dùng chung cấu hình, chạy các giai đoạn theo thứ tự, tổng hợp tom_tat.json đúng 13 khóa,
-            không dùng kết quả cũ khi lỗi.
     """
-    pass
+    bat_dau = time.perf_counter()
+    goc = Path(__file__).resolve().parent
+    duong_dan = cau_hinh["duong_dan"]
+    # Chay lan luot cac giai doan voi cung mot cau hinh
+    df_tho = _chay_giai_doan("nap", cau_hinh)
+    df_sach = _chay_giai_doan("lam-sach", cau_hinh)
+    ket_qua = _chay_giai_doan("phan-tich", cau_hinh)
+    hinh = _chay_giai_doan("bieu-do", cau_hinh)
+    # Tinh thong ke lam sach tu du lieu cua lan chay hien tai
+    df_raw = pd.read_csv(goc / duong_dan["interim"],dtype=str,keep_default_na=False)
+    thong_ke = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh)).thong_ke_lam_sach(df_raw, df_sach)
+    # Chuyen kieu NumPy sang kieu Python de ghi JSON
+    ket_qua = {
+        k: v.item() if isinstance(v, np.generic) else v
+        for k, v in ket_qua.items()
+    }
+    # JSON khong chap nhan NaN va Infinity theo hop dong dau ra
+    ket_qua = {
+        k: "khong_du_du_lieu"
+        if v is None or (isinstance(v, float) and not np.isfinite(v))
+        else v
+        for k, v in ket_qua.items()
+    }
+    if any(not isinstance(v, (int, float, str)) for v in ket_qua.values()):
+        raise DoAnError("Kết quả tóm tắt phải là giá trị vô hướng")
+
+    # Tong hop dung 13 khoa theo hop dong cua project
+    tom_tat = {
+        "nhom": cau_hinh["nhom"],
+        "thanh_vien": cau_hinh["thanh_vien"],
+        "cau_hoi": cau_hinh["cau_hoi"],
+        "nguon_du_lieu": list(cau_hinh["nguon"]),
+        "so_dong_tho": len(df_tho),
+        "so_dong_sach": len(df_sach),
+        "thong_ke_lam_sach": {
+            k: int(thong_ke[k])
+            for k in cau_hinh["schema"]["audit"]
+        },
+        "ket_qua": ket_qua,
+        "hinh": [
+            str(Path(p).resolve().relative_to(goc))
+            for p in hinh
+        ],
+        "bang": [
+            str(Path(duong_dan["bang_ket_qua"]) / ten)
+            for ten in cau_hinh["bang_ket_qua"].values()
+        ] + [duong_dan["audit"]],
+        "seed": cau_hinh.seed,
+        "phien_ban_python": sys.version.split()[0],
+        "thoi_gian_chay_giay": round(time.perf_counter() - bat_dau, 3)
+    }
+
+    tep = goc / duong_dan["tom_tat"]
+
+    try:
+        noi_dung = json.dumps(
+            tom_tat,
+            ensure_ascii=False,
+            allow_nan=False,
+            indent=2
+        )
+
+        tep.parent.mkdir(parents=True, exist_ok=True)
+        tep.write_text(noi_dung + "\n", encoding="utf-8")
+
+    except (OSError, ValueError, TypeError) as loi:
+        raise DoAnError(f"Không lưu được tóm tắt {tep}: {loi}") from loi
+
+    logger.info("Đã lưu tóm tắt tại %s", tep)
+    
 
 
 def main() -> int:
-    """Điểm vào CLI, điều phối giai đoạn và xử lý ngoại lệ."""
-
-    bo_tham_so = argparse.ArgumentParser(
-        description="Phân tích biến động giá xăng dầu"
-    )
-
+    """Điểm vào CLI, điều phối giai đoạn và xử lý ngoạ lệ."""
+    bo_tham_so = argparse.ArgumentParser(description="Phân tích biến động giá xăng dầu")
     bo_tham_so.add_argument(
         "--giai-doan",
         choices=["nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca"],
-        default="tat-ca",
+        default="tat-ca"
     )
-
-    bo_tham_so.add_argument(
-        "--cau-hinh",
-        default="cau_hinh.yaml"
-    )
-
+    bo_tham_so.add_argument("--cau-hinh", default="cau_hinh.yaml")
     tham_so = bo_tham_so.parse_args()
-
     goc = Path(__file__).resolve().parent
-
     try:
-        # 1. Kiểm tra giai đoạn đã triển khai
-        if tham_so.giai_doan not in ("nap", "lam-sach"):
-            raise DoAnError(
-                f"Chưa triển khai giai đoạn: {tham_so.giai_doan}"
-            )
-
-        # 2. Đọc cấu hình
+        # 1. Doc cau hinh
         tep_cau_hinh = goc / tham_so.cau_hinh
         cau_hinh = CauHinh.tu_tep(tep_cau_hinh)
-
-        # 3. Thiết lập logging
-        tep_log = goc / "ket_qua" / "nhat_ky.log"
+        # 2. Thiet lap logging
+        tep_log = goc / cau_hinh["duong_dan"]["nhat_ky"]
         tep_log.parent.mkdir(parents=True, exist_ok=True)
-
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s - %(levelname)s - %(message)s",
             handlers=[
-                logging.FileHandler(
-                    tep_log,
-                    encoding="utf-8"
-                ),
+                logging.FileHandler(tep_log, encoding="utf-8"),
                 logging.StreamHandler()
             ]
         )
-
-        # 4. Chạy giai đoạn tương ứng
-        if tham_so.giai_doan == "nap":
-            chay_nap(cau_hinh)
-
-        elif tham_so.giai_doan == "lam-sach":
-            chay_lam_sach(cau_hinh)
-
-        # 5. Thông báo thành công
-        print(f"[xong] {tham_so.giai_doan}")
-
+        # 3. Chay giai doan tuong ung
+        if tham_so.giai_doan == "tat-ca":
+            chay_tat_ca(cau_hinh)
+            print("[xong] tat-ca")
+        else:
+            _chay_giai_doan(tham_so.giai_doan, cau_hinh)
         return 0
-
+    
     except DoAnError as err:
         logger.error("%s", err)
         return 1
-
     except Exception as err:
         logger.error("Lỗi không dự kiến: %s", err)
         return 1
