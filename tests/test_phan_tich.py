@@ -13,6 +13,7 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -277,22 +278,136 @@ def test_tinh_ty_so_bien_dong_gap_va_huong_chinh() -> None:
 # 3. KHOA: Q1-Q3
 # =====================================================================================
 
-@pytest.mark.skip(reason="Khoa chưa cài đặt Q1")
 def test_tinh_do_bien_dong_tinh_tay() -> None:
-    """Khoa: lợi suất log và độ biến động quy năm đúng số tính tay."""
-    pass
+    """Log Return và Volatility quy năm khớp kết quả tính tay."""
+    phan_tich = PhanTichGia(None, CAU_HINH)
+    df = pd.DataFrame({
+        "ngay": pd.to_datetime(["2022-01-03", "2022-01-04", "2022-01-05"]),
+        "gia_goc": [100.0, 110.0, 99.0]
+    })
+    loi_suat = phan_tich.tinh_loi_suat_log(df)["log_return"]
+    assert pd.isna(loi_suat.iloc[0])
+    assert loi_suat.iloc[1] == pytest.approx(math.log(1.1))
+    assert loi_suat.iloc[2] == pytest.approx(math.log(0.9))
+
+    # Giá lỗi không được nối với phiên hợp lệ kế tiếp.
+    df_loi = pd.DataFrame({
+        "ngay": pd.date_range("2022-01-03", periods=4),
+        "gia_goc": [100.0, 110.0, 0.0, 121.0]
+    })
+    loi_suat_loi = phan_tich.tinh_loi_suat_log(df_loi)["log_return"]
+    assert pd.isna(loi_suat_loi.iloc[2]) and pd.isna(loi_suat_loi.iloc[3])
+
+    # Phương sai mẫu = 0,00025; Volatility = std mẫu × căn số phiên năm × 100.
+    mau = pd.Series([0.01, -0.01, 0.02, 0.0, -0.02])
+    ky_vong = math.sqrt(0.00025) * math.sqrt(CAU_HINH["phan_tich"]["so_phien_nam"]) * 100
+    assert phan_tich.tinh_do_bien_dong(mau) == pytest.approx(ky_vong)
+    assert math.isnan(phan_tich.tinh_do_bien_dong(pd.Series([0.01])))
 
 
-@pytest.mark.skip(reason="Khoa chưa cài đặt Q1")
 def test_bien_dong_theo_su_kien_ty_so() -> None:
-    """Khoa: sự kiện biến động gấp đôi đối chứng -> tỷ số 2; trung bình GPR theo sự kiện."""
-    pass
+    """COVID có lợi suất gấp đôi đối chứng; kiểm tra tỷ số và GPR trung bình."""
+    a, gia, ngay = 0.01, 100.0, pd.Timestamp("2019-03-04")
+    cac_dong = []
+
+    # Nhóm đối chứng: 6 lợi suất luân phiên +a, -a.
+    dong = tao_dong_gia(ngay, "brent", gia)
+    dong["gpr"] = 100.0
+    cac_dong.append(dong)
+    for r in [a, -a, a, -a, a, -a]:
+        ngay += pd.Timedelta(days=1)
+        gia *= math.exp(r)
+        dong = tao_dong_gia(ngay, "brent", gia)
+        dong["gpr"] = 100.0
+        cac_dong.append(dong)
+
+    # COVID: 6 lợi suất luân phiên +2a, -2a.
+    ngay = pd.Timestamp("2020-02-02")
+    for r in [2*a, -2*a, 2*a, -2*a, 2*a, -2*a]:
+        ngay += pd.Timedelta(days=1)
+        gia *= math.exp(r)
+        dong = tao_dong_gia(ngay, "brent", gia)
+        dong["gpr"] = 300.0
+        cac_dong.append(dong)
+
+    bang_gia = BangGia(pd.DataFrame(cac_dong), CAU_HINH)
+    b2 = PhanTichGia(bang_gia, CAU_HINH).bien_dong_theo_su_kien()
+    ma_doi_chung = CAU_HINH["phan_tich"]["ma_doi_chung"]
+    doi_chung = b2[b2["su_kien"] == ma_doi_chung].iloc[0]
+    covid = b2[b2["su_kien"] == "covid_2020"].iloc[0]
+
+    vol_doi_chung = (
+        math.sqrt(6 * a**2 / 5)
+        * math.sqrt(CAU_HINH["phan_tich"]["so_phien_nam"])
+        * 100
+    )
+    assert doi_chung["volatility_pct"] == pytest.approx(vol_doi_chung)
+    assert covid["volatility_pct"] == pytest.approx(2 * vol_doi_chung)
+    assert covid["so_loi_suat"] == 6 and covid["so_lan"] == pytest.approx(2.0)
+    assert covid["gpr_tb"] == pytest.approx(300.0)
+    assert doi_chung["gpr_tb"] == pytest.approx(100.0)
+
+    # Sự kiện không có dữ liệu vẫn phải có dòng và không có tỷ số.
+    israel_iran = b2[b2["su_kien"] == "israel_iran_2025"].iloc[0]
+    assert israel_iran["so_loi_suat"] == 0
+    assert pd.isna(israel_iran["so_lan"])
+    assert israel_iran["trang_thai"] != "ok"
 
 
-@pytest.mark.skip(reason="Khoa chưa cài đặt Q2-Q3")
+# Bảng tháng giả Q2-Q3: 24 tháng; OxCGRT chỉ có dữ liệu trong năm 2020.
+# Dùng PeriodIndex và tên cột giống đầu ra do_bien_dong_theo_thang().
+BANG_THANG_Q2 = pd.DataFrame(
+    {
+        "volatility_brent": [
+            20, 22, 18, 25, 19, 23, 21, 24, 20, 26, 22, 25,
+            18, 25, 90, 120, 40, 30, 26, 24, 22, 21, 23, 25
+        ],
+        "gpr_tb": [
+            100, 120, 110, 105, 115, 130, 125, 118, 140, 135, 128, 150,
+            110, 105, 90, 85, 115, 130, 125, 118, 140, 135, 128, 150
+        ],
+        "vix_tb": [
+            14, 15, 16, 20, 18, 22, 21, 19, 23, 25, 22, 24,
+            16, 20, 60, 45, 30, 28, 25, 24, 27, 30, 22, 21
+        ],
+        "stringency_tb": [np.nan] * 12 + [10, 20, 70, 80, 70, 60, 55, 60, 65, 70, 72, 75]
+    },
+    index=pd.period_range("2019-01", "2020-12", freq="M")
+)
+
+
+class PhanTichThangMau(PhanTichGia):
+    """Dùng bảng tháng dựng sẵn để kiểm thử riêng phép tính Pearson."""
+
+    def do_bien_dong_theo_thang(self) -> pd.DataFrame:
+        return BANG_THANG_Q2.copy()
+
+
 def test_tuong_quan_boi_canh_bo_covid() -> None:
-    """Khoa: Pearson với GPR, VIX, OxCGRT; thêm hệ số khi bỏ 03-04/2020."""
-    pass
+    """Pearson khớp pandas; kiểm tra bỏ 02–06/2020 và ngưỡng mẫu OxCGRT."""
+    b5 = PhanTichThangMau(None, CAU_HINH).tuong_quan_boi_canh()
+    bang = BANG_THANG_Q2
+    bang_bo_covid = bang.drop(pd.period_range("2020-02", "2020-06", freq="M"), errors="ignore")
+
+    # GPR và VIX có 24 cặp toàn kỳ, còn 19 cặp sau khi bỏ 5 tháng COVID.
+    for chi_so, cot in [("gpr", "gpr_tb"), ("vix", "vix_tb")]:
+        dong = b5[b5["chi_so"] == chi_so].iloc[0]
+        assert dong["so_cap_thang"] == 24
+        assert dong["so_cap_thang_bo_covid"] == 19
+        assert dong["pearson_r"] == pytest.approx(bang["volatility_brent"].corr(bang[cot]))
+        assert dong["pearson_bo_covid"] == pytest.approx(
+            bang_bo_covid["volatility_brent"].corr(bang_bo_covid[cot])
+        )
+
+    # OxCGRT chỉ có 12 tháng; sau khi bỏ COVID còn 7 cặp, dưới ngưỡng 12.
+    stringency = b5[b5["chi_so"] == "stringency"].iloc[0]
+    assert stringency["so_cap_thang"] == 12
+    assert stringency["so_cap_thang_bo_covid"] == 7
+    assert stringency["pearson_r"] == pytest.approx(
+        bang["volatility_brent"].corr(bang["stringency_tb"])
+    )
+    assert pd.isna(stringency["pearson_bo_covid"])
+    assert stringency["trang_thai_bo_covid"] == "khong_du_du_lieu"
 
 
 # =====================================================================================
