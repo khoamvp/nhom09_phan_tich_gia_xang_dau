@@ -1974,7 +1974,7 @@ Kiểm tra thêm: `merge_asof` không dùng tỷ giá tương lai; join N:1 khô
 
 <a name="moi-truong-02-01"></a>
 
-#### Danh sách 34 test
+#### Danh sách 24 test đề xuất
 
 | Tệp test | Hàm test | Điều cần kiểm |
 |---|---|---|
@@ -1993,25 +1993,28 @@ Kiểm tra thêm: `merge_asof` không dùng tỷ giá tương lai; join N:1 khô
 | | `test_lam_sach_khong_dung_ty_gia_tuong_lai` | Backward, không dùng tỷ giá tương lai |
 | | `test_lam_sach_vix_thieu_giu_nan` | VIX thiếu giữ NaN, không mất dòng giá |
 | | `test_lam_sach_oxcgrt_thieu_thi_truong` | Có USA nhưng thiếu VNM: giữ NaN cho VN, Mỹ và Brent vẫn đúng; không mất dòng giá |
-| `test_phan_tich.py` | `test_tach_bang_gia` | Dầu thô/thành phẩm, VN/thế giới tách đúng; giữ dữ liệu đệm; thiếu cột, trùng khóa báo lỗi |
-| | `test_tinh_phan_tram` | Mốc 100: 110 → +10%, 80 → −20%; mốc 0, âm, NaN báo lỗi |
-| | `test_tinh_cuc_tri_tinh_tay` | Mốc 100, giá 110/80/100 → tăng 10%, giảm 20%; VN 1 lần điều chỉnh vẫn tính; không sửa input |
-| | `test_tinh_ty_so_bien_dong_mau_so_bang_0` | Mỹ = 0 thì không chia, `mau_so_bang_0`, không có vô cực |
-| | `test_tinh_ty_so_bien_dong_mau_so_qua_nho` | Mỹ 0,5% (< 2%) thì không chia, `mau_so_qua_nho` |
+| `test_phan_tich.py` | `test_tong_hop_hop_le` | Count, mean, median đúng theo nhóm |
+| | `test_tong_hop_thieu_cot` | `ThieuCotError` |
+| | `test_tra_loi_cau_hoi_hop_le` | Đối chiếu Q1–Q5 với số tính tay |
+| | `test_tra_loi_cau_hoi_mau_so_bang_0` | Không chia 0, không xuất Infinity |
+| | `test_tinh_volatility_tinh_tay` | Log return, `ddof=1`, sqrt(252), sự kiện |
+| | `test_tuong_quan_gia_thang_bi_khuyet` | Không nối qua tháng thiếu |
+| | `test_tach_bang_gia` | Hai lát cắt hợp lại đúng bảng chung |
+| `test_bieu_do.py` | `test_ve_bieu_do_tao_png` | 5 tệp PNG có thật trong `tmp_path` |
+| | `test_ve_bieu_do_du_lieu_rong` | Ngoại lệ đúng, không sinh hình giả |
+
+Kiểm thử bổ sung cho Q4 và H4 (đã viết):
+
+| Tệp test | Hàm test | Điều cần kiểm |
+|---|---|---|
+| `test_phan_tich.py` | `test_tinh_phan_tram_moc_khong_hop_le` | % tính tay đúng; mốc 0, âm, NaN báo lỗi |
+| | `test_tinh_cuc_tri_tinh_tay` | Mốc 100, giá 110/80/100 → tăng 10%, giảm 20% |
+| | `test_tinh_ty_so_bien_dong_mau_so_bang_0` | Mỹ = 0 thì không chia, trạng thái `mau_so_bang_0` |
+| | `test_tinh_cuc_tri_vn_mot_quan_sat` | VN chỉ 1 lần điều chỉnh trong sự kiện vẫn tính được cực trị |
+| | `test_tinh_ty_so_bien_dong_mau_so_qua_nho` | Mỹ 0,5% (< 2%) thì không chia, trạng thái `mau_so_qua_nho` |
 | | `test_tinh_ty_so_bien_dong_gap_va_huong_chinh` | `gap_pp` tính tay đúng; chỉ dòng cùng hướng chính của Brent có `la_huong_chinh` |
-| | `test_tinh_do_bien_dong_tinh_tay` | Log return; `std(ddof=1)` × căn(252) × 100; 1 lợi suất → NaN |
-| | `test_bien_dong_theo_su_kien_ty_so` | Lợi suất gấp đôi đối chứng → tỷ số 2; `gpr_tb` đúng; sự kiện không dữ liệu không có tỷ số |
-| | `test_tuong_quan_boi_canh_bo_covid` | Pearson GPR, VIX, OxCGRT; hệ số khi bỏ 03–04/2020; dưới 12 cặp → NaN |
-| | `test_tong_hop` | Count, mean, median, min, max đúng theo nhóm; thiếu cột nhóm → `ThieuCotError` |
-| | `test_gia_trung_binh_thang_theo_ngay_hieu_luc` | Giá VN trung bình theo số ngày hiệu lực; giá Mỹ trung bình các phiên |
-| | `test_thay_doi_gia_theo_thang_bi_khuyet` | Không nối % qua tháng thiếu |
-| | `test_tuong_quan_gia` | Pearson cùng tháng và trễ 1 tháng; thiếu diesel → `khong_du_du_lieu` |
-| | `test_tuong_quan_bat_on` | Pearson \|%\| với GPR, VIX; Stringency thiếu tháng → `khong_du_du_lieu` |
-| | `test_tra_loi_cau_hoi` | Chỉ số, chuỗi hoặc None; không vô cực; hàm công khai cho cùng kết quả |
-| `test_bieu_do.py` | `test_ve_ty_so_bien_dong_tao_png` | H4: đúng một PNG, đúng tên tệp YAML, trong thư mục được truyền |
-| | `test_ve_ty_so_bien_dong_bang_rong` | H4: b3 rỗng hoặc thiếu cột báo lỗi, không tạo hình |
-| | `test_ve_tuong_quan_gia_tao_png` | H5: đúng một PNG, đúng tên tệp YAML |
-| | `test_ve_bieu_do_du_lieu_rong` | Bảng rỗng → `DuLieuKhongHopLeError`, không sinh hình |
+| `test_bieu_do.py` | `test_ve_ty_so_bien_dong_tao_png` | Đúng một PNG, đúng tên tệp YAML, trong thư mục được truyền |
+| | `test_ve_ty_so_bien_dong_bang_rong` | b3 rỗng hoặc thiếu cột báo lỗi, không tạo hình |
 
 **Ví dụ fixture tính tay:** một bảng giá thử có hai dòng trùng khóa và giá (bản thứ hai bị loại), một ô giá rỗng thật, một ô giá token `abc` không chuyển thành số và một nhãn sai chuẩn có mapping. Các dòng lỗi đặt riêng để audit dễ kiểm chứng; các bảng tra cứu đi kèm hợp lệ. Kỳ vọng: `gia_tri_thieu=1`, `ban_ghi_trung=1`, `kieu_sai=1`, `danh_muc_chuan_hoa=1`, nếu các trường khác đều chuẩn và quy tắc xác định lỗi đúng như mục làm sạch. Fixture là dữ liệu kiểm thử tổng hợp, không tính vào điều kiện khuyết tật của dữ liệu thật.
 

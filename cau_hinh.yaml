@@ -158,7 +158,6 @@ su_kien:
     bat_dau: '2026-02-28'
     ket_thuc: '2026-12-10'
 phan_tich:
-  nguon_vn_chinh: pvoil
   so_phien_nam: 252
   cua_so_truot: 7
   tuoi_moc_my_toi_da_ngay: 7
