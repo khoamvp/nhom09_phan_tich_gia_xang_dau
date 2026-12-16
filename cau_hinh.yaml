@@ -49,7 +49,7 @@ nguon:
   pvoil:
     tep: raw/raw_pvoil_oilprice.csv
     cot_ngay: date
-    khu_vuc: khong_ro
+    khu_vuc: viet_nam
     mapping_chuoi:
       xang_e5_ron_92_ii: e5_ron92
       dau_do_0_05s_ii: diesel_vn
@@ -66,8 +66,6 @@ nguon:
     dau_thap_phan: .
     dau_hang_nghin: ''
   treasury:
-    # Tỷ giá USD/VND theo ngày (Investing.com), giá đã là số VND cho 1 USD.
-    # Ngày dạng dd/mm/yyyy, giá có dấu phẩy hàng nghìn (vd "26,087.5").
     tep: raw/usd_vnd.csv
     url: https://vn.investing.com/currencies/usd-vnd-historical-data
     phan_cach: ','
@@ -85,6 +83,7 @@ nguon:
     - NA
     dau_thap_phan: .
     dau_hang_nghin: ','
+    tuoi_ty_gia_toi_da_ngay: 120
   gpr:
     tep: external/gpr_daily_recent.xls
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
@@ -152,7 +151,6 @@ su_kien:
   israel_hamas_2023:
     bat_dau: '2023-10-07'
     ket_thuc: '2023-12-31'
-
   israel_iran_2025:
     bat_dau: '2025-06-13'
     ket_thuc: '2025-06-24'
@@ -160,10 +158,8 @@ su_kien:
     bat_dau: '2026-02-28'
     ket_thuc: '2026-12-10'
 phan_tich:
-  nguon_vn_chinh: pvoil
   so_phien_nam: 252
   cua_so_truot: 7
-  tuoi_ty_gia_toi_da_ngay: 120
   tuoi_moc_my_toi_da_ngay: 7
   tuoi_moc_vn_toi_da_ngay: 30
   min_loi_suat_su_kien: 5
