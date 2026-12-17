@@ -89,6 +89,7 @@ nguon:
     url: https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls
     cot_ngay: DAY
     cot_gia: GPRD
+    chuoi: GPRD
     sheet: Sheet1
     don_vi: index
     khu_vuc: toan_cau

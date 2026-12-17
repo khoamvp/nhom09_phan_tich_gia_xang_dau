@@ -381,7 +381,9 @@ Các nhóm PR từ 03 đến 06 là cách phân loại công việc Git, không 
 <a name="quy-uoc-git-03-04"></a>
 
 #### Giai đoạn 04 — Trực quan hóa
-
+# Thống kê, vẽ phân phối salary_in_usd và truy vết nhóm lương từ 400.000 USD trở lên
+thongke=luong["salary_in_usd"].agg({"trungbinh":"mean","trungvi":"median","nhonhat":"min","lonnhat":"max"})
+thongke
 | Thành viên | Tiêu đề Pull Request mẫu |
 |---|---|
 | Khoa | `[04-VISUALIZATION][H2-H3] Biểu đồ biến động Brent và tương quan bối cảnh` |
