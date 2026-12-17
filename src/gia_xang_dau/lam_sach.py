@@ -797,18 +797,17 @@ class LamSachDuLieu:
     def lam_sach_tung_nguon(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, dict[str, int]]:
-        """Điều phối làm sạch một nguồn.
+        """Điều phối quy trình làm sạch dữ liệu của một nguồn.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
-            nguon: Mã nguồn dùng để chọn quy tắc làm sạch.
+            df: Bảng dữ liệu thô của một nguồn.
+            nguon: Mã nguồn dùng để lựa chọn quy tắc làm sạch.
 
         Trả về:
-            Tuple gồm bảng sạch nguồn và dictionary bốn số thống kê.
+            Tuple gồm bảng dữ liệu sạch và từ điển thống kê bốn loại lỗi đã xử lý.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không hợp lệ.
         """
         bang, thong_ke, _ = self._lam_sach_tung_nguon_co_audit(df, nguon)
         return bang, thong_ke
@@ -816,21 +815,33 @@ class LamSachDuLieu:
     def _lam_sach_tung_nguon_co_audit(
         self, df: pd.DataFrame, nguon: str
     ) -> tuple[pd.DataFrame, dict[str, int], list[dict[str, object]]]:
-        """Dùng chung bốn thao tác làm sạch và ghi audit ngay sau từng bước."""
+        """Thực hiện bốn bước làm sạch và ghi nhật ký sau từng bước.
+
+        Tham số:
+            df: Bảng dữ liệu thô của một nguồn.
+            nguon: Mã nguồn dùng để lựa chọn quy tắc làm sạch.
+
+        Trả về:
+            Tuple gồm bảng dữ liệu sạch, từ điển thống kê và danh sách nhật ký làm sạch.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không hợp lệ.
+        """
         bang = df.copy()
         thong_ke = {
             "gia_tri_thieu": 0,
             "ban_ghi_trung": 0,
             "kieu_sai": 0,
-            "danh_muc_chuan_hoa": 0
+            "danh_muc_chuan_hoa": 0,
         }
         cac_dong_audit = []
 
+        # Khai báo thứ tự và thao tác tương ứng với từng bước làm sạch.
         cac_buoc = [
             ("xu_ly_thieu", "gia_tri_thieu", self.xu_ly_thieu, "Xu ly gia tri thieu goc"),
             ("chuyen_kieu", "kieu_sai", self.chuyen_kieu, "Xu ly o sai kieu"),
             ("chuan_hoa", "danh_muc_chuan_hoa", self.chuan_hoa, "Chuan hoa danh muc va don vi"),
-            ("bo_trung", "ban_ghi_trung", self.bo_trung, "Loai ban ghi trung")
+            ("bo_trung", "ban_ghi_trung", self.bo_trung, "Loai ban ghi trung"),
         ]
 
         for buoc, khoa, thao_tac, ly_do in cac_buoc:
@@ -839,32 +850,35 @@ class LamSachDuLieu:
             thong_ke[khoa] = int(so_loi)
             so_dong_ra = len(bang)
 
-            cac_dong_audit.append({
-                "nguon": nguon,
-                "buoc": buoc,
-                "so_dong_vao": so_dong_vao,
-                "so_dong_ra": so_dong_ra,
-                "so_dong_loai": so_dong_vao - so_dong_ra,
-                "so_o_xu_ly": 0 if khoa == "ban_ghi_trung" else int(so_loi),
-                "ly_do": ly_do
-            })
+            # Ghi nhận số dòng thay đổi và số ô được xử lý sau từng bước.
+            cac_dong_audit.append(
+                {
+                    "nguon": nguon,
+                    "buoc": buoc,
+                    "so_dong_vao": so_dong_vao,
+                    "so_dong_ra": so_dong_ra,
+                    "so_dong_loai": so_dong_vao - so_dong_ra,
+                    "so_o_xu_ly": 0 if khoa == "ban_ghi_trung" else int(so_loi),
+                    "ly_do": ly_do,
+                }
+            )
 
         return bang, thong_ke, cac_dong_audit
 
-    def _chay_co_thong_ke(
+    def bao_cao_lam_sach(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
-        """Chạy quy trình làm sạch kèm thống kê chi tiết.
+        """Làm sạch, hợp nhất dữ liệu và lập báo cáo làm sạch.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng dữ liệu thô tổng hợp từ các nguồn.
 
         Trả về:
-            Tuple: bảng sạch, dict bốn khóa, DataFrame nhật ký làm sạch.
+            Tuple gồm bảng dữ liệu sạch, từ điển thống kê bốn loại lỗi và DataFrame
+            nhật ký làm sạch.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không hợp lệ.
         """
         cac_bang = self.tach_nguon(df)
         cac_bang_sach = {}
@@ -874,171 +888,169 @@ class LamSachDuLieu:
             "gia_tri_thieu": 0,
             "ban_ghi_trung": 0,
             "kieu_sai": 0,
-            "danh_muc_chuan_hoa": 0
+            "danh_muc_chuan_hoa": 0,
         }
 
+        # 1. Làm sạch và tổng hợp thống kê của từng nguồn.
         for nguon, bang in cac_bang.items():
             bang_sach, thong_ke, audit_nguon = self._lam_sach_tung_nguon_co_audit(bang, nguon)
             cac_bang_sach[nguon] = bang_sach
             cac_dong_audit.extend(audit_nguon)
 
-            cac_dong_audit.append({
-                "nguon": nguon,
-                "buoc": "tong_hop_lam_sach",
-                "so_dong_vao": len(bang),
-                "so_dong_ra": len(bang_sach),
-                "so_dong_loai": len(bang) - len(bang_sach),
-                "so_o_xu_ly": (
-                    thong_ke["gia_tri_thieu"]
-                    + thong_ke["kieu_sai"]
-                    + thong_ke["danh_muc_chuan_hoa"]
-                ),
-                "ly_do": "Tong hop lam sach tung nguon"
-            })
+            cac_dong_audit.append(
+                {
+                    "nguon": nguon,
+                    "buoc": "tong_hop_lam_sach",
+                    "so_dong_vao": len(bang),
+                    "so_dong_ra": len(bang_sach),
+                    "so_dong_loai": len(bang) - len(bang_sach),
+                    "so_o_xu_ly": (
+                        thong_ke["gia_tri_thieu"]
+                        + thong_ke["kieu_sai"]
+                        + thong_ke["danh_muc_chuan_hoa"]
+                    ),
+                    "ly_do": "Tong hop lam sach tung nguon",
+                }
+            )
 
             for khoa in tong_thong_ke:
                 tong_thong_ke[khoa] += thong_ke[khoa]
 
-        # Chỉ các nguồn giá (khai báo mapping_chuoi trong YAML) được nối thành bảng giá chung.
+        # 2. Hợp nhất các nguồn giá và ghép dữ liệu tra cứu.
         so_dong_gia = sum(len(cac_bang_sach[nguon]) for nguon in self.bo_ghep.cac_nguon_gia())
         df_sach = self.bo_ghep.ghep_tat_ca(cac_bang_sach)
-        if len(df_sach) != so_dong_gia:
-            raise DuLieuKhongHopLeError("So dong bang gia thay doi sau khi ghep")
 
-        # Audit tra cứu từ kết quả ghép; không cộng vào bốn số lỗi raw.
-        # Không khớp mốc tỷ giá gồm cả trường hợp không có mốc trong ngưỡng cho phép.
- 
+        # 3. Xác định các dòng không khớp khi ghép dữ liệu tra cứu.
+        # Các trường hợp này không được cộng vào thống kê lỗi của dữ liệu thô.
+        # Tỷ giá không khớp bao gồm trường hợp vượt quá ngưỡng thời gian cho phép.
         cac_khong_khop = {
             "treasury": df_sach["ngay_ty_gia"].isna(),
             "gpr": ~df_sach["ngay"].isin(cac_bang_sach["gpr"]["ngay"]),
             "oxcgrt": df_sach["stringency"].isna(),
             "vix": ~df_sach["ngay"].isin(cac_bang_sach["vix"]["ngay"]),
         }
-        
-        cac_cot_tra_cuu = {"treasury": "ty_gia", "gpr": "gpr", "oxcgrt": "stringency", "vix": "vix"}
+
+        # 4. Ghi nhật ký kết quả ghép của từng nguồn tra cứu.
         for nguon, khong_khop in cac_khong_khop.items():
             so_khong_khop = int(khong_khop.sum())
-            so_thieu_tra_cuu = int(df_sach[cac_cot_tra_cuu[nguon]].isna().sum())
-            cac_dong_audit.append({
-                "nguon": nguon,
-                "buoc": "ghep_tra_cuu",
-                "so_dong_vao": so_dong_gia,
-                "so_dong_ra": len(df_sach),
-                "so_dong_loai": 0,
-                "so_o_xu_ly": 0,
-                "ly_do": (
-                    f"So dong khong khop: {so_khong_khop}; "
-                    f"so dong thieu gia tri tra cuu: {so_thieu_tra_cuu}"
-                ),
-            })
+            cot_gia_tri = self.CAU_TRUC_TRA_CUU[nguon][1]
+            so_thieu_tra_cuu = int(df_sach[cot_gia_tri].isna().sum())
+
+            logger.info(
+                "%s - ghep: %d/%d dòng giá không khớp khóa ngày (để NaN, không điền 0, "
+                "không tính vào gia_tri_thieu gốc); %d dòng thiếu giá trị tra cứu",
+                nguon,
+                so_khong_khop,
+                len(df_sach),
+                so_thieu_tra_cuu,
+            )
+
+            cac_dong_audit.append(
+                {
+                    "nguon": nguon,
+                    "buoc": "ghep_tra_cuu",
+                    "so_dong_vao": so_dong_gia,
+                    "so_dong_ra": len(df_sach),
+                    "so_dong_loai": 0,
+                    "so_o_xu_ly": 0,
+                    "ly_do": (
+                        f"So dong khong khop: {so_khong_khop}; "
+                        f"so dong thieu gia tri tra cuu: {so_thieu_tra_cuu}"
+                    ),
+                }
+            )
 
         audit = pd.DataFrame(cac_dong_audit)
         return df_sach, tong_thong_ke, audit
 
-    def bao_cao_lam_sach(
-        self, df: pd.DataFrame
-    ) -> tuple[pd.DataFrame, dict[str, int], pd.DataFrame]:
-        """Cung cấp dữ liệu sạch và thống kê cho CLI.
-
-        Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
-
-        Trả về:
-            Tuple: bảng sạch, dict bốn khóa và bảng nhật ký.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-        """
-        # bao_cao_lam_sach là phương thức public, nhưng _chay_co_thong_ke là private.
-        # Việc này cho chay.py dùng giao diện công khai thay vì truy cập logic nội bộ.
-        return self._chay_co_thong_ke(df)
-
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Trả bảng sạch chung từ bảng thô.
+        """Làm sạch và hợp nhất dữ liệu từ các nguồn.
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng dữ liệu thô tổng hợp từ các nguồn.
 
         Trả về:
-            DataFrame sạch chung.
+            DataFrame chứa dữ liệu đã làm sạch và hợp nhất.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không hợp lệ.
         """
-        # Chỉ cung cấp giao diện public; chay.py dùng bao_cao_lam_sach để lấy thống kê.
-        df_sach, _, _ = self._chay_co_thong_ke(df)
+        df_sach, _, _ = self.bao_cao_lam_sach(df)
         return df_sach
 
     def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-        """Đếm bốn loại khuyết tật đã xử lý.
+        """Thống kê bốn loại lỗi đã xử lý và đối chiếu kết quả làm sạch.
 
         Tham số:
-            truoc: Bảng thô trước khi làm sạch.
-            sau: Bảng sau khi làm sạch để đối chiếu.
+            truoc: Bảng dữ liệu thô trước khi làm sạch.
+            sau: Bảng dữ liệu sau khi làm sạch cần đối chiếu.
 
         Trả về:
-            Dict đúng bốn khóa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa; giá
-                trị int.
+            Từ điển gồm bốn khóa gia_tri_thieu, ban_ghi_trung, kieu_sai và
+            danh_muc_chuan_hoa với giá trị là số nguyên.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            DuLieuKhongHopLeError: Khi bảng sau không hợp lệ hoặc không khớp với
+                kết quả làm sạch từ bảng trước.
         """
-        # Kiểm tra bảng sau có thực sự được tạo từ bảng trước đúng quy tắc làm sạch.
         if not isinstance(sau, pd.DataFrame):
             raise DuLieuKhongHopLeError("Bảng sau phải là DataFrame")
 
-        df_sach, thong_ke, _ = self._chay_co_thong_ke(truoc)
+        # Tạo lại kết quả làm sạch từ bảng thô để đối chiếu.
+        df_sach, thong_ke, _ = self.bao_cao_lam_sach(truoc)
         khoa = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
 
         try:
             bang_1 = df_sach.sort_values(khoa).reset_index(drop=True)
             bang_2 = sau.sort_values(khoa).reset_index(drop=True)
-            #check_dtype False: không kiểm tra kiểu dữ liệu, chỉ kiểm tra giá trị
-            #check_like True: không quan tâm đến thứ tự cột, chỉ quan tâm đến giá trị trong các cột
+
+            # So sánh dữ liệu, bỏ qua khác biệt về kiểu dữ liệu và thứ tự cột.
             pd.testing.assert_frame_equal(bang_1, bang_2, check_dtype=False, check_like=True)
         except (AssertionError, KeyError, TypeError, ValueError) as err:
             raise DuLieuKhongHopLeError("Bảng sau không khớp kết quả làm sạch") from err
 
         return thong_ke
 
-# 2 Hàm ngoài hổ trợ người dùng gọi trực tiếp, không cần khai báo LamSachDuLieu hay GhepDuLieu.
+
+# Hai hàm hỗ trợ gọi trực tiếp mà không cần khởi tạo LamSachDuLieu và GhepDuLieu.
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Làm sạch qua giao diện bắt buộc.
+    """Làm sạch và hợp nhất dữ liệu theo cấu hình của đồ án.
 
     Tham số:
-        df: DataFrame đầu vào theo hợp đồng của phương thức.
+        df: Bảng dữ liệu thô tổng hợp từ các nguồn.
 
     Trả về:
-        DataFrame sạch.
+        DataFrame chứa dữ liệu đã làm sạch và hợp nhất.
 
     Ngoại lệ:
-        DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
+        DoAnError: Khi không đọc được cấu hình hoặc quá trình làm sạch gặp lỗi.
     """
     goc = Path(__file__).resolve().parents[2]
     cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
     bo_ghep = GhepDuLieu(cau_hinh)
     bo_lam_sach = LamSachDuLieu(cau_hinh, bo_ghep)
+
     return bo_lam_sach.lam_sach(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-    """Thống kê lỗi qua giao diện bắt buộc.
+    """Thống kê các lỗi đã xử lý trong quá trình làm sạch dữ liệu.
 
     Tham số:
-        truoc: Bảng thô trước khi làm sạch.
-        sau: Bảng sau khi làm sạch để đối chiếu.
+        truoc: Bảng dữ liệu thô trước khi làm sạch.
+        sau: Bảng dữ liệu sau khi làm sạch cần đối chiếu.
 
     Trả về:
-        Dict đúng bốn khóa số nguyên.
+        Từ điển gồm bốn khóa gia_tri_thieu, ban_ghi_trung, kieu_sai và
+        danh_muc_chuan_hoa với giá trị là số nguyên.
 
     Ngoại lệ:
-        DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
+        DoAnError: Khi không đọc được cấu hình hoặc quá trình làm sạch gặp lỗi.
+        DuLieuKhongHopLeError: Khi bảng sau không khớp với kết quả làm sạch.
     """
     goc = Path(__file__).resolve().parents[2]
     cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
     bo_ghep = GhepDuLieu(cau_hinh)
     bo_lam_sach = LamSachDuLieu(cau_hinh, bo_ghep)
+
     return bo_lam_sach.thong_ke_lam_sach(truoc, sau)

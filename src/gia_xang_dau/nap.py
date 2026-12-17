@@ -1,8 +1,6 @@
 """Nạp sáu nguồn dữ liệu cục bộ."""
 
-
 from __future__ import annotations
-
 
 import json
 import logging
@@ -16,81 +14,103 @@ from .lop_co_so import DoAnError, DuLieuKhongHopLeError, NguonDuLieu
 
 logger = logging.getLogger(__name__)
 
-
 class NapEIA(NguonDuLieu):
-    """Nạp các trang JSON EIA đã lưu cục bộ. Trả bảng thô bảy cột, giữ token gốc để khâu làm sạch
-    kiểm đếm lỗi.
-    """
+    """Nạp các trang JSON EIA đã lưu cục bộ."""
 
     def __init__(self, duong_dan: Path, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc."""
+        """Khởi tạo bộ nạp dữ liệu EIA.
+
+        Tham số:
+            duong_dan: Đường dẫn thư mục chứa các trang JSON EIA.
+            cau_hinh: Đối tượng cấu hình dùng chung.
+
+        Trả về:
+            Không trả về giá trị.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi cấu hình là None.
+        """
         if cau_hinh is None:
             raise DuLieuKhongHopLeError("Cấu hình không được None")
-        super().__init__('eia', duong_dan)
-        self.cau_hinh = cau_hinh
-        
-    def doc(self) -> pd.DataFrame:
-        """Nạp toàn bộ trang JSON EIA đã tải."""
 
+        super().__init__("eia", duong_dan)
+        self.cau_hinh = cau_hinh
+
+    def doc(self) -> pd.DataFrame:
+        """Đọc và hợp nhất toàn bộ các trang JSON EIA.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            DataFrame dữ liệu thô theo cấu trúc schema.raw.
+
+        Ngoại lệ:
+            DoAnError: Khi không tìm thấy hoặc không đọc được tệp JSON.
+            DuLieuKhongHopLeError: Khi trang dữ liệu không hợp lệ hoặc rỗng.
+            ThieuCotError: Khi thiếu cột bắt buộc.
+        """
         pattern = self.cau_hinh["nguon"][self.ten]["pattern"]
-        ds_tep = sorted(self.duong_dan.glob(pattern)) 
+        ds_tep = sorted(self.duong_dan.glob(pattern))
+
         if not ds_tep:
-            raise DoAnError(
-                f"Không tìm thấy trang JSON EIA trong {self.duong_dan}"
-            )
+            raise DoAnError(f"Không tìm thấy trang JSON EIA trong {self.duong_dan}")
+
         ds_df = []
         for tep in ds_tep:
             df_trang = self._doc_trang(tep)
             ds_df.append(df_trang)
-        ket_qua = pd.concat(ds_df, ignore_index=True)
 
-        if ket_qua.empty:
-            raise DuLieuKhongHopLeError("Dữ liệu EIA rỗng")
-
-        cot_chuan = self.cau_hinh["schema"]["raw"]
-        self.kiem_tra_cot(ket_qua, cot_chuan)
-
-        return ket_qua[cot_chuan]   
+        # Các trang đã được kiểm tra và chuẩn hóa theo schema.raw.
+        return pd.concat(ds_df, ignore_index=True)
 
     def _doc_trang(self, duong_dan: Path) -> pd.DataFrame:
-        """Đọc một trang JSON EIA."""
+        """Đọc một trang JSON EIA và chuẩn hóa cấu trúc cột.
 
+        Tham số:
+            duong_dan: Đường dẫn tệp JSON EIA.
+
+        Trả về:
+            DataFrame dữ liệu thô của một trang theo cấu trúc schema.raw.
+
+        Ngoại lệ:
+            DoAnError: Khi không đọc được tệp hoặc sai cấu trúc JSON.
+            DuLieuKhongHopLeError: Khi dữ liệu không phải danh sách hoặc rỗng.
+            ThieuCotError: Khi thiếu cột bắt buộc.
+        """
         try:
             with duong_dan.open("r", encoding="utf-8") as tep:
                 du_lieu = json.load(tep)
                 data = du_lieu["response"]["data"]
-            
         except (OSError, ValueError, KeyError, TypeError) as e:
             raise DoAnError(f"Không đọc được JSON từ {duong_dan}") from e
 
         if not isinstance(data, list) or not data:
             raise DuLieuKhongHopLeError(f"Trang dữ liệu không hợp lệ hoặc rỗng: {duong_dan}")
-        
-        if not all(isinstance(dong, dict) for dong in data):
-            raise DuLieuKhongHopLeError(f"Bản ghi JSON không hợp lệ: {duong_dan}")
 
         df = pd.DataFrame(data)
+        thong_tin = self.cau_hinh["nguon"][self.ten]
+        self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
 
-        mapping = self.cau_hinh["nguon"][self.ten]["mapping_khu_vuc"]
+        # Đổi tên cột gốc của EIA theo cấu hình YAML.
+        df = df.rename(
+            columns={
+                thong_tin["cot_ngay"]: "ngay",
+                thong_tin["cot_chuoi"]: "chuoi",
+                thong_tin["cot_gia"]: "gia_tri",
+                thong_tin["cot_don_vi"]: "don_vi",
+            }
+        )
 
-        cot_bat_buoc = ["period", "series", "value", "units"]
-        self.kiem_tra_cot(df, cot_bat_buoc)
-        df = df.rename(columns={
-            "period": "ngay",
-            "series": "chuoi",
-            "value": "gia_tri",
-            "units": "don_vi"
-        })
-
+        # Giữ ngày và giá trị ở dạng chuỗi để phục vụ bước làm sạch.
         df["ngay"] = df["ngay"].astype("string")
         df["gia_tri"] = df["gia_tri"].astype("string")
 
         df["nguon"] = self.ten
         df["tep"] = duong_dan.name
-        df["khu_vuc"] = df["chuoi"].map(mapping)
+        df["khu_vuc"] = df["chuoi"].map(thong_tin["mapping_khu_vuc"])
 
         cot_chuan = self.cau_hinh["schema"]["raw"]
-
         return df[cot_chuan]
 
 class NapGiaVietNam(NguonDuLieu):

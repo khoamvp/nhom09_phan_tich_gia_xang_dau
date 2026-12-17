@@ -23,7 +23,7 @@ from gia_xang_dau.nap import BoNapDuLieu, NapFRED, NapGiaVietNam, nap_du_lieu  #
 
 
 def test_nap_du_lieu_hop_le() -> None:
-    """Kiểm thử: Tạo fixture sáu nguồn nhỏ; kiểm tra bảy cột raw, tổng dòng và giữ token gốc."""
+    """Kiểm tra cấu trúc, số dòng và giá trị gốc sau khi nạp sáu nguồn dữ liệu."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     thu_muc_mau = THU_MUC_GOC / "tests" / "du_lieu_mau"
 
@@ -31,29 +31,26 @@ def test_nap_du_lieu_hop_le() -> None:
     tong_dong_ky_vong = sum(len(nguon.doc()) for nguon in bo_nap.cac_nguon)
     df = bo_nap.doc_tat_ca()
 
-    # 1. Đúng 7 cột chuẩn schema.raw
+    # 1. Kiểm tra tên và thứ tự các cột theo schema.raw.
     assert list(df.columns) == cau_hinh["schema"]["raw"]
 
-    # 2. Đủ 6 nguồn và tổng số dòng bằng đúng tổng dòng của 6 nguồn thành phần
-    assert set(df["nguon"]) == {
-        "eia",
-        "pvoil",
-        "treasury",
-        "gpr",
-        "oxcgrt",
-        "vix",
-    }
+    # 2. Kiểm tra đủ sáu nguồn và tổng số dòng sau khi hợp nhất.
+    assert set(df["nguon"]) == {"eia","pvoil","treasury","gpr","oxcgrt", "vix",}
     assert len(df) == tong_dong_ky_vong
 
-    # 3. Giữ nguyên token gốc ('.', ô trống, chuỗi thập phân, nhãn cột gốc),
-    #    không sinh chuỗi giả 'nan'
+    # 3. Kiểm tra giá trị thiếu gốc của VIX.
     assert {".", ""} <= set(df[df["nguon"] == "vix"]["gia_tri"])
-    # Tỷ giá: đọc được tệp có BOM, lấy đủ 7 ngày, giữ chuỗi gốc của cột "Lần cuối"
+
+    # 4. Kiểm tra số dòng và chuỗi tỷ giá gốc của Treasury.
     ty_gia = df[df["nguon"] == "treasury"]
     assert len(ty_gia) == 7
     assert "23,170.0" in set(ty_gia["gia_tri"])
+
+    # 5. Kiểm tra giá trị gốc của EIA và tên sản phẩm PVOIL.
     assert "2.096" in set(df[df["nguon"] == "eia"]["gia_tri"])
     assert "xang_e5_ron_92_ii" in set(df[df["nguon"] == "pvoil"]["chuoi"])
+
+    # 6. Kiểm tra không phát sinh chuỗi "nan".
     assert int((df["gia_tri"] == "nan").sum()) == 0
 
 
