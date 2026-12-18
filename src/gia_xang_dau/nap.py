@@ -132,24 +132,6 @@ class NapGiaVietNam(NguonDuLieu):
         super().__init__(ten, duong_dan)
         self.cau_hinh = cau_hinh
 
-    def _lay_cau_hinh_nguon(self) -> dict[str, object]:
-        """Đọc và xác thực cấu hình riêng của doanh nghiệp Việt Nam."""
-        cac_nguon = self.cau_hinh["nguon"]
-        if not isinstance(cac_nguon, dict) or self.ten not in cac_nguon:
-            raise DuLieuKhongHopLeError(f"Thiếu cấu hình cho nguồn {self.ten!r}")
-        cfg_nguon = cac_nguon[self.ten]
-        if not isinstance(cfg_nguon, dict):
-            raise DuLieuKhongHopLeError(f"Cấu hình nguồn {self.ten!r} phải là dictionary")
-        khoa_can_co = ("cot_ngay", "mapping_chuoi", "cot_bat_buoc", "don_vi", "khu_vuc")
-        for khoa in khoa_can_co:
-            if khoa not in cfg_nguon:
-                raise DuLieuKhongHopLeError(f"{self.ten}: thiếu khóa cấu hình {khoa!r}")
-        if not isinstance(cfg_nguon["mapping_chuoi"], dict) or not cfg_nguon["mapping_chuoi"]:
-            raise DuLieuKhongHopLeError(f"{self.ten}: mapping_chuoi không hợp lệ")
-        if not isinstance(cfg_nguon["cot_bat_buoc"], list) or not cfg_nguon["cot_bat_buoc"]:
-            raise DuLieuKhongHopLeError(f"{self.ten}: cot_bat_buoc không hợp lệ")
-        return cfg_nguon
-
     def doc(self) -> pd.DataFrame:
         """Đọc một CSV giá bán lẻ Việt Nam.
 
@@ -162,7 +144,7 @@ class NapGiaVietNam(NguonDuLieu):
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi; ThieuCotError: Khi thiếu cột.
         """
-        cfg_nguon = self._lay_cau_hinh_nguon()
+        cfg_nguon = self.cau_hinh["nguon"][self.ten]
         self.kiem_tra_file()
         try:
             df_tho = pd.read_csv(
@@ -171,82 +153,35 @@ class NapGiaVietNam(NguonDuLieu):
                 keep_default_na=False,
                 encoding="utf-8-sig",  # bỏ BOM nếu tệp từng được lưu lại bằng Excel
             )
-        except pd.errors.EmptyDataError as loi:
-            raise DuLieuKhongHopLeError(
-                f"{self.ten}: tệp {self.duong_dan} rỗng hoặc thiếu dòng tiêu đề"
-            ) from loi
-        except (OSError, UnicodeDecodeError, pd.errors.ParserError) as loi:
-            raise DoAnError(
-                f"{self.ten}: không đọc được tệp CSV {self.duong_dan}: {loi}"
-            ) from loi
+        except (OSError, ValueError) as loi:
+            # ValueError gồm cả lỗi mã hóa và lỗi phân tích CSV của pandas (tệp rỗng, sai dòng)
+            raise DoAnError(f"{self.ten}: không đọc được tệp {self.duong_dan}: {loi}") from loi
 
-        cot_ngay = str(cfg_nguon["cot_ngay"])
-        mapping_chuoi = dict(cfg_nguon["mapping_chuoi"])  # type: ignore[arg-type]
-        cac_cot_gia = [str(cot) for cot in mapping_chuoi.keys()]
-        ds_bat_buoc = cfg_nguon["cot_bat_buoc"]
-        cot_bat_buoc = [str(cot) for cot in ds_bat_buoc]  # type: ignore[union-attr]
+        # cot_bat_buoc trong YAML = cột ngày + các cột giá cần lấy (date, xăng E5, diesel)
+        cot_bat_buoc = cfg_nguon["cot_bat_buoc"]
+        self.kiem_tra_cot(df_tho, cot_bat_buoc)
 
-        cot_can_kiem = list(dict.fromkeys([*cot_bat_buoc, cot_ngay, *cac_cot_gia]))
-        self.kiem_tra_cot(df_tho, cot_can_kiem)
-
-        if df_tho.empty:
-            raise DuLieuKhongHopLeError(
-                f"{self.ten}: tệp {self.duong_dan} không có dòng dữ liệu nào"
-            )
-
-        df_chon = df_tho[[cot_ngay, *cac_cot_gia]].copy()
-        return self._chuyen_dang_doc(df_chon)
+        return self._chuyen_dang_doc(df_tho[cot_bat_buoc])
 
     def _chuyen_dang_doc(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Chuyển bảng giá ngang thành dạng dọc.
+        """Chuyển bảng giá ngang (mỗi loại xăng một cột) thành dạng dọc (mỗi giá một dòng).
 
         Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức.
+            df: Bảng đã chọn cột ngày và các cột giá (doc() đã kiểm tra đủ cột, không rỗng).
 
         Trả về:
-            DataFrame raw dạng dọc.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
+            DataFrame raw dạng dọc, đúng thứ tự cột schema.raw.
         """
-        if not isinstance(df, pd.DataFrame) or df.empty:
-            raise DuLieuKhongHopLeError(
-                f"{self.ten}: bảng đầu vào để chuyển dạng dọc không hợp lệ hoặc rỗng"
-            )
-
-        cfg_nguon = self._lay_cau_hinh_nguon()
+        cfg_nguon = self.cau_hinh["nguon"][self.ten]
         cot_ngay = str(cfg_nguon["cot_ngay"])
-        mapping_chuoi = dict(cfg_nguon["mapping_chuoi"])  # type: ignore[arg-type]
-        cac_cot_gia = [str(cot) for cot in mapping_chuoi.keys()]
 
-        cot_thieu = [cot for cot in [cot_ngay, *cac_cot_gia] if cot not in df.columns]
-        if cot_thieu:
-            raise DuLieuKhongHopLeError(
-                f"{self.ten}: bảng chuyển dạng dọc thiếu cột {cot_thieu}"
-            )
-
-        schema_cfg = self.cau_hinh["schema"]
-        if not isinstance(schema_cfg, dict) or not isinstance(schema_cfg.get("raw"), list):
-            raise DuLieuKhongHopLeError("Cấu hình schema.raw không hợp lệ")
-        cot_raw = [str(cot) for cot in schema_cfg["raw"]]
-
-        bang_doc = df.melt(
-            id_vars=[cot_ngay],
-            value_vars=cac_cot_gia,
-            var_name="chuoi",
-            value_name="gia_tri",
-        )
+        bang_doc = df.melt(id_vars=[cot_ngay], var_name="chuoi", value_name="gia_tri")
         bang_doc = bang_doc.rename(columns={cot_ngay: "ngay"})
         bang_doc["nguon"] = self.ten
         bang_doc["tep"] = self.duong_dan.name
         bang_doc["don_vi"] = str(cfg_nguon["don_vi"])
         bang_doc["khu_vuc"] = str(cfg_nguon["khu_vuc"])
-
-        if any(cot not in bang_doc.columns for cot in cot_raw):
-            raise DuLieuKhongHopLeError(f"{self.ten}: không tạo đủ các cột schema.raw")
-
-        return bang_doc[cot_raw].reset_index(drop=True)
+        return bang_doc[self.cau_hinh["schema"]["raw"]]
 
 
 class NapTyGia(NguonDuLieu):

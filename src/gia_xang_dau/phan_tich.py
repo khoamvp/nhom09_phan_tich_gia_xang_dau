@@ -204,27 +204,6 @@ class BangGia:
             loc = self.df["thi_truong"] == "my"
             return self.df.loc[loc].copy().reset_index(drop=True)
 
-    def lay_gia_the_gioi(self) -> pd.DataFrame:
-        """Lấy các dòng Brent và thành phẩm Mỹ.
-
-        Tham số:
-            Không có tham số bổ sung.
-
-        Trả về:
-            DataFrame chứa các dòng ngoài thị trường Việt Nam.
-
-        Ngoại lệ:
-            Không có ngoại lệ riêng.
-        """
-        phan_loai = self.cau_hinh["phan_loai"]
-        thi_truong_ngoai = {
-            muc["thi_truong"]
-            for muc in phan_loai.values()
-            if muc["thi_truong"] != "viet_nam"
-        }
-        loc = self.df["thi_truong"].isin(thi_truong_ngoai)
-        return self.df.loc[loc].copy().reset_index(drop=True)
-
     def lay_trong_pham_vi(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lấy các dòng nằm trong khoảng ngày nghiên cứu theo YAML.
 
@@ -247,8 +226,7 @@ class BangGia:
 
         bat_dau = pd.Timestamp(self.cau_hinh["thoi_gian"]["bat_dau"])
         ket_thuc = pd.Timestamp(self.cau_hinh["thoi_gian"]["ket_thuc"])
-        cot_ngay = pd.to_datetime(df["ngay"], errors="coerce")
-        loc = (cot_ngay >= bat_dau) & (cot_ngay <= ket_thuc)
+        loc = (df["ngay"] >= bat_dau) & (df["ngay"] <= ket_thuc)
         return df.loc[loc].copy().reset_index(drop=True)
 
 
@@ -599,10 +577,8 @@ class PhanTichGia:
 
         # =====Đọc số phiên từ cấu hình=====
         # Lấy từ cau_hinh.yaml (phan_tich.cua_so_truot = 7), không hard-code số 7 trong mã,
-        # để đổi cửa sổ chỉ cần sửa YAML.
+        # để đổi cửa sổ chỉ cần sửa YAML. CauHinh.kiem_tra đã xác nhận là số nguyên > 0.
         so_phien = self.cau_hinh["phan_tich"]["cua_so_truot"]
-        if not isinstance(so_phien, int) or so_phien <= 0:
-            raise DuLieuKhongHopLeError("cua_so_truot trong cấu hình phải là số nguyên > 0")
 
         # =====Sắp xếp dữ liệu =====
         # rolling tính theo THỨ TỰ DÒNG, nên phải sắp theo từng chuỗi rồi theo ngày tăng dần.
@@ -784,7 +760,7 @@ class PhanTichGia:
             return pd.Series(dtype="object")
 
         # Brent dùng giá USD gốc theo phiên (không cần quy đổi vì chỉ so % với mốc)
-        brent = brent.assign(ngay=pd.to_datetime(brent["ngay"]), gia_so_sanh=brent["gia_goc"])
+        brent = brent.assign(gia_so_sanh=brent["gia_goc"])
         brent = brent.sort_values("ngay", kind="mergesort")
 
         # Dùng lại đúng hàm tìm mốc và cực trị của Q4 cho từng sự kiện
@@ -808,15 +784,13 @@ class PhanTichGia:
                 mức % của Mỹ và VN, số quan sát, ty_so và trang_thai.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi không có giá VN của nguồn chính hoặc ghép bị lệch dòng.
+            DuLieuKhongHopLeError: Khi không có giá VN hoặc ghép bị lệch dòng.
         """
-        # ===== Lấy giá thành phẩm; VN chỉ giữ nguồn chính (PVOIL) khai báo trong YAML =====
-        nguon_vn = self.cau_hinh["phan_tich"]["nguon_vn_chinh"]
-        gia = self.bang_gia.lay_gia_thanh_pham()
-        la_vn = gia["thi_truong"] == "viet_nam"
-        gia = gia[~la_vn | (gia["nguon"] == nguon_vn)]
-        if not (gia["thi_truong"] == "viet_nam").any():
-            raise DuLieuKhongHopLeError(f"Không có giá Việt Nam của nguồn {nguon_vn}")
+        # ===== Lấy giá thành phẩm Mỹ (EIA) và giá Việt Nam (PVOIL) từ BangGia =====
+        gia_vn = self.bang_gia.lay_gia_viet_nam()
+        if gia_vn.empty:
+            raise DuLieuKhongHopLeError("Không có giá bán lẻ Việt Nam để so sánh")
+        gia = pd.concat([self.bang_gia.lay_gia_my(), gia_vn], ignore_index=True)
 
         # ===== Dùng lại hai bước trước: làm mượt giá Mỹ rồi tìm cực trị =====
         cuc_tri = self.tinh_cuc_tri(self.trung_binh_truot(gia))
