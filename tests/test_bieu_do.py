@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import matplotlib
 import pandas as pd
@@ -22,6 +23,32 @@ from gia_xang_dau.phan_tich import BangGia, PhanTichGia  # noqa: E402
 
 CAU_HINH = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
 DAU_TEP_PNG = b"\x89PNG\r\n\x1a\n"  # 8 byte đầu của mọi tệp PNG
+
+
+def test_ve_dien_bien_gia_bang_doc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """H1 phải vẽ đủ năm đường theo VND/lít, bỏ giá đệm và nguồn VN khác."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    df = pd.DataFrame([
+        ("2022-01-01", "brent", "quoc_te", "eia", 10000),
+        ("2022-01-01", "gasoline_us", "my", "eia", 15000),
+        ("2022-01-01", "diesel_us", "my", "eia", 16000),
+        ("2022-01-01", "e5_ron92", "viet_nam", "pvoil", 20000),
+        ("2022-01-01", "diesel_vn", "viet_nam", "pvoil", 21000),
+        ("2022-01-01", "diesel_vn", "viet_nam", "khac", 99999),
+        ("2018-08-01", "brent", "quoc_te", "eia", 99999),
+    ], columns=["ngay", "ma_chuoi", "thi_truong", "nguon", "gia_vnd_lit"])
+    ve = VeBieuDo(SimpleNamespace(bang_gia=SimpleNamespace(df=df)), cau_hinh)
+    luu_hinh = ve._luu_hinh
+    cac_duong = []
+
+    def ghi_nhan(fig, *args, **kwargs):
+        cac_duong.extend(duong.get_ydata().tolist() for duong in fig.axes[0].lines)
+        return luu_hinh(fig, *args, **kwargs)
+
+    monkeypatch.setattr(ve, "_luu_hinh", ghi_nhan)
+    tep = ve.ve_dien_bien_gia(tmp_path)
+    assert tep.is_file()
+    assert sorted(cac_duong) == [[10000], [15000], [16000], [20000], [21000]]
 
 
 @pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")

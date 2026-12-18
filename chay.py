@@ -125,7 +125,7 @@ def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
     logger.info("Thống kê làm sạch: %s", thong_ke)
     logger.info("Hoàn thành giai đoạn làm sạch")
 
-    return df_sach
+    return df_sach, thong_ke
 
 
 def _tao_phan_tich(cau_hinh: CauHinh) -> PhanTichGia:
@@ -173,9 +173,7 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
     ten_tep = cau_hinh["bang_ket_qua"]
     # Anh xa ten bang voi phuong thuc phan tich tuong ung
     cac_ham = {
-        "mo_ta": lambda: phan_tich.thong_ke_mo_ta(
-            cau_hinh["phan_tich"]["nhom_mo_ta"]
-        ),
+        "mo_ta": phan_tich.thong_ke_mo_ta,
         "bien_dong": phan_tich.bien_dong_theo_su_kien,
         "ty_so": phan_tich.tinh_ty_so_bien_dong,
         "tuong_quan_gia": phan_tich.tuong_quan_gia,

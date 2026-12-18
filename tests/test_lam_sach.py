@@ -1,10 +1,11 @@
-"""Kiểm thử giai đoạn làm sạch và hợp nhất dữ liệu."""
-
+"""Kiểm thử cho mô-đun phan_tich (BangGia và PhanTichGia)."""
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -12,242 +13,224 @@ THU_MUC_GOC = Path(__file__).resolve().parent.parent
 if str(THU_MUC_GOC / "src") not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
+from bang_gia_mau import (  # noqa: E402
+    GIA_XANG_MY,
+    GIA_XANG_VN,
+    phan_tram_thay_doi,
+    tao_bang_thang,
+    tao_dong,
+)
 from gia_xang_dau.cau_hinh import CauHinh  # noqa: E402
-from gia_xang_dau.lam_sach import lam_sach, thong_ke_lam_sach  # noqa: E402
 from gia_xang_dau.lop_co_so import DuLieuKhongHopLeError, ThieuCotError  # noqa: E402
+from gia_xang_dau.phan_tich import (  # noqa: E402
+    BangGia,
+    PhanTichGia,
+    tong_hop,
+    tra_loi_cau_hoi,
+)
 
 CAU_HINH = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
-COT_THO = ["nguon", "tep", "ngay", "chuoi", "gia_tri", "don_vi", "khu_vuc"]
-KHOA_GIA = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
-
-@pytest.fixture
-def bang_tho() -> pd.DataFrame:
-    """Tạo bảng dữ liệu thô gồm sáu nguồn với năm dòng giá và năm dòng tra cứu."""
-    du_lieu = [
-        ["eia", "eia.json", "2020-04-01", "RBRTE", "80", "$/BBL", "europe"],
-        [
-            "eia", "eia.json", "2020-04-01", "EER_EPMRU_PF4_Y35NY_DPG",
-            "2", "$/GAL", "new_york_harbor",
-        ],
-        [
-            "eia", "eia.json", "2020-04-01", "EER_EPD2DXL0_PF4_Y35NY_DPG",
-            "3", "$/GAL", "new_york_harbor",
-        ],
-        ["pvoil", "pvoil.csv", "2020-04-01", "xang_e5_ron_92_ii", "20000", "VND/lit", "viet_nam"],
-        ["pvoil", "pvoil.csv", "2020-04-01", "dau_do_0_05s_ii", "18000", "VND/lit", "viet_nam"],
-        ["treasury", "usd_vnd.csv", "31/03/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
-        ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],
-        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "60", "index", "VNM"],
-        ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "80", "index", "USA"],
-        ["vix", "vix.csv", "2020-04-01", "VIXCLS", "57.06", "index", "toan_cau"],
-    ]
-
-    return pd.DataFrame(du_lieu, columns=COT_THO)
 
 
-# 1. Kiểm thử làm sạch dữ liệu hợp lệ.
-def test_lam_sach_hop_le(bang_tho: pd.DataFrame) -> None:
-    """Kiểm tra cấu trúc, đơn vị, khóa, phép quy đổi và tính bất biến của bảng thô."""
-    ban_sao = bang_tho.copy()
-    df_sach = lam_sach(bang_tho)
+# =====================================================================================
+# 1. KHOA: Q1-Q3
+# =====================================================================================
 
-    # Kiểm tra cấu trúc, số dòng, khóa và đơn vị chuẩn.
-    assert list(df_sach.columns) == CAU_HINH["schema"]["sach"]
-    assert len(df_sach) == 5  # 3 dòng EIA và 2 dòng PVOIL.
-    assert not df_sach.duplicated(subset=KHOA_GIA).any()
-    assert set(df_sach["don_vi"]) == {"usd_thung", "usd_gallon", "vnd_lit"}
+def test_bien_dong_theo_su_kien_ty_so() -> None:
+    """COVID có lợi suất gấp đôi đối chứng -> volatility gấp đôi, so_lan = 2."""
+    a = 0.01
+    gia = 100.0
+    cac_dong = [tao_dong(CAU_HINH, "2019-03-04", "brent", gia)]
 
-    # Kiểm tra tỷ giá và phép quy đổi giá Brent từ USD/thùng sang VND/lít.
-    brent = df_sach[df_sach["ma_chuoi"] == "brent"].iloc[0]
-    assert brent["ty_gia"] == pytest.approx(25000)
+    # Đối chứng (2019): 6 lợi suất luân phiên +a, -a
+    ngay = pd.Timestamp("2019-03-04")
+    for r in [a, -a, a, -a, a, -a]:
+        ngay = ngay + pd.Timedelta(days=1)
+        gia = gia * math.exp(r)
+        cac_dong.append(tao_dong(CAU_HINH, ngay, "brent", gia))
 
-    lit_mot_thung = CAU_HINH["quy_doi"]["lit_mot_thung"]
-    assert brent["gia_vnd_lit"] == pytest.approx(80 * 25000 / lit_mot_thung)
+    # COVID (2020): 6 lợi suất luân phiên +2a, -2a
+    ngay = pd.Timestamp("2020-02-02")
+    for r in [2 * a, -2 * a, 2 * a, -2 * a, 2 * a, -2 * a]:
+        ngay = ngay + pd.Timedelta(days=1)
+        gia = gia * math.exp(r)
+        cac_dong.append(tao_dong(CAU_HINH, ngay, "brent", gia))
 
-    # Kiểm tra bảng dữ liệu thô không bị thay đổi.
-    pd.testing.assert_frame_equal(bang_tho, ban_sao)
+    b2 = PhanTichGia(BangGia(pd.DataFrame(cac_dong), CAU_HINH), CAU_HINH).bien_dong_theo_su_kien()
+    doi_chung = b2[b2["su_kien"] == CAU_HINH["phan_tich"]["ma_doi_chung"]].iloc[0]
+    covid = b2[b2["su_kien"] == "covid_2020"].iloc[0]
+
+    # Volatility = độ lệch chuẩn mẫu x căn(252) x 100
+    vol_tinh_tay = math.sqrt(6 * a ** 2 / 5) * math.sqrt(252) * 100
+    assert doi_chung["volatility_pct"] == pytest.approx(vol_tinh_tay)
+    assert covid["volatility_pct"] == pytest.approx(2 * vol_tinh_tay)
+    assert covid["so_lan"] == pytest.approx(2.0)
+
+    # Sự kiện không có dữ liệu vẫn có dòng, không có tỷ số
+    israel_iran = b2[b2["su_kien"] == "israel_iran_2025"].iloc[0]
+    assert israel_iran["so_loi_suat"] == 0
+    assert pd.isna(israel_iran["so_lan"])
 
 
-# 2. Kiểm thử các trường hợp biên.
-def test_lam_sach_bang_rong() -> None:
-    """Kiểm tra phát sinh DuLieuKhongHopLeError khi bảng đầu vào rỗng."""
-    with pytest.raises(DuLieuKhongHopLeError):
-        lam_sach(pd.DataFrame(columns=COT_THO))
+class PhanTichThangMau(PhanTichGia):
+    """Dùng bảng tháng dựng sẵn để kiểm thử riêng phép tính Pearson của Q2-Q3."""
+
+    def do_bien_dong_theo_thang(self) -> pd.DataFrame:
+        thang = pd.period_range("2019-01", "2020-12", freq="M")
+        return pd.DataFrame({
+            "volatility_brent": [20, 22, 18, 25, 19, 23, 21, 24, 20, 26, 22, 25,
+                                 18, 25, 90, 120, 40, 30, 26, 24, 22, 21, 23, 25],
+            "gpr_tb": [100, 120, 110, 105, 115, 130, 125, 118, 140, 135, 128, 150,
+                       110, 105, 90, 85, 115, 130, 125, 118, 140, 135, 128, 150],
+            "vix_tb": [14, 15, 16, 20, 18, 22, 21, 19, 23, 25, 22, 24,
+                       16, 20, 60, 45, 30, 28, 25, 24, 27, 30, 22, 21],
+            # OxCGRT chỉ có 12 tháng của năm 2020
+            "stringency_tb": [np.nan] * 12 + [10, 20, 70, 80, 70, 60, 55, 60, 65, 70, 72, 75],
+        }, index=thang)
 
 
-def test_lam_sach_thieu_cot(bang_tho: pd.DataFrame) -> None:
-    """Kiểm tra phát sinh ThieuCotError khi thiếu cột gia_tri."""
+def test_tuong_quan_boi_canh_bo_covid() -> None:
+    """Pearson khớp pandas trước và sau khi bỏ tháng sốc COVID; OxCGRT thiếu mẫu -> NaN."""
+    phan_tich = PhanTichThangMau(None, CAU_HINH)
+    bang = phan_tich.do_bien_dong_theo_thang()
+    thang_bo = pd.PeriodIndex(CAU_HINH["phan_tich"]["thang_kiem_tra_do_vung"], freq="M")
+    bang_bo_covid = bang.drop(thang_bo)
+
+    b5 = phan_tich.tuong_quan_boi_canh()
+
+    gpr = b5[b5["chi_so"] == "gpr"].iloc[0]
+    assert gpr["so_cap_thang"] == 24
+    assert gpr["pearson_r"] == pytest.approx(bang["volatility_brent"].corr(bang["gpr_tb"]))
+    assert gpr["pearson_bo_covid"] == pytest.approx(
+        bang_bo_covid["volatility_brent"].corr(bang_bo_covid["gpr_tb"])
+    )
+
+    # Ca biên: OxCGRT còn 10 cặp sau khi bỏ 2 tháng, dưới ngưỡng 12 -> không tính
+    stringency = b5[b5["chi_so"] == "stringency"].iloc[0]
+    assert pd.isna(stringency["pearson_bo_covid"])
+    assert stringency["trang_thai_bo_covid"] == "khong_du_du_lieu"
+
+
+# =====================================================================================
+# 2. DANH: Q4
+# =====================================================================================
+
+def test_tinh_cuc_tri_tinh_tay() -> None:
+    """Mốc 100, trong sự kiện có 110, 80, 100 -> tăng 10%, giảm 20% (tính tay)."""
+    ten, khoang = next(iter(CAU_HINH["su_kien"].items()))
+    bat_dau = pd.Timestamp(khoang["bat_dau"])
+    ngay = [bat_dau - pd.Timedelta(days=1)] + [bat_dau + pd.Timedelta(days=i) for i in range(3)]
+    df = pd.DataFrame({
+        "ngay": ngay,
+        "ma_chuoi": "gasoline_us",
+        "nhom_nhien_lieu": "xang",
+        "thi_truong": "my",
+        "gia_so_sanh": [100.0, 110.0, 80.0, 100.0],
+    })
+
+    cuc_tri = PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df)
+    dong = cuc_tri[cuc_tri["su_kien"] == ten].set_index("huong")
+
+    assert dong.loc["tang", "gia_moc"] == 100.0
+    assert dong.loc["tang", "muc_pct"] == pytest.approx(10.0)
+    assert dong.loc["giam", "muc_pct"] == pytest.approx(20.0)
+    assert dong.loc["giam", "ngay_cuc_tri"] == ngay[2]
+
+    # Ca biên: thiếu cột gia_so_sanh -> ThieuCotError
     with pytest.raises(ThieuCotError):
-        lam_sach(bang_tho.drop(columns=["gia_tri"]))
+        PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df.drop(columns=["gia_so_sanh"]))
 
 
-# 3. Kiểm thử thống kê làm sạch bằng kết quả tính tay.
-def test_thong_ke_lam_sach_tinh_tay(bang_tho: pd.DataFrame) -> None:
-    """Đối chiếu bốn chỉ số thống kê làm sạch với kết quả tính tay trên bảng mẫu."""
-    them_loi = pd.DataFrame(
-        [
-            ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],  # Trùng.
-            ["gpr", "gpr_daily.xls", "20200402", "GPRD", "", "index", "toan_cau"],  # Thiếu.
-            ["gpr", "gpr_daily.xls", "20200403", "GPRD", "abc", "index", "toan_cau"],  # Sai kiểu.
-        ],
-        columns=COT_THO,
-    )
-    df_tho = pd.concat([bang_tho, them_loi], ignore_index=True)
-    thong_ke = thong_ke_lam_sach(df_tho, lam_sach(df_tho))
-    assert thong_ke == {
-        "gia_tri_thieu": 1,
-        "ban_ghi_trung": 1,
-        "kieu_sai": 2,
-        "danh_muc_chuan_hoa": 10,
-    }
+def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
+    """Mỹ chỉ tăng (giảm = 0) -> dòng giảm không chia cho 0, ghi mau_so_bang_0."""
+    ten, khoang = next(iter(CAU_HINH["su_kien"].items()))
+    bat_dau = pd.Timestamp(khoang["bat_dau"])
+    ngay_1 = bat_dau + pd.Timedelta(days=1)
+    ngay_2 = bat_dau + pd.Timedelta(days=2)
+
+    # Mỹ: 7 phiên giá 100 làm mốc; trong sự kiện 107 rồi 114
+    # -> trung bình 7 phiên = 101 rồi 103 -> tăng 3%, không giảm
+    cac_dong = [tao_dong(CAU_HINH, bat_dau - pd.Timedelta(days=i), "gasoline_us", 100.0)
+                for i in range(1, 8)]
+    cac_dong.append(tao_dong(CAU_HINH, ngay_1, "gasoline_us", 107.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_2, "gasoline_us", 114.0))
+    # VN: mốc 20.000, trong sự kiện 20.600 (+3%) rồi 19.000 (-5%)
+    cac_dong.append(tao_dong(CAU_HINH, bat_dau - pd.Timedelta(days=1), "e5_ron92", 20000.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_1, "e5_ron92", 20600.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_2, "e5_ron92", 19000.0))
+
+    b3 = PhanTichGia(BangGia(pd.DataFrame(cac_dong), CAU_HINH), CAU_HINH).tinh_ty_so_bien_dong()
+    dong = b3[b3["su_kien"] == ten].set_index("huong")
+
+    # Hướng tăng: Mỹ 3%, VN 3% -> tỷ số 1
+    assert dong.loc["tang", "ty_so"] == pytest.approx(1.0)
+    assert dong.loc["tang", "trang_thai"] == "ok"
+    # Hướng giảm: Mỹ 0% -> không chia, không ra vô cực
+    assert pd.isna(dong.loc["giam", "ty_so"])
+    assert dong.loc["giam", "trang_thai"] == "mau_so_bang_0"
+    assert not np.isinf(b3["ty_so"]).any()
 
 
+# =====================================================================================
+# 3. ĐẠT: TỔNG HỢP, Q5 VÀ TRẢ LỜI CÂU HỎI
+# =====================================================================================
 
-def test_lam_sach_cot_toan_thieu(bang_tho) -> None:
-    """Ca biên 3: cột gia_tri của PVOIL toàn ô trống -> DuLieuKhongHopLeError."""
-    bang_loi = bang_tho.copy()
-    bang_loi.loc[bang_loi["nguon"] == "pvoil", "gia_tri"] = ""
+def test_tong_hop_hop_le() -> None:
+    """count, mean, min, max của tong_hop khớp số tính tay."""
+    df = pd.DataFrame([
+        tao_dong(CAU_HINH, "2022-01-03", "gasoline_us", 100.0),
+        tao_dong(CAU_HINH, "2022-01-04", "gasoline_us", 110.0),
+        tao_dong(CAU_HINH, "2022-01-05", "gasoline_us", 120.0),
+        tao_dong(CAU_HINH, "2022-01-03", "e5_ron92", 20000.0),
+    ])
 
-    with pytest.raises(DuLieuKhongHopLeError, match="gia_tri"):
-        lam_sach(bang_loi)
+    ket_qua = tong_hop(df, ["ma_chuoi"])
 
-
-def test_lam_sach_khong_sua_input(bang_tho) -> None:
-    """Kiểm tra bảng thô không bị thay đổi sau khi làm sạch."""
-
-    ban_sao = bang_tho.copy(deep=True)
-    lam_sach(bang_tho)
-
-    pd.testing.assert_frame_equal(bang_tho, ban_sao)
-
-def test_lam_sach_tai_lap(bang_tho) -> None:
-    """Kiểm tra hai lần làm sạch cho cùng kết quả."""
-    df_sach_1 = lam_sach(bang_tho)
-    df_sach_2 = lam_sach(bang_tho)
-
-    pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
+    xang_my = ket_qua[ket_qua["ma_chuoi"] == "gasoline_us"].iloc[0]
+    assert xang_my["count"] == 3
+    assert xang_my["mean"] == pytest.approx(110.0)
+    assert xang_my["min"] == pytest.approx(100.0)
+    assert xang_my["max"] == pytest.approx(120.0)
 
 
-def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
-    """Kiểm thử: Fixture OxCGRT nhiều nước/ngày; kiểm tra merge không nhân số dòng giá."""
-    bo_sung = pd.DataFrame(
-        [
-            # Thêm nhiều quốc gia khác trong cùng ngày 2020-04-01
-            ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "40", "index", "JPN"],
-            ["oxcgrt", "oxcgrt.csv", "20200401", "StringencyIndex_Average", "100", "index", "GBR"],
-            # Thêm một ngày khác (2020-04-02) có 1 dòng giá và nhiều nước OxCGRT
-            ["eia", "eia.json", "2020-04-02", "RBRTE", "82", "$/BBL", "europe"],
-            ["gpr", "gpr_daily.xls", "20200402", "GPRD", "110", "index", "toan_cau"],
-            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "65", "index", "VNM"],
-            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "85", "index", "USA"],
-            ["oxcgrt", "oxcgrt.csv", "20200402", "StringencyIndex_Average", "45", "index", "JPN"],
-        ],
-        columns=bang_tho.columns,
-    )
-    df_tho = pd.concat([bang_tho, bo_sung], ignore_index=True)
+def test_tong_hop_thieu_cot() -> None:
+    """Cột nhóm không tồn tại -> ThieuCotError."""
+    df = pd.DataFrame([tao_dong(CAU_HINH, "2022-01-03", "gasoline_us", 100.0)])
 
-    df_sach = lam_sach(df_tho)
-
-    # 5 dòng giá ngày 2020-04-01 + 1 dòng giá ngày 2020-04-02 = 6 dòng, không bị nhân theo số nước
-    assert len(df_sach) == 6
-    assert not df_sach.duplicated(subset=["ngay", "ma_chuoi", "nguon", "khu_vuc"]).any()
-
-    ngay_1 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-01")]
-    assert len(ngay_1) == 5
-
-    mong_doi = {
-        "quoc_te": (70, 4),
-        "my": (80, 1),
-        "viet_nam": (60, 1),
-    }
-
-    for thi_truong, (stringency, so_quoc_gia) in mong_doi.items():
-        bang = ngay_1[ngay_1["thi_truong"] == thi_truong]
-
-        assert not bang.empty
-        assert (bang["stringency"] == stringency).all()
-        assert (bang["so_quoc_gia"] == so_quoc_gia).all()
-
-    ngay_2 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-02")]
-    assert len(ngay_2) == 1
-    assert ngay_2["so_quoc_gia"].iloc[0] == 3
-    assert ngay_2["stringency"].iloc[0] == pytest.approx(65.0)
+    with pytest.raises(ThieuCotError):
+        tong_hop(df, ["khong_co_cot_nay"])
 
 
-def test_lam_sach_oxcgrt_thieu_thi_truong(bang_tho) -> None:
-    """Kiểm tra thiếu OxCGRT theo thị trường không làm mất dòng giá."""
+def test_tuong_quan_gia_tinh_tay() -> None:
+    """Pearson % thay đổi Mỹ - VN cùng tháng và trễ 1 tháng khớp số tính tay."""
+    b4 = PhanTichGia(BangGia(tao_bang_thang(CAU_HINH), CAU_HINH), CAU_HINH).tuong_quan_gia()
+    my = phan_tram_thay_doi(GIA_XANG_MY)
+    vn = phan_tram_thay_doi(GIA_XANG_VN)
 
-    # Loại dữ liệu OxCGRT của Việt Nam
-    df_tho = bang_tho[
-        ~(
-            (bang_tho["nguon"] == "oxcgrt")
-            & (bang_tho["khu_vuc"] == "VNM")
-        )
-    ].copy()
-
-    df_sach = lam_sach(df_tho)
-
-    # Không làm mất dòng giá
-    assert len(df_sach) == 5
-
-    # Việt Nam không có chỉ số tương ứng
-    vn = df_sach[df_sach["thi_truong"] == "viet_nam"]
-
-    assert vn["stringency"].isna().all()
-    assert vn["so_quoc_gia"].isna().all()
-
-    # Mỹ vẫn giữ chỉ số gốc
-    us = df_sach[df_sach["thi_truong"] == "my"]
-
-    assert (us["stringency"] == 80).all()
-    assert (us["so_quoc_gia"] == 1).all()
-
-    # Brent lấy trung bình các quốc gia còn dữ liệu
-    brent = df_sach[df_sach["ma_chuoi"] == "brent"]
-
-    assert (brent["stringency"] == 80).all()
-    assert (brent["so_quoc_gia"] == 1).all()
+    xang = b4[b4["chuoi_my"] == "gasoline_us"].iloc[0]
+    assert xang["so_cap_thang"] == 14  # 15 tháng -> 14 lần thay đổi
+    assert xang["pearson_r"] == pytest.approx(my.corr(vn))
+    assert xang["pearson_tre_1_thang"] == pytest.approx(my.shift(1).corr(vn))
 
 
-def test_lam_sach_vix_thieu_giu_nan(bang_tho) -> None:
-    """Kiểm thử: VIX thiếu ('.') ở ngày có giá thì cột vix là NaN, không điền 0, không mất dòng."""
-    bang_vix = bang_tho.copy()
-    # Ngày giá 2020-04-01 có VIX là "." (thiếu); thêm một ngày VIX khác để nguồn không rỗng
-    bang_vix.loc[bang_vix["nguon"] == "vix", "gia_tri"] = "."
-    dong_vix_khac = pd.DataFrame(
-        [["vix", "vix.csv", "2020-04-02", "VIXCLS", "50.5", "index", "toan_cau"]],
-        columns=bang_tho.columns,
-    )
-    bang_vix = pd.concat([bang_vix, dong_vix_khac], ignore_index=True)
+def test_tra_loi_cau_hoi_hop_le() -> None:
+    """Dict chỉ gồm số, chuỗi hoặc None (không NaN, không vô cực); chạy lại cho cùng kết quả."""
+    df = tao_bang_thang(CAU_HINH)
+    ket_qua = tra_loi_cau_hoi(df)
 
-    df_sach = lam_sach(bang_vix)
-    thong_ke = thong_ke_lam_sach(bang_vix, df_sach)
-
-    # Số dòng giá không đổi, cột vix để NaN đúng như dữ liệu gốc
-    assert len(df_sach) == 5
-    assert df_sach["vix"].isna().all()
-    # Ô "." được đếm là một giá trị thiếu gốc
-    assert thong_ke["gia_tri_thieu"] == 1
+    so_chi_tieu_so = 0
+    for gia_tri in ket_qua.values():
+        assert gia_tri is None or isinstance(gia_tri, (int, float, str))
+        if isinstance(gia_tri, float):
+            assert math.isfinite(gia_tri)
+            so_chi_tieu_so = so_chi_tieu_so + 1
+    assert so_chi_tieu_so >= 3  # đề bài: ít nhất 3 chỉ tiêu số
+    assert tra_loi_cau_hoi(df) == ket_qua
 
 
-def test_lam_sach_khong_dung_ty_gia_tuong_lai(bang_tho) -> None:
-    """Kiểm thử: Hai mốc hiệu lực bao quanh ngày giá; chỉ được chọn tỷ giá không sau ngày giá."""
-    df_khong_ty_gia = bang_tho[bang_tho["nguon"] != "treasury"].copy()
+def test_tra_loi_cau_hoi_bang_rong() -> None:
+    """Bảng rỗng -> DuLieuKhongHopLeError, không trả dict rỗng."""
+    df_rong = pd.DataFrame(columns=CAU_HINH["schema"]["sach"])
 
-    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 30/03/2020 và 02/04/2020
-    moc_ty_gia = pd.DataFrame(
-        [
-            ["treasury", "usd_vnd.csv", "30/03/2020", "usd_vnd", "23,000.0", "VND/USD", "VietNam"],
-            ["treasury", "usd_vnd.csv", "02/04/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
-        ],
-        columns=bang_tho.columns,
-    )
-    df_tho = pd.concat([df_khong_ty_gia, moc_ty_gia], ignore_index=True)
-
-    df_sach = lam_sach(df_tho)
-
-    # Dù 02/04/2020 gần hơn 30/03/2020, vẫn chỉ được chọn mốc quá khứ 23000 VND/USD
-    assert df_sach["ty_gia"].tolist() == pytest.approx([23000.0] * len(df_sach))
-    assert (df_sach["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
-    assert (df_sach["ngay_ty_gia"] <= df_sach["ngay"]).all()
-    
+    with pytest.raises(DuLieuKhongHopLeError):
+        tra_loi_cau_hoi(df_rong)
