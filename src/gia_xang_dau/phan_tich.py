@@ -273,7 +273,7 @@ class PhanTichGia:
         self.bang_gia = bang_gia
         self.cau_hinh = cau_hinh
 
-    def thong_ke_mo_ta(self) -> pd.DataFrame:
+    def thong_ke_mo_ta(self, theo: list[str]) -> pd.DataFrame:
         """Tổng hợp thống kê mô tả theo cột nhóm.
 
         Tham số:
@@ -286,18 +286,17 @@ class PhanTichGia:
             ThieuCotError: Khi cột nhóm không tồn tại.
 
         """
-        cot = self.cau_hinh["phan_tich"]["nhom_mo_ta"]
-        if not cot:
+        if not theo:
             raise DuLieuKhongHopLeError("Danh sách cột nhóm không được rỗng")
 
         df = self.bang_gia.lay_tat_ca()
 
-        cot_thieu = [cot for cot in cot if cot not in df.columns]
+        cot_thieu = [ten_cot for ten_cot in theo if ten_cot not in df.columns]
         if cot_thieu:
             raise ThieuCotError(f"Thiếu cột nhóm: {cot_thieu}")
 
         df_pham_vi = self.bang_gia.lay_trong_pham_vi(df)
-        cac_cot_nhom = list(dict.fromkeys(cot))
+        cac_cot_nhom = list(dict.fromkeys(theo))
 
         ket_qua = (
             df_pham_vi.groupby(cac_cot_nhom, dropna=False, as_index=False)["gia_vnd_lit"]
@@ -311,6 +310,7 @@ class PhanTichGia:
             )
         )
         return ket_qua
+
 
     def tinh_loi_suat_log(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tính lợi suất log của Brent theo phiên.
@@ -476,6 +476,27 @@ class PhanTichGia:
         )
 
         return bang_thang.join(boi_canh)
+    
+    def _pearson(self, x: pd.Series, y: pd.Series) -> tuple[float, pd.DataFrame, str]:
+        """Tính hệ số Pearson trên các cặp có đủ cả hai giá trị (dùng chung cho Q2, Q3, Q5).
+
+        Tham số:
+            x: Series thứ nhất, chỉ mục là tháng.
+            y: Series thứ hai, chỉ mục là tháng.
+
+        Trả về:
+            Tuple (r, bảng các cặp hợp lệ gồm cột x và y, trạng thái). r là NaN khi số cặp
+                dưới min_cap_thang ("khong_du_du_lieu") hoặc một biến không đổi ("chuoi_hang").
+        """
+        # Ghép theo chỉ mục tháng, chỉ giữ tháng có đủ cả hai giá trị (không điền 0)
+        cap = pd.DataFrame({"x": x, "y": y}).dropna().sort_index()
+        if len(cap) < self.cau_hinh["phan_tich"]["min_cap_thang"]:
+            return np.nan, cap, "khong_du_du_lieu"
+        # Pearson không xác định khi một biến là chuỗi hằng (độ lệch chuẩn bằng 0)
+        if cap["x"].nunique() < 2 or cap["y"].nunique() < 2:
+            return np.nan, cap, "chuoi_hang"
+        return float(cap["x"].corr(cap["y"])), cap, "ok"
+
 
     def tuong_quan_boi_canh(self) -> pd.DataFrame:
         """Trả lời Q2 (GPR, VIX) và Q3 (OxCGRT quốc tế) bằng hệ số Pearson.
@@ -926,8 +947,8 @@ class PhanTichGia:
             start=bang_thang.index.min(), end=bang_thang.index.max(), freq="M"
         )
         # kiểm tra tháng đầu và tháng cuối có đủ thời gian không
-        ngay_my = pd.to_datetime(df_my["ngay"]).dropna()
-        ngay_vn = pd.to_datetime(df_vn["ngay"]).dropna()
+        ngay_my = df_my["ngay"]
+        ngay_vn = df_vn["ngay"]
 
         #  Xét tháng đầu tiên
         thieu_dau_thang = not (
@@ -956,7 +977,7 @@ class PhanTichGia:
         
         
 
-    def bang_thay_doi_gia_gia_theo_thang(self) -> pd.DataFrame:
+    def bang_thay_doi_gia_theo_thang(self) -> pd.DataFrame:
         """Tính phần trăm thay đổi giá giữa hai tháng liền nhau.
 
         Tham số:
@@ -973,7 +994,7 @@ class PhanTichGia:
         bang_thang = self.gia_trung_binh_thang()
         
         # Tính phần trăm thay đổi giữa hai tháng liền nhau và bỏ tháng đầu (NaN)
-        bang_thay_doi_gia = bang_thang.pct_change(fill_method=None).iloc[1:]
+        bang_thay_doi_gia = bang_thang.pct_change(fill_method=None).iloc[1:]*100
 
         if bang_thay_doi_gia.empty:
             raise DuLieuKhongHopLeError(
@@ -985,7 +1006,7 @@ class PhanTichGia:
     
     
     def tuong_quan_gia(self) -> pd.DataFrame:
-        """Trả lời Q5: tương quan thay đổi giá Mỹ–VN.
+        """Trả lời Q5: tương quan % thay đổi giá Mỹ – VN theo tháng.
 
         Tham số:
             Không có tham số bổ sung.
@@ -998,76 +1019,28 @@ class PhanTichGia:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
         """
-        bang_thay_doi = self.thay_doi_gia_theo_thang()
-        cap_so_sanh = self.cau_hinh["phan_tich"]["cap_so_sanh"]
-        min_cap_thang = self.cau_hinh["phan_tich"]["min_cap_thang"]
-
+        bang_thay_doi = self.bang_thay_doi_gia_theo_thang()
+        cap_so_sanh=self.cau_hinh["phan_tich"]["cap_so_sanh"]
         ket_qua = []
-
         for chuoi_my, chuoi_vn in cap_so_sanh.values():
-            s_my = pd.to_numeric(bang_thay_doi[chuoi_my], errors="coerce")
-            s_vn = pd.to_numeric(bang_thay_doi[chuoi_vn], errors="coerce")
+            s_my = bang_thay_doi[chuoi_my]
+            s_vn = bang_thay_doi[chuoi_vn]
+            # Cùng tháng: % Mỹ tháng t với % VN tháng t
+            r, cap, trang_thai = self._pearson(s_my, s_vn)
+            # Trễ 1 tháng: % Mỹ tháng t-1 với % VN tháng t
+            r_tre, _, _ = self._pearson(s_my.shift(1), s_vn)
+            ket_qua.append({
+                "chuoi_my": chuoi_my,
+                "chuoi_vn": chuoi_vn,
+                "pearson_r": r,
+                "pearson_tre_1_thang": r_tre,
+                "so_cap_thang": len(cap),
+                "trang_thai": trang_thai,
+            })
 
-            #  Tương quan đồng thời trên các cặp tháng cùng hợp lệ
-            cap_dong_thoi = pd.DataFrame({"my": s_my, "vn": s_vn}).dropna()
-            so_cap_thang = int(len(cap_dong_thoi))
-            # kiểm so số cặp hợp lệ
-            if so_cap_thang < min_cap_thang: # nếu số cặp hợp lệ bé hơn quy định
-                pearson_r = np.nan
-                trang_thai = "khong_du_mau"
-                
-            elif (
-                cap_dong_thoi["my"].nunique() <= 1
-                or cap_dong_thoi["vn"].nunique() <= 1
-                or np.isclose(cap_dong_thoi["my"].std(ddof=1), 0.0, atol=1e-12)
-                or np.isclose(cap_dong_thoi["vn"].std(ddof=1), 0.0, atol=1e-12)
-            ):
-                pearson_r = np.nan
-                trang_thai = "chuoi_hang"
-                
-            else:
-                pearson_r = float(
-                    cap_dong_thoi["my"].corr(cap_dong_thoi["vn"], method="pearson")
-                )
-                trang_thai = "hop_le"
-
-            # Tương quan trễ 1 tháng 
-            cap_tre = pd.DataFrame({"my_tre": s_my.shift(1), "vn": s_vn}).dropna()
-            if (
-                len(cap_tre) < min_cap_thang
-                or cap_tre["my_tre"].nunique() <= 1
-                or cap_tre["vn"].nunique() <= 1
-                or np.isclose(cap_tre["my_tre"].std(ddof=1), 0.0, atol=1e-12)
-                or np.isclose(cap_tre["vn"].std(ddof=1), 0.0, atol=1e-12)
-            ):
-                pearson_tre = np.nan
-            else:
-                pearson_tre = float(
-                    cap_tre["my_tre"].corr(cap_tre["vn"], method="pearson")
-                )
-
-            ket_qua.append(
-                {
-                    "chuoi_my": chuoi_my,
-                    "chuoi_vn": chuoi_vn,
-                    "pearson_r": pearson_r,
-                    "pearson_tre_1_thang": pearson_tre,
-                    "so_cap_thang": so_cap_thang,
-                    "trang_thai": trang_thai,
-                }
-            )
-
-        return pd.DataFrame(
-            ket_qua,
-            columns=[
-                "chuoi_my",
-                "chuoi_vn",
-                "pearson_r",
-                "pearson_tre_1_thang",
-                "so_cap_thang",
-                "trang_thai",
-            ],
-        )
+        return pd.DataFrame(ket_qua)
+            
+            
 
     def tuong_quan_bat_on(self) -> pd.DataFrame:
         """Trả lời Q5 phần 2: mức phản ứng của giá VN và giá Mỹ khi bất ổn tăng cao.
@@ -1084,205 +1057,126 @@ class PhanTichGia:
             DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
                 thức.
         """
-        bang_bien_dong = self.thay_doi_gia_theo_thang().abs()
-        phan_tich_ch = self.cau_hinh["phan_tich"]
-        cap_so_sanh = phan_tich_ch["cap_so_sanh"]
-        min_cap_thang = phan_tich_ch["min_cap_thang"]
-        thang_do_vung = pd.PeriodIndex(
-            phan_tich_ch["thang_kiem_tra_do_vung"] or [], freq="M"
-        )
+        # Độ lớn biến động giá theo tháng (không xét chiều tăng hay giảm)
+        bang_bien_dong = self.bang_thay_doi_gia_theo_thang().abs()
+        cfg = self.cau_hinh["phan_tich"]
+        thang_do_vung = pd.PeriodIndex(cfg["thang_kiem_tra_do_vung"] or [], freq="M")
 
-        # Chuẩn bị trung bình tháng cho các chỉ số bất ổn từ dữ liệu gốc
-        df = self.du_lieu.copy()
-        df.columns = df.columns.str.lower()
-        df["thang"] = pd.to_datetime(df["ngay"]).dt.to_period("M")
-        df_my = df[df["thi_truong"] == "my"]
-        df_vn = df[df["thi_truong"] == "viet_nam"]
+        # Trung bình tháng của 3 chỉ số
+        df = self.bang_gia.lay_tat_ca()
+        df["thang"] = df["ngay"].dt.to_period("M")
+        cot_tb = ["gpr_thang", "vix_thang", "stringency_thang"]
 
-        def _trung_binh_thang_chi_so(df_nguon: pd.DataFrame, ten_cot: str) -> pd.Series:
-            s = pd.to_numeric(df_nguon[ten_cot], errors="coerce")
-            return s.groupby(df_nguon["thang"]).mean()
-
-        # GPR và VIX: trung bình tháng từ các dòng Mỹ, dùng chung cho cả 2 thị trường
-        gpr_thang = _trung_binh_thang_chi_so(df_my, "gpr")
-        vix_thang = _trung_binh_thang_chi_so(df_my, "vix")
-
-        # Stringency: mỗi thị trường dùng chỉ số của riêng nước đó, không điền 0
-        nguon_chi_so = {
-            "gpr": {"my": gpr_thang, "viet_nam": gpr_thang},
-            "vix": {"my": vix_thang, "viet_nam": vix_thang},
+        tb_thang = df.drop_duplicates(subset=["thi_truong", "thang"])
+        tb_my = tb_thang[tb_thang["thi_truong"] == "my"].set_index("thang")[cot_tb]
+        tb_vn = tb_thang[tb_thang["thi_truong"] == "viet_nam"].set_index("thang")[cot_tb]
+        # Cả 3 cột _thang đã tính chuẩn theo tháng ở lam_sach.py; tháng thiếu vẫn để NaN
+        chi_so_theo_tt = {
+            "gpr": {"my": tb_my["gpr_thang"], "viet_nam": tb_vn["gpr_thang"]},
+            "vix": {"my": tb_my["vix_thang"], "viet_nam": tb_vn["vix_thang"]},
             "stringency": {
-                "my": _trung_binh_thang_chi_so(df_my, "stringency"),
-                "viet_nam": _trung_binh_thang_chi_so(df_vn, "stringency"),
+                "my": tb_my["stringency_thang"],
+                "viet_nam": tb_vn["stringency_thang"],
             },
         }
 
-        def _tinh_pearson(df_cap: pd.DataFrame) -> tuple[float, str]:
-            if len(df_cap) < min_cap_thang:
-                return np.nan, "khong_du_mau"
-            if (
-                df_cap["bien_dong"].nunique() <= 1
-                or df_cap["chi_so"].nunique() <= 1
-                or np.isclose(df_cap["bien_dong"].std(ddof=1), 0.0, atol=1e-12)
-                or np.isclose(df_cap["chi_so"].std(ddof=1), 0.0, atol=1e-12)
-            ):
-                return np.nan, "chuoi_hang"
-            return (
-                float(df_cap["bien_dong"].corr(df_cap["chi_so"], method="pearson")),
-                "hop_le",
-            )
-
         ket_qua = []
-
-        for chi_so, chuoi_theo_tt in nguon_chi_so.items():
-            for nhom_nhien_lieu, (chuoi_my, chuoi_vn) in cap_so_sanh.items():
-                cot_theo_tt = {"my": chuoi_my, "viet_nam": chuoi_vn}
-
-                for thi_truong in ("my", "viet_nam"):
-                    s_bien_dong = pd.to_numeric(
-                        bang_bien_dong[cot_theo_tt[thi_truong]], errors="coerce"
+        for chi_so, theo_thi_truong in chi_so_theo_tt.items():
+            for nhom_nhien_lieu, (chuoi_my, chuoi_vn) in cfg["cap_so_sanh"].items():
+                for thi_truong, chuoi in [("my", chuoi_my), ("viet_nam", chuoi_vn)]:
+                    r, cap, trang_thai = self._pearson(
+                        bang_bien_dong[chuoi], theo_thi_truong[thi_truong]
                     )
-                    s_chi_so = chuoi_theo_tt[thi_truong]
-
-                    cap_thang = (
-                        pd.DataFrame({"bien_dong": s_bien_dong, "chi_so": s_chi_so})
-                        .dropna()
-                        .sort_index()
-                    )
-                    so_cap_thang = int(len(cap_thang))
-
-                    if so_cap_thang > 0:
-                        thang_dau = str(cap_thang.index.min())
-                        thang_cuoi = str(cap_thang.index.max())
-                        bien_dong_tb_pct = float(cap_thang["bien_dong"].mean())
-                    else:
-                        thang_dau = None
-                        thang_cuoi = None
-                        bien_dong_tb_pct = np.nan
-
-                    pearson_r, trang_thai = _tinh_pearson(cap_thang)
-
-                    cap_bo_covid = cap_thang.drop(index=thang_do_vung, errors="ignore")
-                    pearson_bo_covid, _ = _tinh_pearson(cap_bo_covid)
-
-                    ket_qua.append(
-                        {
-                            "chi_so": chi_so,
-                            "nhom_nhien_lieu": nhom_nhien_lieu,
-                            "thi_truong": thi_truong,
-                            "pearson_r": pearson_r,
-                            "pearson_bo_covid": pearson_bo_covid,
-                            "bien_dong_tb_pct": bien_dong_tb_pct,
-                            "so_cap_thang": so_cap_thang,
-                            "thang_dau": thang_dau,
-                            "thang_cuoi": thang_cuoi,
-                            "trang_thai": trang_thai,
-                        }
-                    )
-
-        return pd.DataFrame(
-            ket_qua,
-            columns=[
-                "chi_so",
-                "nhom_nhien_lieu",
-                "thi_truong",
-                "pearson_r",
-                "pearson_bo_covid",
-                "bien_dong_tb_pct",
-                "so_cap_thang",
-                "thang_dau",
-                "thang_cuoi",
-                "trang_thai",
-            ],
-        )
+                    # Kiểm tra độ vững: bỏ các tháng sốc COVID rồi tính lại
+                    cap_bo_covid = cap.drop(thang_do_vung, errors="ignore")
+                    r_bo_covid, _, _ = self._pearson(cap_bo_covid["x"], cap_bo_covid["y"])
+                    co_du_lieu = len(cap) > 0
+                    ket_qua.append({
+                        "chi_so": chi_so,
+                        "nhom_nhien_lieu": nhom_nhien_lieu,
+                        "thi_truong": thi_truong,
+                        "pearson_r": r,
+                        "pearson_bo_covid": r_bo_covid,
+                        "bien_dong_tb_pct": float(cap["x"].mean()) if co_du_lieu else np.nan,
+                        "so_cap_thang": len(cap),
+                        "thang_dau": str(cap.index.min()) if co_du_lieu else None,
+                        "thang_cuoi": str(cap.index.max()) if co_du_lieu else None,
+                        "trang_thai": trang_thai,
+                    })
+    
+        return pd.DataFrame(ket_qua)
 
     def tra_loi_cau_hoi(self) -> dict[str, object]:
-        """Tổng hợp kết quả số trả lời Q1–Q5.
-
-        Tham số:
-            Không có tham số bổ sung.
-
-        Trả về:
-            Dict kết quả có ít nhất ba chỉ tiêu vô hướng theo đề bài.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức.
-
-        Gợi ý triển khai:
-            Gọi các phép phân tích dùng chung; lấy scalar từ bảng kết quả, không hardcode số;
-                chuyển giá trị không xác định thành None.
-            Q1: tỷ số của từng sự kiện (b2). Q2-Q3: pearson_r và pearson_bo_covid từng chỉ số (b5).
-            Q4: chỉ lấy các dòng la_huong_chinh == True của b3 (10 dòng); dòng không phải "ok"
-                ghi chuỗi trang_thai thay cho số.
-            Q5: pearson_r, pearson_tre_1_thang (b4); pearson_r của VN và Mỹ với GPR, VIX và
-                tỷ lệ bien_dong_tb_pct VN / Mỹ (b6).
-        """
-        b2 = self.bien_dong_theo_su_kien()
-        b3 = self.tinh_ty_so_bien_dong()
-        b4 = self.tuong_quan_gia()
-        b5 = self.tuong_quan_boi_canh()
-        b6 = self.tuong_quan_bat_on()
-
-        ket_qua: dict[str, object] = {}
-
-        # Q1: Tỷ số từng sự kiện (b2)
-        for _, row in b2.iterrows():
-            ten_sk = str(row["su_kien"]) if "su_kien" in b2.columns else str(row.iloc[0])
-            val = row["ty_so"]
-            ket_qua[f"q1_ty_so_{ten_sk}"] = None if pd.isna(val) else float(val)
-
-        # Q2–Q3: pearson_r và pearson_bo_covid từng chỉ số (b5)
-        for _, row in b5.iterrows():
-            ten_cs = str(row["chi_so"]) if "chi_so" in b5.columns else str(row.iloc[0])
-            r_val = row["pearson_r"]
-            covid_val = row["pearson_bo_covid"]
-            ket_qua[f"q2_q3_{ten_cs}_pearson_r"] = None if pd.isna(r_val) else float(r_val)
-            ket_qua[f"q2_q3_{ten_cs}_pearson_bo_covid"] = (
-                None if pd.isna(covid_val) else float(covid_val)
-            )
-
-        # Q4: Chỉ lấy dòng la_huong_chinh == True của b3 (10 dòng)
-        for _, row in b3[b3["la_huong_chinh"] == True].iterrows():
-            ten_sk = str(row["su_kien"]) if "su_kien" in b3.columns else str(row.iloc[0])
-            ten_nhom = (
-                str(row["nhom_nhien_lieu"])
-                if "nhom_nhien_lieu" in b3.columns
-                else str(row.iloc[1])
-            )
-            khoa = f"q4_{ten_sk}_{ten_nhom}"
-            if row["trang_thai"] == "ok":
-                val = row["ty_so"]
+            """Tổng hợp kết quả số trả lời Q1–Q5.
+    
+            Tham số:
+                Không có tham số bổ sung.
+    
+            Trả về:
+                Dict kết quả có ít nhất ba chỉ tiêu vô hướng theo đề bài.
+    
+            Ngoại lệ:
+                DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
+                    thức.
+            """
+            b2 = self.bien_dong_theo_su_kien()
+            b3 = self.tinh_ty_so_bien_dong()
+            b4 = self.tuong_quan_gia()
+            b5 = self.tuong_quan_boi_canh()
+            b6 = self.tuong_quan_bat_on()
+    
+            ket_qua: dict[str, object] = {}
+    
+            # Q1: số lần biến động của từng sự kiện so với nhóm đối chứng (b2)
+            for _, row in b2.iterrows():
+                val = row["so_lan"]
+                ket_qua[f"q1_so_lan_{row['su_kien']}"] = None if pd.isna(val) else float(val)
+    
+            # Q2–Q3: pearson_r và pearson_bo_covid từng chỉ số (b5)
+            for _, row in b5.iterrows():
+                ten_cs = str(row["chi_so"])
+                r_val = row["pearson_r"]
+                covid_val = row["pearson_bo_covid"]
+                ket_qua[f"q2_q3_{ten_cs}_pearson_r"] = None if pd.isna(r_val) else float(r_val)
+                ket_qua[f"q2_q3_{ten_cs}_pearson_bo_covid"] = (
+                    None if pd.isna(covid_val) else float(covid_val)
+                )
+    
+            # Q4: Chỉ lấy dòng la_huong_chinh == True của b3 (10 dòng)
+            for _, row in b3[b3["la_huong_chinh"]].iterrows():
+                khoa = f"q4_{row['su_kien']}_{row['nhom_nhien_lieu']}"
+                if row["trang_thai"] == "ok":
+                    val = row["ty_so"]
+                    ket_qua[khoa] = None if pd.isna(val) else float(val)
+                else:
+                    ket_qua[khoa] = str(row["trang_thai"])
+    
+            # Q5 (b4): pearson_r và pearson_tre_1_thang
+            for _, row in b4.iterrows():
+                cap = f"{row['chuoi_my']}_{row['chuoi_vn']}"
+                r_val = row["pearson_r"]
+                tre_val = row["pearson_tre_1_thang"]
+                ket_qua[f"q5_{cap}_pearson_r"] = None if pd.isna(r_val) else float(r_val)
+                ket_qua[f"q5_{cap}_pearson_tre_1_thang"] = (
+                    None if pd.isna(tre_val) else float(tre_val)
+                )
+    
+            # Q5 (b6): pearson_r với GPR, VIX
+            for _, row in b6[b6["chi_so"].isin(["gpr", "vix"])].iterrows():
+                khoa = f"q5_{row['chi_so']}_{row['nhom_nhien_lieu']}_{row['thi_truong']}_pearson_r"
+                val = row["pearson_r"]
                 ket_qua[khoa] = None if pd.isna(val) else float(val)
-            else:
-                ket_qua[khoa] = str(row["trang_thai"])
-
-        # Q5 (b4): pearson_r và pearson_tre_1_thang
-        for _, row in b4.iterrows():
-            cap = f"{row['chuoi_my']}_{row['chuoi_vn']}"
-            r_val = row["pearson_r"]
-            tre_val = row["pearson_tre_1_thang"]
-            ket_qua[f"q5_{cap}_pearson_r"] = None if pd.isna(r_val) else float(r_val)
-            ket_qua[f"q5_{cap}_pearson_tre_1_thang"] = (
-                None if pd.isna(tre_val) else float(tre_val)
-            )
-
-        # Q5 (b6): pearson_r với GPR, VIX
-        for _, row in b6[b6["chi_so"].isin(["gpr", "vix"])].iterrows():
-            khoa = f"q5_{row['chi_so']}_{row['nhom_nhien_lieu']}_{row['thi_truong']}_pearson_r"
-            val = row["pearson_r"]
-            ket_qua[khoa] = None if pd.isna(val) else float(val)
-
-        # Q5 (b6): Tỷ lệ bien_dong_tb_pct VN / Mỹ
-        for nhom, nhom_df in b6[b6["chi_so"] == "gpr"].groupby("nhom_nhien_lieu", sort=False):
-            vn_val = nhom_df.loc[nhom_df["thi_truong"] == "viet_nam", "bien_dong_tb_pct"].iloc[0]
-            my_val = nhom_df.loc[nhom_df["thi_truong"] == "my", "bien_dong_tb_pct"].iloc[0]
-            if pd.notna(vn_val) and pd.notna(my_val) and my_val != 0:
-                ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = float(vn_val / my_val)
-            else:
-                ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = None
-
-        return ket_qua
+    
+            # Q5 (b6): Tỷ lệ bien_dong_tb_pct VN / Mỹ
+            for nhom, nhom_df in b6[b6["chi_so"] == "gpr"].groupby("nhom_nhien_lieu", sort=False):
+                vn_val = nhom_df.loc[nhom_df["thi_truong"] == "viet_nam", "bien_dong_tb_pct"].iloc[0]
+                my_val = nhom_df.loc[nhom_df["thi_truong"] == "my", "bien_dong_tb_pct"].iloc[0]
+                if pd.notna(vn_val) and pd.notna(my_val) and my_val != 0:
+                    ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = float(vn_val / my_val)
+                else:
+                    ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = None
+    
+            return ket_qua
 
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
@@ -1302,7 +1196,7 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
             phương thức, không chứa thuật toán.
     """
     cau_hinh = CauHinh.tu_tep("cau_hinh.yaml")
-    bang_gia = BangGia(df)
+    bang_gia = BangGia(df,cau_hinh)
     phan_tich = PhanTichGia(bang_gia, cau_hinh)
     return phan_tich.thong_ke_mo_ta(theo)
 
@@ -1324,6 +1218,6 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
             phương thức, không chứa thuật toán.
     """
     cau_hinh = CauHinh.tu_tep("cau_hinh.yaml")
-    bang_gia = BangGia(df)
+    bang_gia = BangGia(df,cau_hinh)
     phan_tich = PhanTichGia(bang_gia, cau_hinh)
     return phan_tich.tra_loi_cau_hoi()

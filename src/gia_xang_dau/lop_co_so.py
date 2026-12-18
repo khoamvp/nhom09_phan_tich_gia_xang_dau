@@ -8,6 +8,8 @@ from pathlib import Path
 import pandas as pd
 
 
+
+
 class DoAnError(Exception):
     """Ngoại lệ gốc của đồ án."""
     pass
@@ -34,10 +36,10 @@ class NguonDuLieu(ABC):
 
         if not isinstance(duong_dan, Path):
             raise DuLieuKhongHopLeError("Đường dẫn phải là Path")
-
+        
         self.ten = ten
         self.duong_dan = duong_dan
-
+        
     @abstractmethod
     def doc(self) -> pd.DataFrame:
         """Đọc dữ liệu nguồn theo giao diện chung."""

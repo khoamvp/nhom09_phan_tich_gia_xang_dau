@@ -130,23 +130,60 @@ def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
 
 def test_tong_hop_hop_le() -> None:
     """count, mean, min, max của tong_hop khớp số tính tay."""
+    df = pd.DataFrame([
+        tao_dong(CAU_HINH, "2022-01-03", "gasoline_us", 100.0),
+        tao_dong(CAU_HINH, "2022-01-04", "gasoline_us", 110.0),
+        tao_dong(CAU_HINH, "2022-01-05", "gasoline_us", 120.0),
+        tao_dong(CAU_HINH, "2022-01-03", "e5_ron92", 20000.0),
+    ])
 
+    ket_qua = tong_hop(df, ["ma_chuoi"])
+
+    xang_my = ket_qua[ket_qua["ma_chuoi"] == "gasoline_us"].iloc[0]
+    assert xang_my["count"] == 3
+    assert xang_my["mean"] == pytest.approx(110.0)
+    assert xang_my["min"] == pytest.approx(100.0)
+    assert xang_my["max"] == pytest.approx(120.0)
 
 
 def test_tong_hop_thieu_cot() -> None:
     """Cột nhóm không tồn tại -> ThieuCotError."""
+    df = pd.DataFrame([tao_dong(CAU_HINH, "2022-01-03", "gasoline_us", 100.0)])
 
+    with pytest.raises(ThieuCotError):
+        tong_hop(df, ["khong_co_cot_nay"])
 
 
 def test_tuong_quan_gia_tinh_tay() -> None:
     """Pearson % thay đổi Mỹ - VN cùng tháng và trễ 1 tháng khớp số tính tay."""
+    b4 = PhanTichGia(BangGia(tao_bang_thang(CAU_HINH), CAU_HINH), CAU_HINH).tuong_quan_gia()
+    my = phan_tram_thay_doi(GIA_XANG_MY)
+    vn = phan_tram_thay_doi(GIA_XANG_VN)
 
+    xang = b4[b4["chuoi_my"] == "gasoline_us"].iloc[0]
+    assert xang["so_cap_thang"] == 14  # 15 tháng -> 14 lần thay đổi
+    assert xang["pearson_r"] == pytest.approx(my.corr(vn))
+    assert xang["pearson_tre_1_thang"] == pytest.approx(my.shift(1).corr(vn))
 
 
 def test_tra_loi_cau_hoi_hop_le() -> None:
     """Dict chỉ gồm số, chuỗi hoặc None (không NaN, không vô cực); chạy lại cho cùng kết quả."""
+    df = tao_bang_thang(CAU_HINH)
+    ket_qua = tra_loi_cau_hoi(df)
+
+    so_chi_tieu_so = 0
+    for gia_tri in ket_qua.values():
+        assert gia_tri is None or isinstance(gia_tri, (int, float, str))
+        if isinstance(gia_tri, float):
+            assert math.isfinite(gia_tri)
+            so_chi_tieu_so = so_chi_tieu_so + 1
+    assert so_chi_tieu_so >= 3  # đề bài: ít nhất 3 chỉ tiêu số
+    assert tra_loi_cau_hoi(df) == ket_qua
 
 
 def test_tra_loi_cau_hoi_bang_rong() -> None:
     """Bảng rỗng -> DuLieuKhongHopLeError, không trả dict rỗng."""
+    df_rong = pd.DataFrame(columns=CAU_HINH["schema"]["sach"])
 
+    with pytest.raises(DuLieuKhongHopLeError):
+        tra_loi_cau_hoi(df_rong)

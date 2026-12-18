@@ -158,10 +158,6 @@ class GhepDuLieu:
             .reset_index(drop=True)
         )
 
-        # Tỷ giá phải dương mới dùng để quy đổi được
-        if (df_ty_gia["ty_gia"] <= 0).any():
-            raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0")
-
         so_ngay_do_cu = self.cau_hinh["nguon"]["treasury"]["tuoi_ty_gia_toi_da_ngay"]
         # Ghép lùi: lấy tỷ giá gần nhất KHÔNG sau ngày giá (không dùng thông tin tương lai)
         df_ket_qua = pd.merge_asof(
@@ -178,6 +174,33 @@ class GhepDuLieu:
                 f"Số dòng sau ghép tỷ giá ({len(df_ket_qua)}) không khớp bảng giá ({len(df_gia)})"
             )
         return df_ket_qua
+    
+    def _tinh_tb_thang(
+        self, df: pd.DataFrame, cot_so: str, theo_thi_truong: bool = False
+    ) -> pd.DataFrame:
+        """Tính trung bình theo tháng cho một cột chỉ số trên dữ liệu ngày gốc.
+
+        Tham số:
+            df: Bảng dữ liệu ngày cần tính (gồm cột ngay kiểu datetime64, cot_so;
+                và thi_truong nếu theo_thi_truong=True).
+            cot_so: Tên cột số cần lấy trung bình tháng.
+            theo_thi_truong: True để gom theo (thi_truong, ky); False chỉ gom theo ky.
+
+        Trả về:
+            Bảng gồm cột khóa (ky hoặc thi_truong, ky) và cột {cot_so}_thang.
+        """
+        tam = df.copy()
+        tam["ky"] = tam["ngay"].dt.to_period("M")
+
+        if theo_thi_truong:
+            khoa = ["thi_truong", "ky"]
+        else:
+            khoa = ["ky"]
+
+        cot_moi = f"{cot_so}_thang"
+        ket_qua = tam.groupby(khoa, as_index=False)[cot_so].mean()
+        ket_qua = ket_qua.rename(columns={cot_so: cot_moi})
+        return ket_qua
 
     def ghep_boi_canh(
         self, gia: pd.DataFrame, gpr: pd.DataFrame, oxcgrt: pd.DataFrame, vix: pd.DataFrame
@@ -198,9 +221,7 @@ class GhepDuLieu:
         """
         # Tạo bản sao, chọn cột cần thiết
         df_gia = gia.copy()
-
         df_gpr = gpr[["ngay", "gpr"]].copy()
-
         df_ox = oxcgrt[["ngay", "thi_truong", "stringency", "so_quoc_gia"]].copy()
         df_vix = vix[["ngay", "vix"]].copy()
 
@@ -212,13 +233,7 @@ class GhepDuLieu:
             how="left",
             validate="many_to_one",
         )
-        df_ket_qua = pd.merge(
-            df_ket_qua,
-            df_ox,
-            on=["ngay", "thi_truong"],
-            how="left",
-            validate="many_to_one",
-        )
+        
         df_ket_qua = pd.merge(
             df_ket_qua,
             df_vix,
@@ -226,11 +241,42 @@ class GhepDuLieu:
             how="left",
             validate="many_to_one",
         )
+        
+        df_ket_qua = pd.merge(
+            df_ket_qua,
+            df_ox,
+            on=["ngay", "thi_truong"],
+            how="left",
+            validate="many_to_one",
+        )
+        
+        # Tính trung bình tháng 3 giá trị bối cảnh
+        gpr_thang = self._tinh_tb_thang(df_gpr, "gpr")
+        vix_thang = self._tinh_tb_thang(df_vix, "vix")
+        ox_thang = self._tinh_tb_thang(df_ox, "stringency", theo_thi_truong=True)
+
+        # Tạo cột  ky để merge
+        df_ket_qua["ky"] = df_ket_qua["ngay"].dt.to_period("M")
+
+        df_ket_qua = pd.merge(
+            df_ket_qua, gpr_thang, on="ky", how="left", validate="many_to_one"
+        )
+        df_ket_qua = pd.merge(
+            df_ket_qua, vix_thang, on="ky", how="left", validate="many_to_one"
+        )
+        df_ket_qua = pd.merge(
+            df_ket_qua,
+            ox_thang,
+            on=["thi_truong", "ky"],
+            how="left",
+            validate="many_to_one",
+        )
+
+        df_ket_qua = df_ket_qua.drop(columns="ky")
 
         if len(df_ket_qua) != len(df_gia):
             raise DuLieuKhongHopLeError(
-                f"Số dòng sau ghép bối cảnh ({len(df_ket_qua)}) "
-                f"không khớp bảng giá ({len(df_gia)})"
+                f"Số dòng bảng giá thay đổi sau khi ghép: {len(df_gia)} -> {len(df_ket_qua)}"
             )
 
         return df_ket_qua
