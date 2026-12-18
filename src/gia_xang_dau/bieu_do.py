@@ -185,7 +185,7 @@ class VeBieuDo:
         """
         # ===== 1. Lấy bảng b3 của Q4 (không tính lại công thức ở đây) =====
         b3 = self.phan_tich.tinh_ty_so_bien_dong()
-        if not isinstance(b3, pd.DataFrame) or b3.empty:
+        if b3.empty:
             raise DuLieuKhongHopLeError("Bảng tỷ số biến động (b3) rỗng, không vẽ được H4")
         cot_can = ["su_kien", "nhom_nhien_lieu", "huong", "muc_my_pct", "muc_vn_pct",
                    "ty_so", "gap_pp", "trang_thai", "la_huong_chinh"]
@@ -271,16 +271,7 @@ class VeBieuDo:
         fig.tight_layout(rect=(0, 0.045, 1, 0.92))
 
         # ===== 5. Lưu PNG theo tên tệp và dpi trong YAML, luôn đóng figure =====
-        thu_muc_ra = Path(thu_muc_ra)
-        thu_muc_ra.mkdir(parents=True, exist_ok=True)
-        duong_dan = thu_muc_ra / self.cau_hinh["bieu_do"]["ten_tep"]["ty_so"]
-        try:
-            fig.savefig(duong_dan, dpi=self.cau_hinh["bieu_do"]["dpi"])
-        except OSError as loi:
-            raise DoAnError(f"Không lưu được biểu đồ H4 vào {duong_dan}: {loi}") from loi
-        finally:
-            plt.close(fig)
-        return duong_dan
+        return self._luu_hinh(fig, thu_muc_ra, "ty_so")
 
     def ve_tuong_quan_gia(self, thu_muc_ra: Path) -> Path:
         """Vẽ heatmap mức phản ứng của giá VN và Mỹ với bất ổn (Q5).

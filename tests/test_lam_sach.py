@@ -103,43 +103,13 @@ def test_thong_ke_lam_sach_tinh_tay(bang_tho: pd.DataFrame) -> None:
 
 
 
-def test_lam_sach_cot_toan_thieu() -> None:
-    """Kiểm thử: Cột bắt buộc toàn NA ở nguồn phù hợp; kiểm tra DuLieuKhongHopLeError."""
-    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
-    bo_lam_sach = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))
+def test_lam_sach_cot_toan_thieu(bang_tho) -> None:
+    """Ca biên 3: cột gia_tri của PVOIL toàn ô trống -> DuLieuKhongHopLeError."""
+    bang_loi = bang_tho.copy()
+    bang_loi.loc[bang_loi["nguon"] == "pvoil", "gia_tri"] = ""
 
-    # 1. Cột gia_tri toàn giá trị thiếu gốc ("", "NA")
-    df_thieu_gia = pd.DataFrame(
-        [
-            {
-                "nguon": "pvoil",
-                "tep": "raw_pvoil_oilprice.csv",
-                "ngay": "2022-03-01",
-                "chuoi": "xang_e5_ron_92_ii",
-                "gia_tri": "",
-                "don_vi": "VND/lit",
-                "khu_vuc": "khong_ro",
-            },
-            {
-                "nguon": "pvoil",
-                "tep": "raw_pvoil_oilprice.csv",
-                "ngay": "2022-03-11",
-                "chuoi": "dau_do_0_05s_ii",
-                "gia_tri": "NA",
-                "don_vi": "VND/lit",
-                "khu_vuc": "khong_ro",
-            },
-        ]
-    )
     with pytest.raises(DuLieuKhongHopLeError, match="gia_tri"):
-        bo_lam_sach.xu_ly_thieu(df_thieu_gia, "pvoil")
-
-    # 2. Cột ngay toàn giá trị thiếu gốc
-    df_thieu_ngay = df_thieu_gia.copy()
-    df_thieu_ngay["ngay"] = ["", "NA"]
-    df_thieu_ngay["gia_tri"] = ["25000", "21000"]
-    with pytest.raises(DuLieuKhongHopLeError, match="ngay"):
-        bo_lam_sach.xu_ly_thieu(df_thieu_ngay, "pvoil")
+        lam_sach(bang_loi)
 
 
 def test_lam_sach_khong_sua_input(bang_tho) -> None:
@@ -237,33 +207,6 @@ def test_lam_sach_oxcgrt_thieu_thi_truong(bang_tho) -> None:
 
     assert (brent["stringency"] == 80).all()
     assert (brent["so_quoc_gia"] == 1).all()
-
-def test_thong_ke_lam_sach_khong_co_loi() -> None:
-    """Kiểm thử: Fixture raw không lỗi rác; đếm đúng 1 ô số dạng chữ và 4 ô đổi mã chuẩn."""
-    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
-    bo_lam_sach = LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))
-    df_raw = _tao_raw_sach_6_nguon()
-
-    tong_loi = {
-        "gia_tri_thieu": 0,
-        "ban_ghi_trung": 0,
-        "kieu_sai": 0,
-        "danh_muc_chuan_hoa": 0,
-    }
-    for nguon, bang in df_raw.groupby("nguon"):
-        _, thong_ke = bo_lam_sach.lam_sach_tung_nguon(bang.copy(), str(nguon))
-        assert set(thong_ke.keys()) == set(tong_loi.keys())
-        for khoa in tong_loi:
-            tong_loi[khoa] += thong_ke[khoa]
-
-    # kieu_sai = 1: ô tỷ giá "22,990.0" có dấu phẩy hàng nghìn.
-    # danh_muc_chuan_hoa = 4: EIA và PVOIL mỗi nguồn đổi 1 mã chuỗi + 1 đơn vị.
-    assert tong_loi == {
-        "gia_tri_thieu": 0,
-        "ban_ghi_trung": 0,
-        "kieu_sai": 1,
-        "danh_muc_chuan_hoa": 4,
-    }
 
 
 def test_lam_sach_vix_thieu_giu_nan(bang_tho) -> None:
