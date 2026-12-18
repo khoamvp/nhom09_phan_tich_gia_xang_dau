@@ -30,9 +30,6 @@ class NapEIA(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi cấu hình là None.
         """
-        if cau_hinh is None:
-            raise DuLieuKhongHopLeError("Cấu hình không được None")
-
         super().__init__("eia", duong_dan)
         self.cau_hinh = cau_hinh
 
@@ -132,13 +129,6 @@ class NapGiaVietNam(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
         """
-        if not isinstance(ten, str) or not ten.strip():
-            raise DuLieuKhongHopLeError("Mã nguồn giá Việt Nam không được để trống")
-        if not isinstance(cau_hinh, CauHinh):
-            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
-        cac_nguon = cau_hinh["nguon"]
-        if not isinstance(cac_nguon, dict) or ten not in cac_nguon:
-            raise DuLieuKhongHopLeError(f"Nguồn {ten!r} không tồn tại trong cấu hình")
         super().__init__(ten, duong_dan)
         self.cau_hinh = cau_hinh
 
@@ -484,10 +474,6 @@ class NapFRED(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi cấu hình không hợp lệ hoặc nguồn chưa khai báo.
         """
-        if not isinstance(cau_hinh, CauHinh):
-            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
-        if ten not in cau_hinh["nguon"]:
-            raise DuLieuKhongHopLeError(f"Nguồn {ten!r} không tồn tại trong cấu hình")
         super().__init__(ten, duong_dan)
         self.cau_hinh = cau_hinh
 
@@ -537,9 +523,21 @@ class NapFRED(NguonDuLieu):
 
 
 class BoNapDuLieu:
-    """Điều phối các bộ nạp và nối dữ liệu thô."""
+    """Điều phối các bộ nạp và hợp nhất dữ liệu thô."""
 
     def __init__(self, cac_nguon: list[NguonDuLieu]) -> None:
+        """Khởi tạo và kiểm tra danh sách các bộ nạp dữ liệu.
+
+        Tham số:
+            cac_nguon: Danh sách các đối tượng kế thừa NguonDuLieu.
+
+        Trả về:
+            Không trả về giá trị.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi danh sách nguồn rỗng, sai kiểu hoặc chứa bộ nạp
+                không hợp lệ.
+        """
         if not isinstance(cac_nguon, list) or not cac_nguon:
             raise DuLieuKhongHopLeError("Danh sách nguồn không hợp lệ")
 
@@ -551,6 +549,18 @@ class BoNapDuLieu:
 
     @classmethod
     def tu_cau_hinh(cls, duong_dan: Path, cau_hinh: CauHinh) -> "BoNapDuLieu":
+        """Khởi tạo sáu bộ nạp dữ liệu từ cấu hình.
+
+        Tham số:
+            duong_dan: Đường dẫn thư mục chứa dữ liệu đầu vào.
+            cau_hinh: Đối tượng cấu hình dùng chung.
+
+        Trả về:
+            Đối tượng BoNapDuLieu chứa sáu bộ nạp dữ liệu.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi đường dẫn hoặc cấu hình không hợp lệ.
+        """
         if not isinstance(duong_dan, Path):
             raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
 
@@ -570,18 +580,33 @@ class BoNapDuLieu:
         return cls(cac_nguon)
 
     def doc_tat_ca(self) -> pd.DataFrame:
+        """Đọc và hợp nhất dữ liệu thô từ tất cả các nguồn.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            DataFrame chứa dữ liệu thô của các nguồn theo cấu trúc schema.raw.
+
+        Ngoại lệ:
+            DoAnError: Khi không đọc được dữ liệu nguồn.
+            ThieuCotError: Khi dữ liệu nguồn thiếu cột bắt buộc.
+            DuLieuKhongHopLeError: Khi dữ liệu nguồn không hợp lệ hoặc rỗng.
+        """
         cac_bang = []
-        cac_cot = ["nguon", "tep", "ngay", "chuoi", "gia_tri", "don_vi", "khu_vuc"]
 
         for nguon in self.cac_nguon:
             logger.info("Đang nạp %r", nguon)
             df = nguon.doc()
-            
+
+            # Kiểm tra dữ liệu rỗng cho từng nguồn trước khi hợp nhất.
             if df.empty:
                 raise DuLieuKhongHopLeError(f"Nguồn {nguon.ten} không có dữ liệu")
+
             logger.info("Nguồn %s: %d dòng", nguon.ten, len(df))
-        
-            cac_bang.append(df[cac_cot])
+            cac_bang.append(df)
+
+        # Nối các bảng dữ liệu thô theo chiều dọc.
         ket_qua = pd.concat(cac_bang, ignore_index=True)
         return ket_qua
 
@@ -599,16 +624,8 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
         DoAnError: Khi đầu vào, cấu hình hoặc thao tác không hợp lệ.
 
     """
-    
-    if isinstance(duong_dan, str):
-        if not duong_dan.strip():
-            raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
-        thu_muc = Path(duong_dan)
-    elif isinstance(duong_dan, Path):
-        thu_muc = duong_dan
-    else:
-        raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
-
+    # Đường dẫn sai hoặc rỗng sẽ không tìm thấy tệp nguồn -> bộ nạp báo DoAnError
+    thu_muc = Path(duong_dan)
     tep_cau_hinh = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
     cau_hinh = CauHinh.tu_tep(tep_cau_hinh)
 

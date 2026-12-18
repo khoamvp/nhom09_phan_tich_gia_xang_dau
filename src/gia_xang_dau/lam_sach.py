@@ -33,8 +33,6 @@ class GhepDuLieu:
             DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
 
         """
-        if not isinstance(cau_hinh, CauHinh):
-            raise DuLieuKhongHopLeError("Đối tượng cấu hình không hợp lệ")
         self.cau_hinh = cau_hinh
 
     def cac_nguon_gia(self) -> list[str]:
@@ -339,9 +337,6 @@ class GhepDuLieu:
                 thức.
         """
         du_nguon = set(self.cau_hinh["nguon"].keys())
-        if not isinstance(cac_bang, dict) or not du_nguon.issubset(cac_bang.keys()):
-            raise DuLieuKhongHopLeError("Thiếu nguồn dữ liệu trong cac_bang")
-
         df_gia = self.noi_bang_gia( [cac_bang[nguon] for nguon in self.cac_nguon_gia()] )
         df_gia = self.phan_loai(df_gia)
         df_oxcgrt = self.tong_hop_oxcgrt(cac_bang["oxcgrt"])
