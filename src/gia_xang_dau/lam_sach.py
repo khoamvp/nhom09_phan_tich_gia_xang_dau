@@ -487,6 +487,14 @@ class LamSachDuLieu:
         # Bước 4: Đếm số ô đã thay đổi giá trị sau khi chuẩn hóa về mã chuẩn
         o_da_chuan_hoa = cot.astype(str) != ket_qua.astype(str)
         so_sua = int(o_da_chuan_hoa.sum())
+
+        # Bước 5: Ghi nhật ký: N nhãn gốc khác nhau được gom về M mã chuẩn dùng chung,
+        # vd "$/BBL", "$/GAL", "VND/lit" -> usd_thung, usd_gallon, vnd_lit để quy đổi theo mã
+        logger.info(
+            "%s - chuan_hoa %s: %d nhãn gốc %s -> %d mã chuẩn %s, %d ô đổi giá trị",
+            nguon, ten_cot, cot.nunique(), sorted(cot.astype(str).unique()),
+            ket_qua.nunique(), sorted(ket_qua.astype(str).unique()), so_sua,
+        )
         return ket_qua, so_sua
 
     def _chuan_hoa_khu_vuc(
@@ -651,7 +659,9 @@ class LamSachDuLieu:
             gia_chuoi = gia_chuoi.str.replace(dau_hang_nghin, "", regex=False)
         if dau_thap_phan and dau_thap_phan != ".":
             gia_chuoi = gia_chuoi.str.replace(dau_thap_phan, ".", regex=False)
-        gia_moi = pd.to_numeric(gia_chuoi, errors="coerce")
+        # astype("float64"): đưa về kiểu số thực thường của NumPy (NaN cho ô thiếu). Nếu để
+        # kiểu Float64 của pandas thì phép gán số thực ở bước quy đổi có thể báo TypeError.
+        gia_moi = pd.to_numeric(gia_chuoi, errors="coerce").astype("float64")
         loi_gia = gia_moi.isna() & gia_goc.notna()
         # Ô đổi được nhưng chỉ sau khi bỏ ký tự phân cách (số lưu dạng chữ, vd "26,087.5")
         gia_dang_chu = gia_moi.notna() & (gia_goc_chuoi != gia_chuoi)
@@ -763,18 +773,10 @@ class LamSachDuLieu:
             Tuple gồm bảng sau bỏ trùng và số dòng trùng đã loại.
 
         Ngoại lệ:
-            ThieuCotError: Khi thiếu cột khóa.
-            DuLieuKhongHopLeError: Khi bảng rỗng hoặc có khóa trùng nhưng giá trị khác nhau.
+            DuLieuKhongHopLeError: Khi có khóa trùng nhưng giá trị khác nhau.
         """
-        cfg_nguon = self.cau_hinh["nguon"][nguon]
-        if df.empty:
-            raise DuLieuKhongHopLeError(f"{nguon}: bảng rỗng")
-
-        # Bước 1: Kiểm tra bảng đã có đủ các cột khóa nghiệp vụ hay chưa
-        cot_khoa = self._cot_khoa(nguon, cfg_nguon)
-        cot_thieu = [cot for cot in cot_khoa if cot not in df.columns]
-        if cot_thieu:
-            raise ThieuCotError(f"{nguon}: thiếu cột khóa {cot_thieu}")
+        # Bước 1: Lấy cột khóa nghiệp vụ (chuan_hoa ngay trước đã tạo đủ các cột này)
+        cot_khoa = self._cot_khoa(nguon, self.cau_hinh["nguon"][nguon])
 
         # Bước 2: Xóa các dòng trùng giống hệt nhau trên toàn bộ cột và đếm số dòng đã loại
         bang = df.drop_duplicates().reset_index(drop=True)
@@ -789,8 +791,8 @@ class LamSachDuLieu:
             )
 
         logger.info(
-            "%s - bo_trung: vào %d dòng, ra %d dòng, %d bản sao đã loại",
-            nguon, len(df), len(bang), so_trung,
+            "%s - bo_trung theo khóa %s: vào %d dòng, ra %d dòng, %d bản sao đã loại",
+            nguon, cot_khoa, len(df), len(bang), so_trung,
         )
         return bang, so_trung
 
