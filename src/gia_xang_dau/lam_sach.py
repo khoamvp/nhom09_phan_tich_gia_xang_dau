@@ -49,16 +49,19 @@ class GhepDuLieu:
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi YAML không khai báo nguồn giá nào.
         """
-        ds_nguon = [
-            ten for ten, thong_tin in self.cau_hinh["nguon"].items()
-            if "mapping_chuoi" in thong_tin
-        ]
+        cac_nguon = self.cau_hinh["nguon"]
+        ds_nguon = []
+        for ten in cac_nguon:
+            thong_tin = cac_nguon[ten]
+            if "mapping_chuoi" in thong_tin:
+                ds_nguon.append(ten)
+                
         if not ds_nguon:
             raise DuLieuKhongHopLeError("Cấu hình chưa khai báo nguồn giá nào")
         return ds_nguon
 
     def noi_bang_gia(self, cac_bang_gia: list[pd.DataFrame]) -> pd.DataFrame:
-        """Nối ba bảng giá đã làm sạch.
+        """Nối bảng giá đã làm sạch.
 
         Tham số:
             cac_bang_gia: Danh sách bảng giá đã làm sạch, cùng schema.
@@ -74,17 +77,32 @@ class GhepDuLieu:
         cac_bang = []
         for bang in cac_bang_gia:
             cac_bang.append(bang.copy())
-
-        # thực hiện nối 3 bảng gia lại với nhau
-        tong_dong_ky_vong = sum(len(bang) for bang in cac_bang)
         df_gia = pd.concat(cac_bang, ignore_index=True)
-      
-        if len(df_gia) != tong_dong_ky_vong:
-            raise DuLieuKhongHopLeError(
-                f"Tổng số dòng sau concat ({len(df_gia)}) "
-                f"không khớp tổng đầu vào ({tong_dong_ky_vong})"
-            )
         return df_gia
+    
+    def phan_loai(self, df: pd.DataFrame) -> pd.DataFrame:
+            """Phân loại từng chuỗi giá.
+    
+            Tham số:
+                df: DataFrame đầu vào theo hợp đồng của phương thức
+    
+            Trả về:
+                Bảng giá có các cột phân loại
+    
+            Ngoại lệ:
+                DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
+                    thức
+            """
+            bang_phan_loai = self.cau_hinh["phan_loai"]
+            df_gia = df.copy()
+            cac_cot_phan_loai = bang_phan_loai["brent"].keys()
+            for ten_cot in cac_cot_phan_loai:
+                anh_xa = {}
+                for ma, thong_tin in bang_phan_loai.items():
+                    anh_xa[ma] = thong_tin[ten_cot]
+                df_gia[ten_cot] = df_gia["ma_chuoi"].map(anh_xa)
+            return df_gia
+        
     
     def tong_hop_oxcgrt(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tổng hợp Stringency Index theo ngày và thị trường.
@@ -95,9 +113,8 @@ class GhepDuLieu:
         Trả về:
             Bảng tra cứu gồm ngay, thi_truong, stringency, so_quoc_gia.
         """
-        df_ox = df.dropna(subset=["khu_vuc"]).copy()
-
-        # 1. Tính trung bình các quốc gia cho Brent
+        df_ox = df.copy()
+        #  Tính trung bình các quốc gia cho Brent
         df_quoc_te = df_ox.groupby("ngay", as_index=False).agg(
             stringency=("stringency", "mean"),
             so_quoc_gia=("khu_vuc", "nunique"),
@@ -105,7 +122,7 @@ class GhepDuLieu:
 
         df_quoc_te["thi_truong"] = (self.cau_hinh["phan_loai"]["brent"]["thi_truong"])
 
-        # 2. Lấy chỉ số riêng của Mỹ và Việt Nam
+        #  Lấy chỉ số riêng của Mỹ và Việt Nam
         mapping = self.cau_hinh["nguon"]["oxcgrt"]["mapping_thi_truong"]
 
         df_quoc_gia = df_ox[df_ox["khu_vuc"].isin(mapping)].copy()
@@ -113,7 +130,7 @@ class GhepDuLieu:
         df_quoc_gia["thi_truong"] = df_quoc_gia["khu_vuc"].map(mapping)
         df_quoc_gia["so_quoc_gia"] = 1
 
-        # 3. Nối thành bảng tra cứu chung
+        #  Nối thành bảng tra cứu chung
         cac_cot = ["ngay", "thi_truong", "stringency", "so_quoc_gia"]
 
         return pd.concat([df_quoc_te[cac_cot], df_quoc_gia[cac_cot]],ignore_index=True, )
@@ -133,7 +150,7 @@ class GhepDuLieu:
                 thức.
 
         """
-        # Sắp tăng dần theo ngày (merge_asof bắt buộc hai bảng đã sắp)
+        # Sắp tăng dần theo ngày vì merge_asof bắt buộc hai bảng đã sắp
         df_gia = gia.copy().sort_values("ngay", kind="mergesort").reset_index(drop=True)
 
         df_ty_gia = (ty_gia[["ngay_ty_gia", "ty_gia"]].copy()
@@ -145,13 +162,7 @@ class GhepDuLieu:
         if (df_ty_gia["ty_gia"] <= 0).any():
             raise DuLieuKhongHopLeError("Tỷ giá phải lớn hơn 0")
 
-        # Ngưỡng độ cũ: tỷ giá cũ hơn số ngày này so với ngày giá thì để trống, không dùng
         so_ngay_do_cu = self.cau_hinh["nguon"]["treasury"]["tuoi_ty_gia_toi_da_ngay"]
-        if not isinstance(so_ngay_do_cu, int) or so_ngay_do_cu <= 0:
-            raise DuLieuKhongHopLeError(
-                "tuoi_ty_gia_toi_da_ngay trong cấu hình phải là số nguyên > 0"
-            )
-
         # Ghép lùi: lấy tỷ giá gần nhất KHÔNG sau ngày giá (không dùng thông tin tương lai)
         df_ket_qua = pd.merge_asof(
             df_gia,
@@ -237,8 +248,8 @@ class GhepDuLieu:
         df_gia=df.copy()
         thung=self.cau_hinh["quy_doi"]["lit_mot_thung"]
         gallon=self.cau_hinh["quy_doi"]["lit_mot_gallon_my"]
-        if thung <= 0 or gallon <= 0:
-            raise DuLieuKhongHopLeError("Hệ số quy đổi thể tích phải lớn hơn 0")
+        
+        #Chọn hệ số theo mã đơn vị chuẩn cấu hình
         dv_thung , dv_gal, dv_vnd = self.cau_hinh["mapping_don_vi"].values()
         df_gia["gia_vnd_lit"] = float("nan")
         la_vnd = df_gia["don_vi"] == dv_vnd
@@ -256,32 +267,6 @@ class GhepDuLieu:
         return df_gia
                 
 
-    def phan_loai(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Phân loại từng chuỗi giá.
-
-        Tham số:
-            df: DataFrame đầu vào theo hợp đồng của phương thức
-
-        Trả về:
-            Bảng giá có các cột phân loại
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi dữ liệu hoặc cấu hình không đáp ứng hợp đồng của phương
-                thức
-        """
-        bang_phan_loai = self.cau_hinh["phan_loai"]
-        df_gia = df.copy()
-        cac_cot_phan_loai = bang_phan_loai["brent"].keys()
-        for ten_cot in cac_cot_phan_loai:
-            anh_xa = {}
-            for ma, thong_tin in bang_phan_loai.items():
-                anh_xa[ma] = thong_tin[ten_cot]
-            df_gia[ten_cot] = df_gia["ma_chuoi"].map(anh_xa)
-        return df_gia
-         
-                
-        
-
     def gan_su_kien(self, df: pd.DataFrame) -> pd.DataFrame:
         """Gắn sự kiện, năm và tháng theo ngày
 
@@ -296,33 +281,19 @@ class GhepDuLieu:
                 thức
 
         """
-        cau_hinh_su_kien = self.cau_hinh["su_kien"]
         df_gia = df.copy()
-        ngay=df["ngay"]
-        cac_khoang = []
-        for ten_su_kien, moc in cau_hinh_su_kien.items():
-            bat_dau = pd.to_datetime(moc["bat_dau"], errors="coerce")
-            ket_thuc = pd.to_datetime(moc["ket_thuc"], errors="coerce")
-            if pd.isna(bat_dau) or pd.isna(ket_thuc) or bat_dau > ket_thuc:
-                raise DuLieuKhongHopLeError(
-                    f"Khoảng thời gian sự kiện '{ten_su_kien}' không hợp lệ"
-                )
-            cac_khoang.append((bat_dau, ket_thuc, ten_su_kien))
-
-        cac_khoang.sort(key=lambda x: x[0])
-        for i in range(1, len(cac_khoang)):
-            if cac_khoang[i][0] <= cac_khoang[i - 1][1]:
-                raise DuLieuKhongHopLeError("Các khoảng thời gian sự kiện bị chồng lấn")
-
+        ngay = df["ngay"]
         df_gia["su_kien"] = None
         df_gia["nam"] = ngay.dt.year
         df_gia["thang"] = ngay.dt.month
-
-        for bat_dau, ket_thuc, ten_su_kien in cac_khoang:
-            thuoc_su_kien = (ngay >= bat_dau) & (ngay<= ket_thuc)
+        
+        for ten_su_kien, moc in self.cau_hinh["su_kien"].items():
+            thuoc_su_kien = (ngay >= moc["bat_dau"]) & (ngay <= moc["ket_thuc"])
             df_gia.loc[thuoc_su_kien, "su_kien"] = ten_su_kien
-
+        
         return df_gia
+                
+       
         
 
     def ghep_tat_ca(self, cac_bang: dict[str, pd.DataFrame]) -> pd.DataFrame:
