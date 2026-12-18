@@ -766,7 +766,7 @@ Kết quả của lần chạy `python chay.py --giai-doan tat-ca` (khoảng 9 g
 | Xăng E5 RON92 VN | 319 | 20.843 | 20.490 | 10.940 | 31.300 | 3.262 |
 | Diesel VN | 319 | 20.289 | 19.060 | 9.850 | 44.780 | 5.324 |
 
-Giá bán lẻ Việt Nam luôn cao hơn giá giao ngay Mỹ vì đã gồm thuế, phí, nhưng có độ lệch chuẩn nhỏ hơn diesel Mỹ và khoảng dao động hẹp hơn (hình H1).
+Phần lớn thời gian giá bán lẻ Việt Nam cao hơn giá giao ngay Mỹ vì đã gồm thuế, phí (96% số phiên với xăng, 90% với diesel). Giá Mỹ vượt giá VN trong các đợt sốc mạnh: diesel năm 2022 (30% số phiên của năm) và cả hai mặt hàng năm 2026 (xăng 33%, diesel 56%). Độ lệch chuẩn của giá VN nhỏ hơn giá Mỹ ở cả xăng (3.262 so với 4.456) và diesel (5.324 so với 6.253), nhưng mức cao nhất của diesel VN (44.780 VND/lít, năm 2026) vượt cả diesel Mỹ (hình H1).
 
 <a name="ket-qua-chinh-01"></a>
 
