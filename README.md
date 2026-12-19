@@ -614,14 +614,14 @@ Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_s
 python -m pytest -q
 ```
 
-Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **32/32 kiểm thử đạt**.
+Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **21/21 kiểm thử đạt**.
 
 | Tệp | Số kiểm thử | Nội dung tiêu biểu |
 |---|---:|---|
-| [test_nap.py](tests/test_nap.py) | 4 | Tệp thiếu, cột thiếu và ký hiệu thiếu của VIX |
-| [test_lam_sach.py](tests/test_lam_sach.py) | 11 | Giữ số dòng, tránh tỷ giá tương lai và kiểm tra tính lặp lại |
-| [test_phan_tich.py](tests/test_phan_tich.py) | 12 | Đối chiếu phép tính thủ công, cực trị, tương quan, mẫu số bằng 0 và nhóm tháng bất ổn cao |
-| [test_bieu_do.py](tests/test_bieu_do.py) | 5 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và nhãn tỷ số H5 |
+| [test_nap.py](tests/test_nap.py) | 3 | Đủ 6 nguồn và giữ ký hiệu thiếu gốc, tệp thiếu, cột thiếu |
+| [test_lam_sach.py](tests/test_lam_sach.py) | 7 | 3 ca biên, kiểm thử bất biến trên [bang_tho_loi.csv](tests/du_lieu_mau/bang_tho_loi.csv), không sửa đầu vào, tái lập, tránh tỷ giá tương lai, ghép không nhân dòng |
+| [test_phan_tich.py](tests/test_phan_tich.py) | 8 | Đối chiếu phép tính thủ công, cực trị, tương quan, mẫu số bằng 0 và nhóm tháng bất ổn cao |
+| [test_bieu_do.py](tests/test_bieu_do.py) | 3 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và nhãn tỷ số H5 |
 
 Để kiểm tra riêng một mô-đun, dùng `python -m pytest tests/test_phan_tich.py -q`. Khi chạy với dữ liệu đầy đủ, đối chiếu thêm số dòng trong `tom_tat.json`, 8 tệp CSV và 5 hình PNG với [bảng đầu ra](#tra-cứu-tệp-kết-quả).
 

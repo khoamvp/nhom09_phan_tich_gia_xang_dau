@@ -84,7 +84,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `NapTyGia.doc()` — đọc CSV USD/VND theo dấu phân cách trong YAML, giữ số dạng chuỗi gốc (`"26,087.5"`).
 - [x] `NapGPR.doc()` — đọc `DAY`, `GPRD` từ Excel bằng `python-calamine`.
 - [x] `NapOxCGRT.doc()` — lọc `NAT_TOTAL`, giữ ngày, mã quốc gia và Stringency.
-- [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; test `test_nap_du_lieu_vix_giu_token_thieu()`.
+- [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; `test_nap_du_lieu_hop_le()` kiểm tra giữ token thiếu.
 - [x] YAML và fixture CSV/XLS nhỏ; test `test_nap_du_lieu_thieu_tep()`.
 
 **Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` — 236.977 dòng, 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
@@ -102,7 +102,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `LamSachDuLieu.bao_cao_lam_sach()` — làm sạch 6 nguồn, gọi bộ ghép, trả bảng sạch + 4 số đếm + audit.
 - [x] `LamSachDuLieu.lam_sach()`, `thong_ke_lam_sach()` — dùng chung logic, không sửa input, đúng bốn khóa.
 - [x] Hàm công khai `lam_sach()`, `thong_ke_lam_sach()`; CLI `chay_lam_sach()` — lưu ba bảng sạch và audit `a1`.
-- [x] Tests: `test_lam_sach_hop_le()`, `test_lam_sach_bang_rong()`, `test_lam_sach_thieu_cot()`, `test_thong_ke_lam_sach_tinh_tay()` (kiểm thử bất biến).
+- [x] Tests: `test_lam_sach_hop_le()`, `test_lam_sach_bang_rong()`, `test_lam_sach_thieu_cot()`, `test_thong_ke_lam_sach_tinh_tay()` (kiểm thử bất biến trên `tests/du_lieu_mau/bang_tho_loi.csv`).
 
 <a name="tuan-1-02-02"></a>
 
@@ -125,7 +125,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `GhepDuLieu.ghep_boi_canh()` — `merge` trái GPR, OxCGRT, VIX với `validate="many_to_one"`, giữ nguyên số dòng.
 - [x] `GhepDuLieu.quy_doi()`, `phan_loai()`, `gan_su_kien()`, `ghep_tat_ca()` — VND/lít, thị trường, sự kiện, đúng 22 cột `schema.sach`.
 - [x] `GhepDuLieu.ghep_boi_canh()` thêm `gpr_thang`, `vix_thang`, `stringency_thang`: trung bình cả tháng trên mọi ngày của nguồn, dùng cho Q5 (giá VN chỉ có 2–3 ngày mỗi tháng).
-- [x] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_lam_sach_khong_dung_ty_gia_tuong_lai()`, `test_thong_ke_lam_sach_vix_thieu_giu_nan()`.
+- [x] Tests: `test_lam_sach_merge_khong_nhan_dong()` (kể cả thiếu OxCGRT một nước), `test_thong_ke_lam_sach_vix_thieu()`; tỷ giá không dùng tương lai kiểm trong `test_lam_sach_hop_le()`.
 
 <a name="tuan-1-03"></a>
 
@@ -183,7 +183,7 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 - [x] `VeBieuDo.ve_ty_so_bien_dong()` — H4, lưới 2 × 2, ★ hướng chính, ghi tỷ số hoặc chênh lệch.
 - [x] `tai_lieu/tu_dien_du_lieu.md` — từ điển cột bảng thô, bảng sạch, bảng kết quả.
-- [x] Tests: `test_tinh_cuc_tri_tinh_tay()`, `test_tinh_ty_so_bien_dong_mau_so_bang_0()`, `test_ve_ty_so_bien_dong_tao_png()`.
+- [x] Test: `test_tinh_ty_so_bien_dong_mau_so_bang_0()` (gồm cả cực trị tính tay).
 
 <a name="tuan-2-03"></a>
 
@@ -204,7 +204,7 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 - [x] `VeBieuDo.ve_dien_bien_gia()` (H1), `ve_bat_on_bien_dong_gia()` (H5: cột biến động Mỹ, VN ở tháng bất ổn cao và bình thường, từ b7).
 - [x] `VeBieuDo.ve_tat_ca()`; hàm công khai `ve_bieu_do()`; CLI `chay_bieu_do()`.
-- [x] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`, `test_tra_loi_cau_hoi_bang_rong()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
+- [x] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_so_sanh_thang_bat_on_cao_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()` (gồm Pearson của `tuong_quan_gia()`), `test_tra_loi_cau_hoi_bang_rong()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
 
 <a name="tuan-2-04"></a>
 

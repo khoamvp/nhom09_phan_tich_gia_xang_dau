@@ -19,6 +19,8 @@ from gia_xang_dau.lop_co_so import DuLieuKhongHopLeError, ThieuCotError  # noqa:
 CAU_HINH = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
 COT_THO = ["nguon", "tep", "ngay", "chuoi", "gia_tri", "don_vi", "khu_vuc"]
 KHOA_GIA = ["ngay", "ma_chuoi", "nguon", "khu_vuc"]
+# Bảng thô mẫu cho kiểm thử bất biến: 10 dòng hợp lệ + 1 dòng trùng, 1 ô trống, 1 ô sai kiểu
+TEP_BANG_THO_LOI = THU_MUC_GOC / "tests" / "du_lieu_mau" / "bang_tho_loi.csv"
 
 @pytest.fixture
 def bang_tho() -> pd.DataFrame:
@@ -47,8 +49,8 @@ def bang_tho() -> pd.DataFrame:
 
 # 1. Kiểm thử làm sạch dữ liệu hợp lệ.
 def test_lam_sach_hop_le(bang_tho: pd.DataFrame) -> None:
-    """Kiểm tra cấu trúc, đơn vị, khóa, phép quy đổi và tính bất biến của bảng thô."""
-    ban_sao = bang_tho.copy()
+    """Kiểm tra cấu trúc, đơn vị, khóa, phép quy đổi, tính bất biến, tái lập và tỷ giá."""
+    ban_sao = bang_tho.copy(deep=True)
     df_sach = lam_sach(bang_tho)
 
     # Kiểm tra cấu trúc, số dòng, khóa và đơn vị chuẩn.
@@ -64,8 +66,26 @@ def test_lam_sach_hop_le(bang_tho: pd.DataFrame) -> None:
     lit_mot_thung = CAU_HINH["quy_doi"]["lit_mot_thung"]
     assert brent["gia_vnd_lit"] == pytest.approx(80 * 25000 / lit_mot_thung)
 
-    # Kiểm tra bảng dữ liệu thô không bị thay đổi.
+    # Bảng thô không bị thay đổi; làm sạch lần hai cho đúng kết quả lần một.
     pd.testing.assert_frame_equal(bang_tho, ban_sao)
+    pd.testing.assert_frame_equal(lam_sach(bang_tho), df_sach)
+
+    # Không dùng tỷ giá tương lai: ngày giá 2020-04-01 nằm giữa hai mốc 30/03 và 02/04.
+    # Dù 02/04 gần hơn, vẫn chỉ được chọn mốc quá khứ 23000 VND/USD.
+    moc_ty_gia = pd.DataFrame(
+        [
+            ["treasury", "usd_vnd.csv", "30/03/2020", "usd_vnd", "23,000.0", "VND/USD", "VietNam"],
+            ["treasury", "usd_vnd.csv", "02/04/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
+        ],
+        columns=COT_THO,
+    )
+    df_hai_moc = pd.concat(
+        [bang_tho[bang_tho["nguon"] != "treasury"], moc_ty_gia], ignore_index=True
+    )
+    df_sach_hai_moc = lam_sach(df_hai_moc)
+    assert df_sach_hai_moc["ty_gia"].tolist() == pytest.approx([23000.0] * len(df_sach_hai_moc))
+    assert (df_sach_hai_moc["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
+    assert (df_sach_hai_moc["ngay_ty_gia"] <= df_sach_hai_moc["ngay"]).all()
 
 
 # 2. Kiểm thử các trường hợp biên.
@@ -81,28 +101,6 @@ def test_lam_sach_thieu_cot(bang_tho: pd.DataFrame) -> None:
         lam_sach(bang_tho.drop(columns=["gia_tri"]))
 
 
-# 3. Kiểm thử thống kê làm sạch bằng kết quả tính tay.
-def test_thong_ke_lam_sach_tinh_tay(bang_tho: pd.DataFrame) -> None:
-    """Đối chiếu bốn chỉ số thống kê làm sạch với kết quả tính tay trên bảng mẫu."""
-    them_loi = pd.DataFrame(
-        [
-            ["gpr", "gpr_daily.xls", "20200401", "GPRD", "100", "index", "toan_cau"],  # Trùng.
-            ["gpr", "gpr_daily.xls", "20200402", "GPRD", "", "index", "toan_cau"],  # Thiếu.
-            ["gpr", "gpr_daily.xls", "20200403", "GPRD", "abc", "index", "toan_cau"],  # Sai kiểu.
-        ],
-        columns=COT_THO,
-    )
-    df_tho = pd.concat([bang_tho, them_loi], ignore_index=True)
-    thong_ke = thong_ke_lam_sach(df_tho, lam_sach(df_tho))
-    assert thong_ke == {
-        "gia_tri_thieu": 1,
-        "ban_ghi_trung": 1,
-        "kieu_sai": 2,
-        "danh_muc_chuan_hoa": 10,
-    }
-
-
-
 def test_lam_sach_cot_toan_thieu(bang_tho) -> None:
     """Ca biên 3: cột gia_tri của PVOIL toàn ô trống -> DuLieuKhongHopLeError."""
     bang_loi = bang_tho.copy()
@@ -112,24 +110,48 @@ def test_lam_sach_cot_toan_thieu(bang_tho) -> None:
         lam_sach(bang_loi)
 
 
-def test_lam_sach_khong_sua_input(bang_tho) -> None:
-    """Kiểm tra bảng thô không bị thay đổi sau khi làm sạch."""
+# 3. Kiểm thử bất biến: thống kê làm sạch so với kết quả tính tay trên tệp mẫu.
+def test_thong_ke_lam_sach_tinh_tay() -> None:
+    """Đối chiếu bốn chỉ số thống kê làm sạch với kết quả tính tay trên bang_tho_loi.csv."""
+    # Đọc mọi cột dạng chuỗi, giữ ô trống là "" như bảng thô thật
+    df_tho = pd.read_csv(TEP_BANG_THO_LOI, dtype=str, keep_default_na=False)
+    thong_ke = thong_ke_lam_sach(df_tho, lam_sach(df_tho))
 
-    ban_sao = bang_tho.copy(deep=True)
-    lam_sach(bang_tho)
-
-    pd.testing.assert_frame_equal(bang_tho, ban_sao)
-
-def test_lam_sach_tai_lap(bang_tho) -> None:
-    """Kiểm tra hai lần làm sạch cho cùng kết quả."""
-    df_sach_1 = lam_sach(bang_tho)
-    df_sach_2 = lam_sach(bang_tho)
-
-    pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
+    # Tính tay: 1 dòng GPR trùng ngày 20200401, 1 ô trống, ô "abc" và ô trống đều sai kiểu số,
+    # 10 dòng có danh mục cần chuẩn hóa (mọi dòng hợp lệ của 6 nguồn).
+    assert thong_ke == {
+        "gia_tri_thieu": 1,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 2,
+        "danh_muc_chuan_hoa": 10,
+    }
 
 
+def test_thong_ke_lam_sach_vix_thieu(bang_tho) -> None:
+    """Kiểm thử: VIX thiếu ('.') ở ngày có giá thì cột vix là NaN, không điền 0, không mất dòng."""
+    bang_vix = bang_tho.copy()
+    # Ngày giá 2020-04-01 có VIX là "." (thiếu); thêm một ngày VIX khác để nguồn không rỗng
+    bang_vix.loc[bang_vix["nguon"] == "vix", "gia_tri"] = "."
+    dong_vix_khac = pd.DataFrame(
+        [["vix", "vix.csv", "2020-04-02", "VIXCLS", "50.5", "index", "toan_cau"]],
+        columns=bang_tho.columns,
+    )
+    bang_vix = pd.concat([bang_vix, dong_vix_khac], ignore_index=True)
+
+    df_sach = lam_sach(bang_vix)
+    thong_ke = thong_ke_lam_sach(bang_vix, df_sach)
+
+    # Số dòng giá không đổi, cột vix để NaN đúng như dữ liệu gốc
+    assert len(df_sach) == 5
+    assert df_sach["vix"].isna().all()
+    # Ô "." được đếm là một giá trị thiếu gốc
+    assert thong_ke["gia_tri_thieu"] == 1
+
+
+# 4. Kiểm thử ghép OxCGRT theo thị trường.
 def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
-    """Kiểm thử: Fixture OxCGRT nhiều nước/ngày; kiểm tra merge không nhân số dòng giá."""
+    """Fixture OxCGRT nhiều nước/ngày: merge không nhân số dòng giá; thiếu một nước không mất
+    dòng giá."""
     bo_sung = pd.DataFrame(
         [
             # Thêm nhiều quốc gia khác trong cùng ngày 2020-04-01
@@ -150,7 +172,7 @@ def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
 
     # 5 dòng giá ngày 2020-04-01 + 1 dòng giá ngày 2020-04-02 = 6 dòng, không bị nhân theo số nước
     assert len(df_sach) == 6
-    assert not df_sach.duplicated(subset=["ngay", "ma_chuoi", "nguon", "khu_vuc"]).any()
+    assert not df_sach.duplicated(subset=KHOA_GIA).any()
 
     ngay_1 = df_sach[df_sach["ngay"] == pd.Timestamp("2020-04-01")]
     assert len(ngay_1) == 5
@@ -173,81 +195,17 @@ def test_lam_sach_merge_khong_nhan_dong(bang_tho) -> None:
     assert ngay_2["so_quoc_gia"].iloc[0] == 3
     assert ngay_2["stringency"].iloc[0] == pytest.approx(65.0)
 
+    # Thiếu OxCGRT của Việt Nam: không mất dòng giá, VN để NaN, Mỹ và Brent vẫn có chỉ số
+    df_thieu_vn = lam_sach(
+        bang_tho[~((bang_tho["nguon"] == "oxcgrt") & (bang_tho["khu_vuc"] == "VNM"))]
+    )
+    assert len(df_thieu_vn) == 5
 
-def test_lam_sach_oxcgrt_thieu_thi_truong(bang_tho) -> None:
-    """Kiểm tra thiếu OxCGRT theo thị trường không làm mất dòng giá."""
-
-    # Loại dữ liệu OxCGRT của Việt Nam
-    df_tho = bang_tho[
-        ~(
-            (bang_tho["nguon"] == "oxcgrt")
-            & (bang_tho["khu_vuc"] == "VNM")
-        )
-    ].copy()
-
-    df_sach = lam_sach(df_tho)
-
-    # Không làm mất dòng giá
-    assert len(df_sach) == 5
-
-    # Việt Nam không có chỉ số tương ứng
-    vn = df_sach[df_sach["thi_truong"] == "viet_nam"]
-
+    vn = df_thieu_vn[df_thieu_vn["thi_truong"] == "viet_nam"]
     assert vn["stringency"].isna().all()
     assert vn["so_quoc_gia"].isna().all()
 
-    # Mỹ vẫn giữ chỉ số gốc
-    us = df_sach[df_sach["thi_truong"] == "my"]
-
-    assert (us["stringency"] == 80).all()
-    assert (us["so_quoc_gia"] == 1).all()
-
-    # Brent lấy trung bình các quốc gia còn dữ liệu
-    brent = df_sach[df_sach["ma_chuoi"] == "brent"]
-
-    assert (brent["stringency"] == 80).all()
-    assert (brent["so_quoc_gia"] == 1).all()
-
-
-def test_lam_sach_vix_thieu_giu_nan(bang_tho) -> None:
-    """Kiểm thử: VIX thiếu ('.') ở ngày có giá thì cột vix là NaN, không điền 0, không mất dòng."""
-    bang_vix = bang_tho.copy()
-    # Ngày giá 2020-04-01 có VIX là "." (thiếu); thêm một ngày VIX khác để nguồn không rỗng
-    bang_vix.loc[bang_vix["nguon"] == "vix", "gia_tri"] = "."
-    dong_vix_khac = pd.DataFrame(
-        [["vix", "vix.csv", "2020-04-02", "VIXCLS", "50.5", "index", "toan_cau"]],
-        columns=bang_tho.columns,
-    )
-    bang_vix = pd.concat([bang_vix, dong_vix_khac], ignore_index=True)
-
-    df_sach = lam_sach(bang_vix)
-    thong_ke = thong_ke_lam_sach(bang_vix, df_sach)
-
-    # Số dòng giá không đổi, cột vix để NaN đúng như dữ liệu gốc
-    assert len(df_sach) == 5
-    assert df_sach["vix"].isna().all()
-    # Ô "." được đếm là một giá trị thiếu gốc
-    assert thong_ke["gia_tri_thieu"] == 1
-
-
-def test_lam_sach_khong_dung_ty_gia_tuong_lai(bang_tho) -> None:
-    """Kiểm thử: Hai mốc hiệu lực bao quanh ngày giá; chỉ được chọn tỷ giá không sau ngày giá."""
-    df_khong_ty_gia = bang_tho[bang_tho["nguon"] != "treasury"].copy()
-
-    # Ngày giá trong bang_tho là 2020-04-01; đặt 2 mốc bao quanh: 30/03/2020 và 02/04/2020
-    moc_ty_gia = pd.DataFrame(
-        [
-            ["treasury", "usd_vnd.csv", "30/03/2020", "usd_vnd", "23,000.0", "VND/USD", "VietNam"],
-            ["treasury", "usd_vnd.csv", "02/04/2020", "usd_vnd", "25,000.0", "VND/USD", "VietNam"],
-        ],
-        columns=bang_tho.columns,
-    )
-    df_tho = pd.concat([df_khong_ty_gia, moc_ty_gia], ignore_index=True)
-
-    df_sach = lam_sach(df_tho)
-
-    # Dù 02/04/2020 gần hơn 30/03/2020, vẫn chỉ được chọn mốc quá khứ 23000 VND/USD
-    assert df_sach["ty_gia"].tolist() == pytest.approx([23000.0] * len(df_sach))
-    assert (df_sach["ngay_ty_gia"] == pd.Timestamp("2020-03-30")).all()
-    assert (df_sach["ngay_ty_gia"] <= df_sach["ngay"]).all()
-    
+    for thi_truong in ["my", "quoc_te"]:  # Brent lấy trung bình các nước còn dữ liệu
+        bang = df_thieu_vn[df_thieu_vn["thi_truong"] == thi_truong]
+        assert (bang["stringency"] == 80).all()
+        assert (bang["so_quoc_gia"] == 1).all()
