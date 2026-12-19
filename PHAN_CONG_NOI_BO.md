@@ -4,11 +4,11 @@
 **Thời gian:** 2 tuần triển khai kỹ thuật (01/12/2026–16/12/2026)  
 **Phạm vi nghiên cứu:** 22/08/2018–10/12/2026 (bao gồm hai đầu mốc).  
 **Thành viên:** Khoa (`dev-Khoa`), Danh (`dev-Danh`), Đạt (`dev-Dat`).  
-**Trạng thái:** **Phiên bản cuối đã thống nhất** — khi cả ba đẩy đủ phần mình: pipeline chạy hết (`[xong] tat-ca`, khoảng 9 giây), `pytest -q` qua hết, README đúng 8 mục.
+Đối chiếu [hướng dẫn chạy](README.md#cách-chạy) và [hướng dẫn notebook](README.md#chạy-notebook) khi kiểm tra bản nộp.
 
 Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một người triển khai chính và **người đó chịu trách nhiệm giải thích phần mã mình đứng tên khi vấn đáp**. Sáu hàm công khai giữ đúng chữ ký của đề; đường dẫn, mapping, ngưỡng, phạm vi và cửa sổ sự kiện lấy từ `cau_hinh.yaml`.
 
-**Câu hỏi đã chốt:** câu hỏi chính ba vế và năm câu hỏi nhỏ Q1–Q5 (bảng đầy đủ ở README, mục *Cau hoi phan tich*).
+**Câu hỏi đã chốt:** câu hỏi chính ba vế và năm câu hỏi nhỏ Q1–Q5 (bảng đầy đủ ở README, mục *Câu hỏi phân tích*).
 
 | Câu | Nội dung cuối cùng | Bảng / hình | Người làm |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - **Tuần 1:** Thu thập → Nạp → Làm sạch → Hợp nhất → Xuất dữ liệu sạch.
 - **Tuần 2:** Phân tích Q1–Q5 → Biểu đồ → Tích hợp chương trình → Hoàn thiện đầu ra.
 
-> **Tài liệu nội bộ** · Ghi nhận phân công, checklist đã hoàn thành và quy ước Git. Bản `PHAN_CONG.md` nộp giảng viên chỉ chứa một bảng bốn cột.
+> **Tài liệu nội bộ** · Ghi nhận phân công, checklist đã hoàn thành và quy ước Git. Bản `PHAN_CONG.md` nộp giảng viên tóm tắt nhiệm vụ trong một bảng bốn cột.
 
 ## Mục lục
 
@@ -87,7 +87,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; test `test_nap_du_lieu_vix_giu_token_thieu()`.
 - [x] YAML và fixture CSV/XLS nhỏ; test `test_nap_du_lieu_thieu_tep()`.
 
-**Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` — 236.985 dòng, 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
+**Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` — 236.977 dòng, 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
 
 <a name="tuan-1-02"></a>
 
@@ -132,15 +132,15 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 ### Đầu ra tuần 1
 
 ```text
-data/interim/bang_tho.csv              236.985 dòng
+data/interim/bang_tho.csv              236.977 dòng
 data/processed/
 ├── gia_xang_dau.csv                   6.940 dòng
 ├── gia_dau_tho.csv                    2.116 dòng
 └── gia_thanh_pham.csv                 4.824 dòng
-ket_qua/bang/a1_cac_buoc_lam_sach.csv
+ket_qua/bang/a1_bao_cao_lam_sach.csv
 ```
 
-Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa danh mục 13.880. Số dòng không khớp khi ghép (để NaN, không tính vào khuyết tật gốc): GPR 19, VIX 92, OxCGRT 4.518, tỷ giá 0.
+Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa danh mục 13.880. Số dòng không khớp khi ghép (để NaN, không tính vào khuyết tật gốc): GPR 37, VIX 92, OxCGRT 4.518, tỷ giá 0.
 
 ---
 
@@ -236,13 +236,7 @@ ket_qua/
 
 ## 03. Bảng phân công chính thức
 
-| MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit |
-|---|---|---|---:|
-| 24280078 | Phạm Minh Khoa | `cau_hinh.py`: `CauHinh`; `lop_co_so.py`: `NguonDuLieu` và ba lớp ngoại lệ; `nap.py`: `NapEIA`, `BoNapDuLieu`, `nap_du_lieu`; `lam_sach.py`: điều phối `LamSachDuLieu` (`tach_nguon`, `lam_sach_tung_nguon`, `bao_cao_lam_sach`, `lam_sach`, `thong_ke_lam_sach`); `phan_tich.py`: Q1–Q3, `_pearson`; `bieu_do.py`: H2, H3; `chay.py`; `requirements.txt`; test các phần phụ trách. | 34 |
-| | Danh | `nap.py`: `NapGiaVietNam`; `lam_sach.py`: `xu_ly_thieu`, `chuyen_kieu`, `chuan_hoa`, `bo_trung`; `phan_tich.py`: `BangGia`, Q4; `bieu_do.py`: H4; `tai_lieu/tu_dien_du_lieu.md`; test các phần phụ trách; `README.md`. | 39 |
-| | Đạt | `nap.py`: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` (VIX); `lam_sach.py`: `GhepDuLieu`; `phan_tich.py`: `thong_ke_mo_ta`, Q5, `tra_loi_cau_hoi`, `tong_hop`; `bieu_do.py`: H1, H5, `ve_tat_ca`, `ve_bieu_do`; CLI `chay_bieu_do`; test các phần phụ trách. | 14 |
-
-> Số commit đếm bằng `git shortlog -sne --no-merges origin/main` ngày 16/12/2026, chưa gồm các commit hoàn thiện cuối. Tài khoản `TADAAA` dùng cùng email với `khoamvp` nên được tính cho Khoa (29 + 5); nếu `TADAAA` thực ra là máy của thành viên khác thì cả nhóm thống nhất lại và thêm tệp `.mailmap`. Trước khi nộp: `git fetch origin`, đếm lại, chép số cuối sang `PHAN_CONG.md`.
+Xem [bảng phân công chính thức](PHAN_CONG.md) để tra nhiệm vụ và số commit của từng thành viên. Khi chốt bản nộp, cập nhật số liệu tại đó bằng `git shortlog -sne --no-merges origin/main`.
 
 ---
 
