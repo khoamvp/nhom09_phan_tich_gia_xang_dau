@@ -1,6 +1,6 @@
-<a name="dau-trang"></a>
-
 # Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)
+
+<a name="dau-trang"></a>
 
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB) ![Pandas](https://img.shields.io/badge/Pandas-3.1-150458) ![Tests](https://img.shields.io/badge/pytest-24%20passed-16835D)
 
@@ -18,7 +18,7 @@ Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng 
 - Trên 98 tháng, mức thay đổi tuyệt đối trung bình của giá Việt Nam bằng **59% mức của Mỹ đối với xăng** và **71% đối với diesel**.
 - Khi so các tháng bất ổn cao với các tháng bình thường, tỷ số Việt Nam/Mỹ tăng với GPR và giảm với VIX ở cả hai nhiên liệu. Xem [bảng B7 và cách đọc H5](#tháng-bất-ổn-cao-và-tháng-bình-thường).
 
-[Chạy dự án](#cách-chạy) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
+[Chạy dự án](#cach-chay) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
 
 **Thành viên nhóm 09**
 
@@ -30,14 +30,14 @@ Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng 
 
 **Mục lục**
 
-1. [Câu hỏi phân tích](#câu-hỏi-phân-tích) · [Phạm vi và sự kiện](#phạm-vi-và-sự-kiện)
-2. [Nguồn dữ liệu](#nguồn-dữ-liệu) · [Cấu trúc bảng thô](#cấu-trúc-bảng-thô)
-3. [Cách chạy](#cách-chạy) · [Từng giai đoạn](#chạy-từng-giai-đoạn) · [Notebook](#chạy-notebook)
-4. [Cấu trúc thư mục](#cấu-trúc-thư-mục) · [Luồng đọc và ghi tệp](#luồng-đọc-và-ghi-tệp)
-5. [Danh sách lớp](#danh-sách-lớp) · [Ví dụ dùng Python](#ví-dụ-dùng-python)
-6. [Quyết định làm sạch dữ liệu](#quyết-định-làm-sạch-dữ-liệu) · [Quy đổi đơn vị](#quy-đổi-đơn-vị)
-7. [Kết quả chính](#kết-quả-chính) · [Q1](#q1) · [Q2–Q3](#q2) · [Q4](#q4) · [Q5](#q5) · [Giới hạn](#giới-hạn-của-phân-tích)
-8. [Môi trường](#môi-trường) · [Kiểm thử](#kiểm-thử) · [Xử lý lỗi](#xử-lý-lỗi-thường-gặp)
+1. [Câu hỏi phân tích](#cau-hoi-phan-tich) · [Phạm vi và sự kiện](#phạm-vi-và-sự-kiện)
+2. [Nguồn dữ liệu](#nguon-du-lieu) · [Cấu trúc bảng thô](#cấu-trúc-bảng-thô)
+3. [Cách chạy](#cach-chay) · [Từng giai đoạn](#chạy-từng-giai-đoạn) · [Notebook](#chạy-notebook)
+4. [Cấu trúc thư mục](#cau-truc-thu-muc) · [Luồng đọc và ghi tệp](#luồng-đọc-và-ghi-tệp)
+5. [Danh sách lớp](#danh-sach-lop) · [Ví dụ dùng Python](#ví-dụ-dùng-python)
+6. [Quyết định làm sạch dữ liệu](#quyet-dinh-lam-sach-du-lieu) · [Quy đổi đơn vị](#quy-đổi-đơn-vị)
+7. [Kết quả chính](#ket-qua-chinh) · [Q1](#q1) · [Q2–Q3](#q2) · [Q4](#q4) · [Q5](#q5) · [Giới hạn](#giới-hạn-của-phân-tích)
+8. [Môi trường](#moi-truong) · [Kiểm thử](#kiểm-thử) · [Xử lý lỗi](#xử-lý-lỗi-thường-gặp)
 
 **Tổng quan quy trình**
 
@@ -50,15 +50,13 @@ flowchart TD
     P --> B["B1–B7 · 7 bảng phân tích"]
     P --> H["H1–H5 · 5 biểu đồ"]
     N -.- N1["Notebook 1.0 · Khảo sát"]
-    L -.- N2["Notebook 2.0 · Kiểm tra bảng sạch"]
-    P -.- N3["Notebook 3.0 · Đối chiếu kết quả"]
     classDef step fill:#e1f2ef,stroke:#168477,color:#103e39
     classDef book fill:#edf2ff,stroke:#6277bc,color:#23396b
     class N,L,P step
-    class N1,N2,N3 book
+    class N1 book
 ```
 
-## Câu hỏi phân tích
+## Cau hoi phan tich
 
 **Khi thị trường biến động mạnh, giá Brent dao động gấp bao nhiêu lần bình thường và giá bán lẻ ở Việt Nam thay đổi bằng bao nhiêu phần so với giá giao ngay ở Mỹ?**
 
@@ -116,7 +114,7 @@ Q1 đo **độ phân tán** của lợi suất. Q4 đo **mức tăng hoặc gi�
 
 ---
 
-## Nguồn dữ liệu
+## Nguon du lieu
 
 | Nguồn | Dữ liệu | Đường dẫn trong `data/` |
 |---|---|---|
@@ -147,20 +145,41 @@ Sau khi nạp, mỗi dòng của `data/interim/bang_tho.csv` mô tả **một qu
 
 ---
 
-## Cách chạy
+## Cach chay
+
+### Chuẩn bị dữ liệu đầu vào
+
+Dùng bộ dữ liệu đi kèm mã nguồn để tái tạo kết quả trong báo cáo. Mở thư mục gốc chứa [chay.py](chay.py) và [cau_hinh.yaml](cau_hinh.yaml). Nếu đã có đủ các tệp dưới đây, chuyển thẳng sang bước cài đặt.
+
+| Nơi lấy dữ liệu | Tệp cần đặt trong dự án |
+|---|---|
+| [Thư mục dữ liệu thô của nhóm](data/raw/) | Chép cả thư mục `eia/` gồm `page_001.json` đến `page_007.json` vào `data/raw/`. Đặt `raw_pvoil_oilprice.csv` và `usd_vnd.csv` ngay trong `data/raw/`. |
+| [Thư mục chỉ số của nhóm](data/external/) | Chép `gpr_daily_recent.xls`, `vix.csv` và `OxCGRT_compact_national_v1.csv` vào `data/external/`. |
+
+Nếu chỉ có mã nguồn, lấy [dữ liệu thô](https://github.com/khoamvp/nhom09_phan_tich_gia_xang_dau/tree/main/data/raw) và [các chỉ số](https://github.com/khoamvp/nhom09_phan_tich_gia_xang_dau/tree/main/data/external) từ kho mã của nhóm hoặc tải từ các liên kết trong [Nguồn dữ liệu](#nguon-du-lieu). Giữ đúng tên tệp và định dạng. Dữ liệu mới từ nhà cung cấp có thể khác bản nhóm đã dùng. Lệnh `tat-ca` đọc các tệp có sẵn trên máy, không tự tải dữ liệu.
 
 ### Cài đặt và chạy toàn bộ dự án
 
-Mở terminal ở thư mục gốc. Dùng Python 3.14 theo [requirements.txt](requirements.txt).
+Cài Python 3.14 và mở terminal tại thư mục gốc. Sao chép khối lệnh phù hợp với hệ điều hành. Mỗi khối tạo môi trường ảo, cài các phiên bản trong [requirements.txt](requirements.txt) và chạy toàn bộ dự án.
+
+**Ubuntu, dùng Bash**
 
 ```bash
-python -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python chay.py --giai-doan tat-ca
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
-Trên Windows PowerShell, thay dòng kích hoạt bằng `.\.venv\Scripts\Activate.ps1`.
+**Windows 11, dùng PowerShell**
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+```
+
+Trên Windows, các lệnh trên gọi trực tiếp Python trong môi trường ảo. Với những lệnh bên dưới, thay `python` bằng `.\.venv\Scripts\python.exe` nếu chưa kích hoạt môi trường.
 
 Khi thấy `[xong] tat-ca`, mở `ket_qua/tom_tat.json` để xem **44 chỉ tiêu**. Thư mục `ket_qua/bang/` chứa **8 tệp CSV** gồm A1 và B1–B7. Thư mục `ket_qua/hinh/` chứa **5 hình PNG**. Xem [bảng tra cứu tệp](#tra-cứu-tệp-kết-quả) để tìm đúng kết quả cho từng câu hỏi.
 
@@ -189,21 +208,9 @@ Tham số `--cau-hinh` cho phép chọn tệp YAML, ví dụ `python chay.py --c
 
 ### Chạy notebook
 
-Mở notebook trong JupyterLab hoặc VS Code có tiện ích Jupyter, chọn kernel Python của `.venv` rồi chọn **Run All**. Mỗi notebook tự nạp dữ liệu nên có thể chạy độc lập.
+Mở [notebook 1.0](notebooks/1.0-khao-sat-ban-dau.ipynb) trong JupyterLab hoặc VS Code có tiện ích Jupyter. Chọn môi trường Python của `.venv`, giữ `THU_THAP_LAI = False` rồi chọn **Run All**. Mục 2 giúp kiểm tra cấu trúc, kiểu dữ liệu và số giá trị thiếu của sáu nguồn.
 
-| Notebook | Mục đích |
-|---|---|
-| [1.0 · Khảo sát ban đầu](notebooks/1.0-khao-sat-ban-dau.ipynb) | Kiểm tra cấu trúc, kiểu dữ liệu và giá trị thiếu của 6 nguồn. |
-| [2.0 · Làm sạch và hợp nhất](notebooks/2.0-lam-sach-va-hop-nhat-du-lieu.ipynb) | Ghép các nguồn và đối chiếu bảng thu được với `lam_sach()`. |
-| [3.0 · Phân tích](notebooks/3.0-phan-tich.ipynb) | Đối chiếu Q1–Q5 với `PhanTichGia`. Mục Q5.4–Q5.5 trình bày cách lập B7 và kiểm tra kết quả dùng cho H5. |
-
-**Cách đối chiếu với mã nguồn**
-
-1. Trong notebook **1.0**, giữ `THU_THAP_LAI = False`. Ở mục 2, kiểm tra 6 nguồn và đối chiếu số dòng với bảng thô.
-2. Trong notebook **2.0**, xem bốn nhóm lỗi ở mục 1–4. Tại mục 6, kiểm tra số dòng trước và sau mỗi phép ghép. Mục 7 đối chiếu bảng tự ghép với kết quả `lam_sach()`.
-3. Trong notebook **3.0**, mỗi mục Q1–Q5 tính từng bước bằng pandas rồi so với phương thức tương ứng trong `PhanTichGia`. Để xem kết quả đầy đủ theo sự kiện hoặc thị trường, mở [các tệp đầu ra](#tra-cứu-tệp-kết-quả).
-
-Khi thay đổi mã trong `src/`, khởi động lại kernel và chọn **Run All** để tránh dùng lại lớp đã nạp từ lần chạy trước.
+Để đối chiếu các bước tiếp theo, chạy `tat-ca` rồi mở bảng A1 cho phần làm sạch và các bảng B1–B7 cho phần phân tích. Xem [danh sách tệp đầu ra](#tra-cứu-tệp-kết-quả).
 
 <details>
 <summary>Tùy chọn · Tải lại EIA và PVOIL trong notebook 1.0</summary>
@@ -214,16 +221,18 @@ Mặc định `THU_THAP_LAI = False` để đọc dữ liệu ngoại tuyến. N
 2. Chạy `python -m playwright install chromium` trong môi trường đã kích hoạt.
 3. Trên máy có mạng và giao diện đồ họa, đặt `THU_THAP_LAI = True` rồi chạy notebook 1.0. Đổi lại thành `False` sau khi tải xong.
 
-Chuẩn bị riêng bốn nguồn còn lại theo [bảng nguồn dữ liệu](#nguồn-dữ-liệu).
+Chuẩn bị riêng bốn nguồn còn lại theo [bảng nguồn dữ liệu](#nguon-du-lieu).
 
 </details>
 
 ---
 
-## Cấu trúc thư mục
+## Cau truc thu muc
 
 ```text
 nhom09_phan_tich_gia_xang_dau/
+├── README.md              # Hướng dẫn sử dụng dự án
+├── PHAN_CONG.md           # Phân công thành viên
 ├── chay.py                # Điều phối bốn giai đoạn
 ├── cau_hinh.yaml          # Đường dẫn, đơn vị, mốc sự kiện
 ├── requirements.txt       # Phiên bản thư viện
@@ -232,7 +241,7 @@ nhom09_phan_tich_gia_xang_dau/
 │   ├── external/          # GPR, VIX, OxCGRT
 │   ├── interim/           # bang_tho.csv
 │   └── processed/         # Bảng chung, dầu thô và thành phẩm
-├── notebooks/             # Ba notebook 1.0–3.0
+├── notebooks/             # Notebook 1.0 khảo sát và nạp dữ liệu
 ├── src/gia_xang_dau/
 │   ├── __init__.py        # Sáu hàm công khai
 │   ├── cau_hinh.py        # Đọc và kiểm tra YAML
@@ -242,7 +251,7 @@ nhom09_phan_tich_gia_xang_dau/
 │   ├── phan_tich.py       # Bảng giá và phương pháp Q1–Q5
 │   └── bieu_do.py         # Các biểu đồ H1–H5
 ├── tests/                 # Kiểm thử và dữ liệu mẫu
-├── tai_lieu/              # Từ điển dữ liệu
+├── tai_lieu/              # BAO_CAO.pdf, SLIDE.pdf và từ điển dữ liệu
 └── ket_qua/
     ├── bang/              # 8 CSV gồm A1 và B1–B7
     ├── hinh/              # Biểu đồ H1–H5 dạng PNG
@@ -271,7 +280,29 @@ Cả `phan-tich` và `bieu-do` đều đọc bảng giá chung. Vì vậy, khi c
 
 ---
 
-## Danh sách lớp
+## Danh sach lop
+
+| Tên lớp | Tệp chứa lớp | Trách nhiệm |
+|---|---|---|
+| `CauHinh` | [src/gia_xang_dau/cau_hinh.py](src/gia_xang_dau/cau_hinh.py) | Đọc tệp YAML và kiểm tra đường dẫn, ngưỡng tính toán cùng thời gian của từng sự kiện. |
+| `NguonDuLieu` | [src/gia_xang_dau/lop_co_so.py](src/gia_xang_dau/lop_co_so.py) | Quy định cách đọc chung cho các nguồn và kiểm tra tệp, cột bắt buộc. |
+| `NapEIA` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Đọc các trang JSON của EIA để lấy giá Brent, xăng và diesel Mỹ. |
+| `NapGiaVietNam` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Chuyển bảng giá PVOIL thành từng dòng theo kỳ điều chỉnh và loại nhiên liệu. |
+| `NapTyGia` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Đọc ngày và tỷ giá USD/VND từ tệp CSV của Investing.com. |
+| `NapGPR` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Đọc ngày và chỉ số rủi ro địa chính trị từ tệp Excel của GPR. |
+| `NapFRED` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Đọc chỉ số VIX theo ngày và giữ ký hiệu thiếu để thống kê ở bước làm sạch. |
+| `NapOxCGRT` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Chọn dữ liệu cấp quốc gia và đọc mức siết chặt phòng dịch theo ngày. |
+| `BoNapDuLieu` | [src/gia_xang_dau/nap.py](src/gia_xang_dau/nap.py) | Tạo sáu bộ đọc theo cấu hình và nối dữ liệu thành bảng thô bảy cột. |
+| `LamSachDuLieu` | [src/gia_xang_dau/lam_sach.py](src/gia_xang_dau/lam_sach.py) | Làm sạch từng nguồn, điều phối việc ghép bảng và ghi kết quả kiểm tra vào A1. |
+| `GhepDuLieu` | [src/gia_xang_dau/lam_sach.py](src/gia_xang_dau/lam_sach.py) | Ghép các chỉ số với giá, quy đổi về VND/lít và gắn nhãn sự kiện. |
+| `BangGia` | [src/gia_xang_dau/phan_tich.py](src/gia_xang_dau/phan_tich.py) | Kiểm tra bảng giá và lọc các dòng theo sản phẩm, thị trường và thời gian. |
+| `PhanTichGia` | [src/gia_xang_dau/phan_tich.py](src/gia_xang_dau/phan_tich.py) | Tính các thống kê và tổng hợp 44 chỉ tiêu trả lời năm câu hỏi phân tích. |
+| `VeBieuDo` | [src/gia_xang_dau/bieu_do.py](src/gia_xang_dau/bieu_do.py) | Vẽ và lưu năm biểu đồ theo tên tệp và độ phân giải trong cấu hình. |
+| `DoAnError` | [src/gia_xang_dau/lop_co_so.py](src/gia_xang_dau/lop_co_so.py) | Làm lớp cha cho các ngoại lệ riêng của đồ án. |
+| `ThieuCotError` | [src/gia_xang_dau/lop_co_so.py](src/gia_xang_dau/lop_co_so.py) | Báo lỗi khi bảng thiếu cột bắt buộc. |
+| `DuLieuKhongHopLeError` | [src/gia_xang_dau/lop_co_so.py](src/gia_xang_dau/lop_co_so.py) | Báo lỗi khi dữ liệu không đáp ứng điều kiện xử lý. |
+
+### Quan hệ giữa các lớp
 
 [`CauHinh`](src/gia_xang_dau/cau_hinh.py) đọc [cau_hinh.yaml](cau_hinh.yaml) cho cả quy trình. [`BoNapDuLieu`](src/gia_xang_dau/nap.py) gọi cùng phương thức `doc()` trên 6 lớp kế thừa [`NguonDuLieu`](src/gia_xang_dau/lop_co_so.py).
 
@@ -290,27 +321,14 @@ classDiagram
     PhanTichGia o-- BangGia : bang_gia
 ```
 
+### Các hàm công khai
+
 | Mô-đun | Vai trò | Hàm công khai |
 |---|---|---|
 | [nap.py](src/gia_xang_dau/nap.py) | Đọc 6 nguồn về cùng cấu trúc 7 cột. | `nap_du_lieu` |
 | [lam_sach.py](src/gia_xang_dau/lam_sach.py) | Chuẩn hóa từng nguồn, ghép bảng và đếm lỗi. | `lam_sach`, `thong_ke_lam_sach` |
 | [phan_tich.py](src/gia_xang_dau/phan_tich.py) | Kiểm tra bảng giá, thống kê và trả lời Q1–Q5. | `tong_hop`, `tra_loi_cau_hoi` |
 | [bieu_do.py](src/gia_xang_dau/bieu_do.py) | Vẽ và lưu 5 biểu đồ. | `ve_bieu_do` |
-
-### Các lớp và phương thức chính
-
-| Lớp | Phương thức tiêu biểu | Trách nhiệm |
-|---|---|---|
-| `CauHinh` | `tu_tep()`, `kiem_tra()` | Đọc YAML, kiểm tra khóa bắt buộc, ngưỡng và khoảng sự kiện. |
-| `NguonDuLieu` | `doc()`, `kiem_tra_file()`, `kiem_tra_cot()` | Quy định cách đọc chung và phát hiện tệp hoặc cột bị thiếu. |
-| `NapEIA`, `NapGiaVietNam` | `doc()` | Đọc các trang JSON của EIA và chuyển bảng giá PVOIL sang dạng dọc. |
-| `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` | `doc()` | Đọc lần lượt USD/VND, GPR, chỉ số chính sách và VIX. |
-| `BoNapDuLieu` | `tu_cau_hinh()`, `doc_tat_ca()` | Khởi tạo 6 bộ nạp, gọi từng bộ và nối các dòng. |
-| `LamSachDuLieu` | `tach_nguon()`, `bao_cao_lam_sach()` | Tách nguồn, kiểm đếm lỗi và tạo báo cáo A1. |
-| `GhepDuLieu` | `ghep_tat_ca()`, `quy_doi()`, `gan_su_kien()` | Ghép giá với tỷ giá, chỉ số và mốc sự kiện. |
-| `BangGia` | `kiem_tra()`, `lay_trong_pham_vi()` | Kiểm tra bảng sạch, lọc theo sản phẩm, thị trường và thời gian. |
-| `PhanTichGia` | `thong_ke_mo_ta()`, `tra_loi_cau_hoi()` | Tính thống kê và tổng hợp 44 chỉ tiêu của Q1–Q5. |
-| `VeBieuDo` | `ve_tat_ca()` | Xuất các hình PNG theo tên và độ phân giải trong YAML. |
 
 <details>
 <summary>Thiết kế hướng đối tượng và xử lý ngoại lệ</summary>
@@ -353,18 +371,16 @@ Với bộ dữ liệu của nhóm, kích thước hai bảng là `(236977, 7)` 
 
 ---
 
-## Quyết định làm sạch dữ liệu
+## Quyet dinh lam sach du lieu
 
-### Làm sạch riêng từng nguồn
+| Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách xử lý |
+|---|---|---|
+| FRED dùng dấu `.` cho 302 ô thiếu VIX. | Bỏ 302 dòng thiếu khỏi bảng VIX, còn 9.335 trên 9.637 dòng. | Điền số 0 sẽ làm mức bất ổn trung bình thấp hơn thực tế. |
+| 2.338 ô tỷ giá có dấu phẩy ngăn cách hàng nghìn nên chương trình đọc thành chữ. | Bỏ dấu phẩy rồi chuyển sang số, ví dụ `26,087.5` thành `26087.5`. | Giữ đúng phần thập phân để quy đổi giá sang VND/lít. |
+| 13.880 ô mã chuỗi và đơn vị cần chuẩn hóa. | Đổi mã và đơn vị theo cấu hình, ví dụ `RBRTE` thành `brent` và `$/BBL` thành `usd_thung`. | Tránh chia cùng một sản phẩm thành nhiều nhóm hoặc áp dụng sai hệ số quy đổi. |
+| Bản ghi trùng (0 dòng trong bộ dữ liệu của nhóm). | Loại dòng giống hệt nhau và báo lỗi nếu các dòng cùng khóa có giá trị khác nhau. | Tránh đếm lặp một quan sát hoặc tự chọn một trong hai giá trị mâu thuẫn. |
 
 `LamSachDuLieu` tách bảng thô theo `nguon` rồi lần lượt gọi `xu_ly_thieu()`, `chuyen_kieu()`, `chuan_hoa()` và `bo_trung()`. Mỗi bước ghi số dòng đầu vào, đầu ra và số ô đã xử lý vào bảng A1.
-
-| Vấn đề trong dữ liệu gốc | Số lượng | Cách xử lý và lý do |
-|---|---:|---|
-| Thiếu giá trị | 302 ô | FRED dùng dấu `.` khi thiếu VIX. Loại quan sát thiếu khỏi bảng VIX để tránh tạo mức VIX bằng 0 giả. |
-| Sai kiểu | 2.338 ô | Bỏ dấu phẩy hàng nghìn trong tỷ giá rồi chuyển sang số. Ví dụ, `26,087.5` trở thành `26087.5`. |
-| Mã và đơn vị chưa chuẩn | 13.880 ô | Mỗi dòng giá có một mã chuỗi và một đơn vị cần chuẩn hóa. Ví dụ, `RBRTE` thành `brent` và `$/BBL` thành `usd_thung`. |
-| Bản ghi trùng | 0 dòng | Kiểm tra khóa của từng nguồn. Nếu hai dòng cùng khóa nhưng khác giá trị, chương trình báo lỗi để kiểm tra lại. |
 
 ### Ghép bảng và kiểm tra số dòng
 
@@ -434,7 +450,11 @@ Xem [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) để tra ý nghĩa,
 
 ---
 
-## Kết quả chính
+## Ket qua chinh
+
+**Trong năm sự kiện, giá Brent dao động mạnh gấp 1,22 đến 5,44 lần mức bình thường.** COVID-19 có mức dao động cao nhất. Khi xét 98 tháng, mức thay đổi tuyệt đối trung bình tại Việt Nam bằng **59% mức của Mỹ với xăng** và **71% với diesel**. Riêng trong sự kiện Iran – Hormuz, mức tăng lớn nhất của diesel Việt Nam gấp **1,45 lần** mức tăng ở Mỹ.
+
+Các tỷ số và hệ số tương quan dưới đây làm tròn đến hai chữ số thập phân. Hai tỷ lệ 59% và 71% lấy từ `q5_ty_le_bien_dong_xang_vn_my` và `q5_ty_le_bien_dong_diesel_vn_my` trong mục `ket_qua` của `ket_qua/tom_tat.json`, làm tròn đến phần trăm nguyên. Các bảng B1–B7 cung cấp số liệu chi tiết cho từng phép so sánh.
 
 ### Thống kê mô tả
 
@@ -472,15 +492,6 @@ Mỗi nhóm cần ít nhất 5 lợi suất hợp lệ. Nếu giá không hợp 
 | Israel – Hamas | 58 | 38,94% | 1,22× |
 | Israel – Iran | 8 | 78,06% | 2,45× |
 | Iran – Hormuz | 197 | 75,44% | 2,36× |
-
-```text
-Đối chứng             █████                        1,00×
-COVID-19       2020   ███████████████████████████  5,44×
-Nga – Ukraine  2022   █████████                    1,77×
-Israel – Hamas 2023   ██████                       1,22×
-Israel – Iran  2025   ████████████                 2,45×
-Iran – Hormuz  2026   ████████████                 2,36×
-```
 
 **Cách đọc** · Trong giai đoạn COVID-19, lấy 173,79% chia cho 31,92% được khoảng **5,44 lần**. Đây là mức cao nhất trong 5 giai đoạn. Israel – Iran đứng thứ hai nhưng chỉ có 8 lợi suất, nên ước lượng dễ bị ảnh hưởng bởi một phiên biến động mạnh.
 
@@ -624,11 +635,15 @@ Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_s
 
 ---
 
-## Môi trường
+## Moi truong
 
-[requirements.txt](requirements.txt) ghim thư viện theo Python 3.14. Nhóm ghi nhận môi trường chạy Python 3.14.4 trên Ubuntu 26.04.1 LTS và môi trường kiểm thử Python 3.14.7 trên Windows 11.
+[requirements.txt](requirements.txt) ghim phiên bản thư viện cho Python 3.14. Nhóm ghi nhận các môi trường sau.
 
-Nhóm đã đối chiếu 8 bảng CSV, 5 hình PNG và 44 chỉ tiêu khi chạy lại bằng **Python 3.12.3 trên Ubuntu 24.04.5 LTS**. Khi đối chiếu các lần chạy, xem trường `phien_ban_python` trong `ket_qua/tom_tat.json`.
+| Mục đích | Phiên bản Python | Hệ điều hành |
+|---|---|---|
+| Chạy toàn bộ dự án | 3.14.4 | Ubuntu 26.04.1 LTS |
+| Kiểm thử | 3.14.7 | Windows 11 |
+| Đối chiếu 8 bảng CSV, 5 hình PNG và 44 chỉ tiêu | 3.12.3 | Ubuntu 24.04.5 LTS |
 
 | Nhóm | Thư viện | Công việc |
 |---|---|---|
@@ -641,7 +656,7 @@ Nhóm đã đối chiếu 8 bảng CSV, 5 hình PNG và 44 chỉ tiêu khi chạ
 ### Kiểm thử
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 Chạy lệnh trên từ thư mục gốc. Bộ kiểm thử chỉ dùng [dữ liệu mẫu](tests/du_lieu_mau/), không cần mạng hoặc thư mục `data/`. Kết quả lần kiểm tra gần nhất là **24/24 kiểm thử đạt**.
@@ -674,7 +689,7 @@ Kiểm thử bất biến `test_thong_ke_lam_sach_tinh_tay` đối chiếu kết
 
 | Dấu hiệu | Cách kiểm tra |
 |---|---|
-| Báo thiếu tệp khi chạy `nap` | Đối chiếu 6 đường dẫn trong [nguồn dữ liệu](#nguồn-dữ-liệu), đặc biệt các tệp `page_*.json`. |
+| Báo thiếu tệp khi chạy `nap` | Đối chiếu 6 đường dẫn trong [nguồn dữ liệu](#nguon-du-lieu), đặc biệt các tệp `page_*.json`. |
 | Không đọc được `bang_tho.csv` hoặc `gia_xang_dau.csv` | Chạy lại `nap` rồi `lam-sach`, hoặc chạy `tat-ca` để tạo lại các bảng. |
 | Báo thiếu `gasoline_us` hoặc `diesel_us` | Kiểm tra bộ EIA có đủ 3 chuỗi. Bộ mẫu trong `tests/` có cả 3 chuỗi nhưng chỉ dùng cho kiểm thử. Để tái tạo Q5, dùng bộ dữ liệu đầy đủ. |
 | Notebook không tìm thấy mô-đun | Mở từ thư mục gốc hoặc `notebooks/`, chọn kernel của `.venv` và chạy lại ô thiết lập đầu tiên. |
