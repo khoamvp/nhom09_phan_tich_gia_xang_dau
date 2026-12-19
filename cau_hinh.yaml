@@ -2,7 +2,10 @@
 # Nhóm 09: điền MSSV, kiểm tra định dạng ngày, đơn vị, giấy phép và độ phủ.
 seed: 20262
 nhom: "09"
-thanh_vien: []
+thanh_vien:
+- '24280078'
+- '24280054'
+- '24280057'
 duong_dan:
   du_lieu: data
   interim: data/interim/bang_tho.csv
@@ -170,6 +173,9 @@ phan_tich:
   min_quan_sat_cuc_tri: 2
   min_quan_sat_vn_cuc_tri: 1
   min_muc_my_pct: 2.0
+  # Q5 phần 3: tháng bất ổn cao = chỉ số trên phân vị này; mỗi nhóm tháng cần tối thiểu
+  phan_vi_bat_on: 0.75
+  min_thang_nhom: 6
   thang_kiem_tra_do_vung:
   - '2020-03'
   - '2020-04'
@@ -196,7 +202,7 @@ bieu_do:
     brent: h2_bien_dong_brent.png
     boi_canh: h3_tuong_quan_boi_canh_brent.png
     ty_so: h4_muc_tang_giam_vn_us.png
-    tuong_quan_gia: h5_tuong_quan_boi_canh_vn_us.png
+    bat_on_cao: h5_bat_on_cao_vn_us.png
 cau_hoi: >-
   Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến
   động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại
@@ -279,3 +285,4 @@ bang_ket_qua:
   tuong_quan_gia: b4_tuong_quan_gia_vn_us.csv
   tuong_quan_boi_canh: b5_tuong_quan_boi_canh_brent.csv
   bat_on: b6_tuong_quan_boi_canh_vn_us.csv
+  bat_on_cao: b7_bat_on_cao_binh_thuong_vn_us.csv

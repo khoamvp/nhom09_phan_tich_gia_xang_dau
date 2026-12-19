@@ -351,8 +351,15 @@ class VeBieuDo:
 
         return self._luu_hinh(fig, thu_muc_ra, "ty_so")
 
-    def ve_tuong_quan_gia(self, thu_muc_ra: Path) -> Path:
-        """Vẽ heatmap mức phản ứng của giá VN và Mỹ với bất ổn (Q5).
+    MAU_MY_NHAT = "#a8cbf3"
+    MAU_VN_NHAT = "#f9c3a6"
+
+    def ve_bat_on_bien_dong_gia(self, thu_muc_ra: Path) -> Path:
+        """Vẽ biến động giá Mỹ, VN ở tháng bất ổn cao và tháng bình thường (H5, Q5).
+
+        Ba ô: GPR (địa chính trị), VIX (tài chính), Stringency (phong tỏa COVID). Mỗi ô có
+        xăng và diesel, mỗi nhiên liệu bốn cột: Mỹ bình thường, Mỹ cao, VN bình thường, VN cao.
+        Trên mỗi nhiên liệu ghi tỷ số VN / Mỹ của tháng bình thường -> tháng bất ổn cao.
 
         Tham số:
             thu_muc_ra: Thư mục được phép ghi biểu đồ.
@@ -361,100 +368,86 @@ class VeBieuDo:
             Path của hình đã lưu.
 
         Ngoại lệ:
-            DoAnError: Khi không thể tạo hoặc lưu hình.
+            DuLieuKhongHopLeError: Khi bảng b7 rỗng.
+            ThieuCotError: Khi bảng b7 thiếu cột cần vẽ.
+            DoAnError: Khi không thể lưu hình.
         """
-        fig = None
-        try:
-            b6 = self.phan_tich.tuong_quan_bat_on()
-            b4 = self.phan_tich.tuong_quan_gia()
-            if b6.empty:
-                raise DoAnError("Bảng tương quan bất ổn (b6) rỗng, không thể vẽ heatmap.")
+        b7 = self.phan_tich.so_sanh_thang_bat_on_cao()
+        self._kiem_tra_bang(b7, "b7", "H5", [
+            "chi_so", "nhom_nhien_lieu", "nhom_thang", "so_thang_my", "so_thang_vn",
+            "bien_dong_my_pct", "bien_dong_vn_pct", "ty_so_vn_my", "trang_thai",
+        ])
+        ten_chi_so = {
+            "gpr": "GPR: bất ổn địa chính trị",
+            "vix": "VIX: bất ổn tài chính",
+            "stringency": "Stringency: phong tỏa COVID",
+        }
+        ten_nhien_lieu = {"xang": "Xăng", "diesel": "Diesel"}
+        # Thứ tự 4 cột trong một nhiên liệu: (thị trường, nhóm tháng, màu, nhãn chú giải)
+        cac_cot = [
+            ("my", "binh_thuong", self.MAU_MY_NHAT, "Mỹ: tháng bình thường"),
+            ("my", "cao", self.MAU_MY, "Mỹ: tháng bất ổn cao"),
+            ("vn", "binh_thuong", self.MAU_VN_NHAT, "VN: tháng bình thường"),
+            ("vn", "cao", self.MAU_VN, "VN: tháng bất ổn cao"),
+        ]
+        rong = 0.2
+        cac_chi_so = list(dict.fromkeys(b7["chi_so"]))
+        fig, cac_o = plt.subplots(1, len(cac_chi_so), figsize=(13, 5.2), sharey=True)
+        cac_o = np.atleast_1d(cac_o)
 
-            # Sắp xếp ma trận 3 dòng x 4 cột theo đúng thứ tự yêu cầu
-            bang_xoay = b6.pivot_table(
-                index="chi_so",
-                columns=["nhom_nhien_lieu", "thi_truong"],
-                values="pearson_r",
-                aggfunc="first",
-            )
-            thu_tu_dong = ["gpr", "vix", "stringency"]
-            thu_tu_cot = [
-                ("xang", "my"),
-                ("xang", "viet_nam"),
-                ("diesel", "my"),
-                ("diesel", "viet_nam"),
-            ]
-            ma_tran = bang_xoay.reindex(index=thu_tu_dong, columns=thu_tu_cot).to_numpy(
-                dtype=float
-            )
+        for o, chi_so in zip(cac_o, cac_chi_so):
+            bang = b7[b7["chi_so"] == chi_so].set_index(["nhom_nhien_lieu", "nhom_thang"])
+            cac_nhien_lieu = list(dict.fromkeys(b7.loc[b7["chi_so"] == chi_so,
+                                                       "nhom_nhien_lieu"]))
+            for vi_tri, nhien_lieu in enumerate(cac_nhien_lieu):
+                # Vẽ 4 cột quanh vị trí của nhiên liệu, ghi giá trị trên đầu cột
+                for k, (thi_truong, nhom_thang, mau, nhan) in enumerate(cac_cot):
+                    gia_tri = bang.loc[(nhien_lieu, nhom_thang), f"bien_dong_{thi_truong}_pct"]
+                    x = vi_tri + (k - 1.5) * rong
+                    o.bar(x, 0 if pd.isna(gia_tri) else gia_tri, rong, color=mau,
+                          label=nhan if vi_tri == 0 else None)
+                    if pd.notna(gia_tri):
+                        o.text(x, gia_tri, f"{gia_tri:.1f}".replace(".", ","),
+                               ha="center", va="bottom", fontsize=7.5)
 
-            if np.isnan(ma_tran).all():
-                raise DoAnError("Không có giá trị tương quan hợp lệ để vẽ heatmap.")
+                # Nhãn tổng hợp của nhiên liệu: tỷ số VN / Mỹ hoặc lý do không có tỷ số
+                binh_thuong = bang.loc[(nhien_lieu, "binh_thuong")]
+                cao = bang.loc[(nhien_lieu, "cao")]
+                if pd.notna(binh_thuong["ty_so_vn_my"]) and pd.notna(cao["ty_so_vn_my"]):
+                    mui_ten = "↑" if cao["ty_so_vn_my"] > binh_thuong["ty_so_vn_my"] else "↓"
+                    chu = (f"VN/Mỹ {binh_thuong['ty_so_vn_my']:.2f} → "
+                           f"{cao['ty_so_vn_my']:.2f} {mui_ten}").replace(".", ",")
+                elif cao["trang_thai"] == "thang_cao_khac_nhau":
+                    chu = "Tháng cao của Mỹ và VN\nkhác nhau: không chia"
+                else:
+                    chu = "không đủ dữ liệu"
+                chu += f"\nn cao = {int(cao['so_thang_my'])}"
+                o.text(vi_tri, 0.97, chu, transform=o.get_xaxis_transform(), ha="center",
+                       va="top", fontsize=8.5, fontweight="bold")
 
-            fig, ax = plt.subplots(figsize=(8, 5))
+            o.set_xticks(range(len(cac_nhien_lieu)),
+                         [ten_nhien_lieu.get(ma, ma) for ma in cac_nhien_lieu])
+            o.set_title(ten_chi_so.get(chi_so, chi_so), fontsize=10.5)
+            o.grid(axis="y", color="#dddddd", linewidth=0.6)
+            o.set_axisbelow(True)
 
-            # Thang màu cố định [-1, 1]; ô NaN tự động để trống, không điền 0
-            im = ax.imshow(ma_tran, cmap="RdBu_r", vmin=-1.0, vmax=1.0, aspect="auto")
-            cbar = fig.colorbar(im, ax=ax)
-            cbar.set_label("Hệ số tương quan Pearson (r)")
-
-            # Ghi giá trị r vào từng ô có dữ liệu
-            for i in range(ma_tran.shape[0]):
-                for j in range(ma_tran.shape[1]):
-                    gia_tri = ma_tran[i, j]
-                    if not np.isnan(gia_tri):
-                        mau_chu = "white" if abs(gia_tri) > 0.55 else "black"
-                        ax.text(
-                            j,
-                            i,
-                            f"{gia_tri:.2f}",
-                            ha="center",
-                            va="center",
-                            color=mau_chu,
-                            fontsize=10,
-                            fontweight="bold",
-                        )
-
-            # Đường kẻ phân tách nhóm Xăng và nhóm Diesel
-            ax.axvline(1.5, color="black", linewidth=1.5)
-
-            ax.set_xticks(range(4))
-            ax.set_xticklabels(["Xăng Mỹ", "Xăng VN", "Diesel Mỹ", "Diesel VN"])
-            ax.set_yticks(range(3))
-            ax.set_yticklabels(["GPR", "VIX", "Stringency"])
-            ax.set_title("Mức phản ứng biến động giá Mỹ & VN với bất ổn (Q5)")
-
-            # Ghi chú thêm r cùng tháng và r trễ 1 tháng từ b4
-            if not b4.empty:
-                ten_nhom = {"xang": "Xăng", "diesel": "Dầu diesel"}
-                ten_nhien_lieu = {
-                    ma_my: ten_nhom.get(nhom, nhom)
-                    for nhom, (ma_my, _) in self.cau_hinh["phan_tich"]["cap_so_sanh"].items()
-                }
-                cac_ghi_chu = []
-                for _, dong in b4.iterrows():
-                    ten = ten_nhien_lieu.get(dong["chuoi_my"], dong["chuoi_my"])
-                    r_cung = dong.get("pearson_r")
-                    r_tre = dong.get("pearson_tre_1_thang")
-                    s_cung = f"{r_cung:.2f}" if pd.notna(r_cung) else "N/A"
-                    s_tre = f"{r_tre:.2f}" if pd.notna(r_tre) else "N/A"
-                    cac_ghi_chu.append(
-                        f"{ten}: Cùng tháng (r = {s_cung}) | "
-                        f"Việt Nam tháng này và Mỹ tháng trước (r = {s_tre})"
-                    )
-                ax.set_xlabel(
-                    "Tương quan biến động giá giữa Mỹ và Việt Nam\n" + "\n".join(cac_ghi_chu),
-                    fontsize=10,
-                    labelpad=12,
-                )
-        except Exception as loi:
-            if fig is not None:
-                plt.close(fig)
-            if isinstance(loi, DoAnError):
-                raise
-            raise DoAnError(f"Không thể tạo heatmap tương quan giá: {loi}") from loi
-
-        return self._luu_hinh(fig, thu_muc_ra, "tuong_quan_gia")
+        cac_o[0].set_ylabel("Biến động giá trung bình tháng (%)")
+        tran = np.nanmax(b7[["bien_dong_my_pct", "bien_dong_vn_pct"]].to_numpy(dtype=float),
+                         initial=0.0)
+        cac_o[0].set_ylim(0, max(tran, 1.0) * 1.35)
+        fig.suptitle("H5. Khi bất ổn tăng cao, giá xăng dầu Việt Nam biến động bằng bao nhiêu "
+                     "phần giá Mỹ?", fontsize=12, fontweight="bold")
+        fig.legend(*cac_o[0].get_legend_handles_labels(), loc="upper center", ncol=4,
+                   frameon=False, bbox_to_anchor=(0.5, 0.955), fontsize=9)
+        phan_vi = self.cau_hinh["phan_tich"]["phan_vi_bat_on"]
+        fig.text(0.5, 0.005,
+                 f"Tháng bất ổn cao = chỉ số trên phân vị {phan_vi * 100:.0f} của chính thị "
+                 "trường đó; n cao = số tháng bất ổn cao. Biến động = |% thay đổi giá trung bình "
+                 "tháng|.\nVN/Mỹ = biến động VN / biến động Mỹ (tháng bình thường → tháng bất ổn "
+                 "cao). So sánh theo nhóm tháng, không chứng minh quan hệ nhân quả.",
+                 ha="center", fontsize=8.5, color="#555555")
+        fig.tight_layout(rect=(0, 0.06, 1, 0.91))
+        return self._luu_hinh(fig, thu_muc_ra, "bat_on_cao")
 
     def ve_tat_ca(self, thu_muc_ra: Path) -> list[Path]:
         """Điều phối tạo năm biểu đồ.
@@ -481,7 +474,7 @@ class VeBieuDo:
                 self.ve_bien_dong_brent(thu_muc),
                 self.ve_tuong_quan_boi_canh(thu_muc),
                 self.ve_ty_so_bien_dong(thu_muc),
-                self.ve_tuong_quan_gia(thu_muc),
+                self.ve_bat_on_bien_dong_gia(thu_muc),
             ]
         except DoAnError:
             raise

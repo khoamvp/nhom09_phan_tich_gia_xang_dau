@@ -169,6 +169,24 @@ của chính nước đó (USA cho Mỹ, VNM cho Việt Nam).
 | `thang_dau`, `thang_cuoi` | string (YYYY-MM) | Tháng đầu, tháng cuối có đủ dữ liệu |
 | `trang_thai` | string | Xem mã chung ở trên |
 
+### `b7_bat_on_cao_binh_thuong_vn_us.csv` — Q5 phần 3 (12 dòng)
+
+Một dòng mỗi `(chi_so, nhom_nhien_lieu, nhom_thang)`: 3 chỉ số × 2 nhiên liệu × 2 nhóm tháng.
+Tháng bất ổn cao là tháng có chỉ số lớn hơn phân vị `phan_tich.phan_vi_bat_on` (0,75) của chính
+thị trường đó; các tháng còn lại là tháng bình thường. Chỉ dùng tháng có biến động của cả Mỹ và
+Việt Nam (98 tháng; Stringency 36 tháng).
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `chi_so` | string | `gpr`, `vix`, `stringency` |
+| `nhom_nhien_lieu` | string | `xang`, `diesel` |
+| `nhom_thang` | string | `cao` (trên ngưỡng) hoặc `binh_thuong` |
+| `nguong_my`, `nguong_vn` | float | Giá trị chỉ số tại phân vị ngưỡng của từng thị trường (GPR, VIX hai bên bằng nhau) |
+| `so_thang_my`, `so_thang_vn` | integer | Số tháng trong nhóm của từng thị trường |
+| `bien_dong_my_pct`, `bien_dong_vn_pct` | float | Trung bình \|%\| thay đổi giá tháng của nhóm (%); NaN khi không đủ dữ liệu |
+| `ty_so_vn_my` | float | `bien_dong_vn_pct / bien_dong_my_pct`; NaN khi hai thị trường khác tập tháng |
+| `trang_thai` | string | `ok`; `khong_du_du_lieu` (nhóm < `min_thang_nhom` = 6 tháng); `thang_cao_khac_nhau` (Stringency: tháng cao của Mỹ khác Việt Nam nên không chia) |
+
 ## Thống kê làm sạch
 
 | Khuyết tật | Số lượng | Định nghĩa |
