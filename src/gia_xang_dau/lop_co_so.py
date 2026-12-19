@@ -103,5 +103,5 @@ class NguonDuLieu(ABC):
             raise ThieuCotError(f"{self.ten}: thiếu cột {cot_thieu}")
 
     def __repr__(self) -> str:
-        """Biểu diễn tên lớp, tên nguồn và đường dẫn dữ liệu."""
-        return f"{type(self).__name__}(ten={self.ten}, duong_dan={self.duong_dan})"
+        """Biểu diễn tên lớp, tên nguồn và tên tệp dữ liệu (không in đường dẫn tuyệt đối)."""
+        return f"{type(self).__name__}(ten={self.ten}, tep={self.duong_dan.name})"
