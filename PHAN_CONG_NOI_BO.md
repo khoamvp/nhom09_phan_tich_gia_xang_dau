@@ -4,7 +4,7 @@
 **Thời gian:** 2 tuần triển khai kỹ thuật (01/12/2026–16/12/2026)  
 **Phạm vi nghiên cứu:** 22/08/2018–10/12/2026 (bao gồm hai đầu mốc).  
 **Thành viên:** Khoa (`dev-Khoa`), Danh (`dev-Danh`), Đạt (`dev-Dat`).  
-**Trạng thái:** **Phiên bản cuối** — pipeline chạy hết (`[xong] tat-ca`, khoảng 9 giây), `pytest -q` 23 passed, README đúng 8 mục.
+**Trạng thái:** **Phiên bản cuối đã thống nhất** — khi cả ba đẩy đủ phần mình: pipeline chạy hết (`[xong] tat-ca`, khoảng 9 giây), `pytest -q` qua hết, README đúng 8 mục.
 
 Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một người triển khai chính và **người đó chịu trách nhiệm giải thích phần mã mình đứng tên khi vấn đáp**. Sáu hàm công khai giữ đúng chữ ký của đề; đường dẫn, mapping, ngưỡng, phạm vi và cửa sổ sự kiện lấy từ `cau_hinh.yaml`.
 
@@ -59,7 +59,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 
 #### Khoa — EIA, cấu hình và bộ nạp chung
 
-- [x] Notebook `1.0-thu-thap-va-nap-du-lieu`: gọi EIA API phân trang (7 trang, 6.302 dòng) cho Brent, xăng và diesel New York từ 01/08/2018; lưu JSON gốc vào `data/raw/eia/`, không lưu API key vào repo.
+- [x] Notebook `1.0-khao-sat-ban-dau`: gọi EIA API phân trang (7 trang, 6.302 dòng) cho Brent, xăng và diesel New York từ 01/08/2018; lưu JSON gốc vào `data/raw/eia/`, không lưu API key vào repo.
 - [x] `NapEIA`: `_doc_trang()`, `doc()` — đọc từng JSON, đổi tên cột theo YAML, nối các trang.
 - [x] `CauHinh`: `tu_tep()`, `kiem_tra()`, `__getitem__()`, `seed` — kiểm tra khóa, kiểu, ngưỡng, đường dẫn tương đối, hệ số quy đổi, tuổi tỷ giá, cửa sổ sự kiện không chồng lấn.
 - [x] `lop_co_so.py`: ba lớp ngoại lệ và `NguonDuLieu` (`doc()`, `kiem_tra_file()`, `kiem_tra_cot()`, `__repr__()`).
@@ -73,18 +73,18 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 
 - [x] Notebook: thu thập bảng giá lịch sử PVOIL (319 ngày) bằng Playwright, lưu `data/raw/raw_pvoil_oilprice.csv`; khảo sát cột giá, định dạng ngày, NA và tần suất điều chỉnh.
 - [x] `NapGiaVietNam`: `doc()`, `_chuyen_dang_doc()` — chọn ngày + 2 cột giá (E5 RON92, diesel 0.05S), `melt` thành bảng dọc 638 dòng.
-- [x] `NapFRED`: `doc()` — đọc VIXCLS, giữ token thiếu `.` gốc.
 - [x] YAML: mapping, định dạng và `khu_vuc = viet_nam` của PVOIL.
 - [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
 
 <a name="tuan-1-01-03"></a>
 
-#### Đạt — Ba bảng tra cứu
+#### Đạt — Bốn bảng tra cứu
 
-- [x] Notebook: tải và khảo sát USD/VND CSV, GPR XLS, OxCGRT CSV; xác định khóa, ngày, sheet và cột cần đọc.
+- [x] Notebook: tải và khảo sát USD/VND CSV, GPR XLS, OxCGRT CSV và FRED VIX CSV; xác định khóa, ngày, sheet và cột cần đọc.
 - [x] `NapTyGia.doc()` — đọc CSV USD/VND theo dấu phân cách trong YAML, giữ số dạng chuỗi gốc (`"26,087.5"`).
 - [x] `NapGPR.doc()` — đọc `DAY`, `GPRD` từ Excel bằng `python-calamine`.
 - [x] `NapOxCGRT.doc()` — lọc `NAT_TOTAL`, giữ ngày, mã quốc gia và Stringency.
+- [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; test `test_nap_du_lieu_vix_giu_token_thieu()`.
 - [x] YAML và fixture CSV/XLS nhỏ; test `test_nap_du_lieu_thieu_tep()`.
 
 **Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` — 236.985 dòng, 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
@@ -123,7 +123,8 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `GhepDuLieu.tong_hop_oxcgrt()` — bảng tra cứu 3.288 dòng, khóa `(ngay, thi_truong)`: trung bình quốc tế cho Brent, USA cho Mỹ, VNM cho VN.
 - [x] `GhepDuLieu.ghep_ty_gia()` — `merge_asof` backward, giới hạn tuổi tỷ giá 120 ngày từ YAML.
 - [x] `GhepDuLieu.ghep_boi_canh()` — `merge` trái GPR, OxCGRT, VIX với `validate="many_to_one"`, giữ nguyên số dòng.
-- [x] `GhepDuLieu.quy_doi()`, `phan_loai()`, `gan_su_kien()`, `ghep_tat_ca()` — VND/lít, thị trường, sự kiện, đúng 19 cột `schema.sach`.
+- [x] `GhepDuLieu.quy_doi()`, `phan_loai()`, `gan_su_kien()`, `ghep_tat_ca()` — VND/lít, thị trường, sự kiện, đúng 22 cột `schema.sach`.
+- [x] `GhepDuLieu.ghep_boi_canh()` thêm `gpr_thang`, `vix_thang`, `stringency_thang`: trung bình cả tháng trên mọi ngày của nguồn, dùng cho Q5 (giá VN chỉ có 2–3 ngày mỗi tháng).
 - [x] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_lam_sach_khong_dung_ty_gia_tuong_lai()`, `test_thong_ke_lam_sach_vix_thieu_giu_nan()`.
 
 <a name="tuan-1-03"></a>
@@ -208,7 +209,7 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 ### 4. Hoàn thiện cuối và đầu ra tuần 2
 
-Đợt hoàn thiện cuối (16/12/2026) gồm bốn nhóm việc, mỗi nhóm một commit:
+Sau khi rà soát (16/12/2026), nhóm thống nhất bốn nhóm chỉnh sửa dưới đây; mỗi thành viên tự commit phần mình đứng tên lên `main`:
 
 | Nhóm | Nội dung | Ghi chú |
 |---|---|---|
@@ -217,7 +218,7 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 | B — Gộp kiểm tra trùng | Kiểm tra rỗng chỉ ở `doc_tat_ca`; kiểm tra cấu hình chuyển về `CauHinh.kiem_tra`; H4, H5 dùng chung `_luu_hinh` | Output giống từng byte |
 | C — Rút gọn logic | `_pearson` dùng chung, `tuong_quan_bat_on` gọn còn một `groupby`, `NapEIA` đọc tên cột từ YAML | Output giống từng byte |
 
-Kèm theo: rút gọn bộ test còn 23 test trọng tâm (`tests/bang_gia_mau.py` dùng chung); viết lại ba notebook khảo sát `1.0-khao-sat-ban-dau`, `2.0-lam-sach-va-hop-nhat-du-lieu`, `3.0-phan-tich` (nháp từng bước + nhận xét ngắn cho mỗi output); viết lại README theo kết quả thật. **Mỗi thành viên rà lại phần mã mình đứng tên sau đợt này** (xem mục 04).
+Kèm theo: rút gọn bộ test trọng tâm (`tests/bang_gia_mau.py` dùng chung); viết lại các notebook khảo sát (nháp từng bước + nhận xét ngắn cho mỗi output); viết lại README theo kết quả thật. **Mỗi thành viên rà lại phần mã mình đứng tên** (xem mục 04).
 
 ```text
 ket_qua/
@@ -238,8 +239,8 @@ ket_qua/
 | MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit |
 |---|---|---|---:|
 | 24280078 | Phạm Minh Khoa | `cau_hinh.py`: `CauHinh`; `lop_co_so.py`: `NguonDuLieu` và ba lớp ngoại lệ; `nap.py`: `NapEIA`, `BoNapDuLieu`, `nap_du_lieu`; `lam_sach.py`: điều phối `LamSachDuLieu` (`tach_nguon`, `lam_sach_tung_nguon`, `bao_cao_lam_sach`, `lam_sach`, `thong_ke_lam_sach`); `phan_tich.py`: Q1–Q3, `_pearson`; `bieu_do.py`: H2, H3; `chay.py`; `requirements.txt`; test các phần phụ trách. | 34 |
-| | Danh | `nap.py`: `NapGiaVietNam`, `NapFRED`; `lam_sach.py`: `xu_ly_thieu`, `chuyen_kieu`, `chuan_hoa`, `bo_trung`; `phan_tich.py`: `BangGia`, Q4; `bieu_do.py`: H4; `tai_lieu/tu_dien_du_lieu.md`; test các phần phụ trách; hoàn thiện cuối (P1, A, B, C, notebook, README). | 39 |
-| | Đạt | `nap.py`: `NapTyGia`, `NapGPR`, `NapOxCGRT`; `lam_sach.py`: `GhepDuLieu`; `phan_tich.py`: `thong_ke_mo_ta`, Q5, `tra_loi_cau_hoi`, `tong_hop`; `bieu_do.py`: H1, H5, `ve_tat_ca`, `ve_bieu_do`; CLI `chay_bieu_do`; test các phần phụ trách. | 14 |
+| | Danh | `nap.py`: `NapGiaVietNam`; `lam_sach.py`: `xu_ly_thieu`, `chuyen_kieu`, `chuan_hoa`, `bo_trung`; `phan_tich.py`: `BangGia`, Q4; `bieu_do.py`: H4; `tai_lieu/tu_dien_du_lieu.md`; test các phần phụ trách; `README.md`. | 39 |
+| | Đạt | `nap.py`: `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` (VIX); `lam_sach.py`: `GhepDuLieu`; `phan_tich.py`: `thong_ke_mo_ta`, Q5, `tra_loi_cau_hoi`, `tong_hop`; `bieu_do.py`: H1, H5, `ve_tat_ca`, `ve_bieu_do`; CLI `chay_bieu_do`; test các phần phụ trách. | 14 |
 
 > Số commit đếm bằng `git shortlog -sne --no-merges origin/main` ngày 16/12/2026, chưa gồm các commit hoàn thiện cuối. Tài khoản `TADAAA` dùng cùng email với `khoamvp` nên được tính cho Khoa (29 + 5); nếu `TADAAA` thực ra là máy của thành viên khác thì cả nhóm thống nhất lại và thêm tệp `.mailmap`. Trước khi nộp: `git fetch origin`, đếm lại, chép số cuối sang `PHAN_CONG.md`.
 
@@ -255,7 +256,7 @@ ket_qua/
 |---|---|---|
 | Khoa | Vì sao `NguonDuLieu` là lớp trừu tượng và `BoNapDuLieu` không cần `if isinstance`? `CauHinh.kiem_tra()` chặn những gì? Vì sao tính lợi suất trước khi chia sự kiện? Vì sao r của GPR tăng từ 0,12 lên 0,51 khi bỏ 03–04/2020? `chay.py` xử lý lỗi thế nào để không lộ traceback? | `lop_co_so.py`, `cau_hinh.py`, `PhanTichGia.bien_dong_theo_su_kien`, `tuong_quan_boi_canh`, `chay.main` |
 | Danh | `melt` đổi 319 dòng thành 638 dòng thế nào? Thế nào là "sai kiểu" (2.338 ô) và vì sao không đếm trùng với ô thiếu? 13.880 ô danh mục gồm những gì? Vì sao giá Mỹ làm mượt 7 phiên còn giá VN thì không? Vì sao Mỹ < 2% thì không chia? | `NapGiaVietNam`, `LamSachDuLieu.chuyen_kieu`, `chuan_hoa`, `PhanTichGia.tinh_ty_so_bien_dong` |
-| Đạt | Khóa ghép của từng phép `merge` là gì, sau ghép bao nhiêu dòng, vì sao không đổi? Vì sao tỷ giá dùng `merge_asof` backward? Vì sao phải tổng hợp OxCGRT trước khi ghép? Vì sao giá VN phải kéo ra theo ngày trước khi lấy trung bình tháng? | `GhepDuLieu.ghep_ty_gia`, `ghep_boi_canh`, `tong_hop_oxcgrt`, `PhanTichGia.gia_trung_binh_thang` |
+| Đạt | Khóa ghép của từng phép `merge` là gì, sau ghép bao nhiêu dòng, vì sao không đổi? Vì sao tỷ giá dùng `merge_asof` backward? Vì sao phải tổng hợp OxCGRT trước khi ghép? Vì sao giá VN phải kéo ra theo ngày trước khi lấy trung bình tháng? Vì sao `NapFRED` giữ nguyên ô `.` của VIX khi nạp? | `NapFRED`, `GhepDuLieu.ghep_ty_gia`, `ghep_boi_canh`, `tong_hop_oxcgrt`, `PhanTichGia.gia_trung_binh_thang` |
 
 Mỗi người chạy được tại chỗ: `python chay.py --giai-doan tat-ca` và `pytest -q`, và sửa được một ngưỡng trong `cau_hinh.yaml` (vd `min_muc_my_pct`, `thang_kiem_tra_do_vung`) rồi chạy lại để thấy kết quả đổi.
 
@@ -355,7 +356,7 @@ Cập nhật từ `main` → Làm việc trên nhánh cá nhân → Kiểm tra c
 ### 6. Kiểm tra trước khi Commit
 
 - Kiểm tra `git status`, `git diff` và `git diff --staged`; chỉ đưa vào commit thay đổi liên quan đến nhiệm vụ.
-- Chạy `pytest -q` (phải 23 passed) và `python chay.py --giai-doan tat-ca` (phải `[xong] tat-ca`).
+- Chạy `pytest -q` (phải qua hết) và `python chay.py --giai-doan tat-ca` (phải `[xong] tat-ca`).
 - Không commit API key, `.env` hoặc đường dẫn tuyệt đối trên máy cá nhân.
 - Không commit `data/`, `ket_qua/`, `.venv/`, `__pycache__/` (đã có trong `.gitignore`).
 - Cấu hình tên và email Git đúng với tài khoản GitHub của mỗi thành viên.

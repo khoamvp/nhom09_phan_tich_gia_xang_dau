@@ -56,6 +56,9 @@ Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng.
 | `su_kien` | string | Mã sự kiện nếu `ngay` nằm trong khoảng của `cau_hinh.yaml` | `covid_2020`, `nga_ukraine_2022`, `israel_hamas_2023`, `israel_iran_2025`, `iran_hormuz_2026`; trống = ngoài sự kiện |
 | `nam` | integer | Năm của `ngay` | 2018–2026 |
 | `thang` | integer | Tháng của `ngay` | 1–12 |
+| `gpr_thang` | float | Trung bình GPR cả tháng, tính trên mọi ngày của nguồn GPR (kể cả cuối tuần); mọi dòng cùng tháng mang cùng giá trị | 57,0–325,3; không thiếu |
+| `vix_thang` | float | Trung bình VIX cả tháng, tính trên mọi ngày giao dịch của VIX | 12,5–57,7; không thiếu |
+| `stringency_thang` | float | Trung bình Stringency cả tháng theo thị trường (Brent: trung bình quốc tế, Mỹ: USA, VN: VNM), tính trên mọi ngày của OxCGRT | 0–88,8; chỉ 01/2020–12/2022, thiếu 4.518 dòng |
 
 ## Hai bảng chuyên biệt
 
@@ -151,8 +154,9 @@ Một dòng cho nhóm đối chứng và một dòng cho mỗi sự kiện.
 ### `b6_bien_dong_bat_on.csv` — Q5 phần 2 (12 dòng)
 
 Một dòng mỗi `(chi_so, nhom_nhien_lieu, thi_truong)`: 3 chỉ số × 2 nhiên liệu × 2 thị trường.
-GPR, VIX lấy trung bình tháng trên các dòng giá Mỹ, dùng chung cho hai thị trường; Stringency dùng
-chỉ số của chính nước đó (USA cho Mỹ, VNM cho Việt Nam).
+Chỉ số tháng lấy từ các cột `gpr_thang`, `vix_thang`, `stringency_thang` (trung bình trên mọi ngày
+của nguồn, không chỉ ngày có giá). GPR, VIX dùng chung cho hai thị trường; Stringency dùng chỉ số
+của chính nước đó (USA cho Mỹ, VNM cho Việt Nam).
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
