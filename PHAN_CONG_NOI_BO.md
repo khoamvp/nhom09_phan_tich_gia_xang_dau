@@ -16,7 +16,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 | Q2 | Pearson độ biến động tháng với GPR, VIX; tính lại khi bỏ 03–04/2020 | b5, H3 | Khoa |
 | Q3 | Như Q2 với OxCGRT quốc tế (2020–2022) | b5, H3 | Khoa |
 | Q4 | Tỷ số tăng/giảm VN / Mỹ theo sự kiện, `gap_pp`, hướng chính của Brent | b3, H4 | Danh |
-| Q5 | Pearson %VN – %Mỹ cùng tháng và trễ 1 tháng; mức phản ứng của VN và Mỹ với GPR, VIX, Stringency | b4, b6, H5 | Đạt |
+| Q5 | Pearson %VN – %Mỹ cùng tháng và trễ 1 tháng; mức phản ứng của VN và Mỹ với GPR, VIX, Stringency; tháng bất ổn cao so với tháng bình thường | b4, b6, b7, H5 | Đạt |
 
 - **Tuần 1:** Thu thập → Nạp → Làm sạch → Hợp nhất → Xuất dữ liệu sạch.
 - **Tuần 2:** Phân tích Q1–Q5 → Biểu đồ → Tích hợp chương trình → Hoàn thiện đầu ra.
@@ -162,7 +162,7 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 #### Biểu đồ và tích hợp
 
 - [x] `VeBieuDo.ve_bien_dong_brent()` (H2), `ve_tuong_quan_boi_canh()` (H3).
-- [x] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — đọc bảng sạch, xuất b1–b6.
+- [x] `chay.py`: `_tao_phan_tich()`, `chay_phan_tich()` — đọc bảng sạch, xuất b1–b7.
 - [x] `chay.py`: `_chay_giai_doan()`, `chay_tat_ca()`, `main()` — argparse, logging vào tệp, `[xong]`, mã thoát, `[loi]` một dòng, `tom_tat.json` 13 khóa.
 - [x] `requirements.txt` ghim theo `pip freeze` của `.venv`.
 - [x] Tests: `test_bien_dong_theo_su_kien_ty_so()`, `test_tuong_quan_boi_canh_bo_covid()`.
@@ -196,12 +196,13 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 - [x] `thay_doi_gia_theo_thang()` — `pct_change(fill_method=None) × 100`, không nối qua tháng khuyết.
 - [x] `tuong_quan_gia()` — Pearson cùng tháng và trễ 1 tháng (b4).
 - [x] `tuong_quan_bat_on()` — Pearson của \|%Mỹ\|, \|%VN\| với GPR, VIX, Stringency của chính nước đó; biến động trung bình (b6).
-- [x] `tra_loi_cau_hoi()` — gom 36 chỉ tiêu Q1–Q5 thành dict số/chuỗi/None; Q4 chỉ lấy dòng hướng chính.
+- [x] `so_sanh_thang_bat_on_cao()` — chia tháng bất ổn cao (trên phân vị 75) và bình thường; trung bình \|%\| Mỹ, VN và tỷ số VN / Mỹ (b7).
+- [x] `tra_loi_cau_hoi()` — gom 44 chỉ tiêu Q1–Q5 thành dict số/chuỗi/None; Q4 chỉ lấy dòng hướng chính.
 - [x] Hàm công khai `tong_hop()`, `tra_loi_cau_hoi()`.
 
 #### Biểu đồ và tích hợp
 
-- [x] `VeBieuDo.ve_dien_bien_gia()` (H1), `ve_tuong_quan_gia()` (H5 heatmap từ b6, kèm r của b4).
+- [x] `VeBieuDo.ve_dien_bien_gia()` (H1), `ve_bat_on_bien_dong_gia()` (H5: cột biến động Mỹ, VN ở tháng bất ổn cao và bình thường, từ b7).
 - [x] `VeBieuDo.ve_tat_ca()`; hàm công khai `ve_bieu_do()`; CLI `chay_bieu_do()`.
 - [x] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`, `test_tra_loi_cau_hoi_bang_rong()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
 
@@ -222,9 +223,9 @@ Kèm theo: rút gọn bộ test trọng tâm (`tests/bang_gia_mau.py` dùng chun
 
 ```text
 ket_qua/
-├── bang/       # a1, b1–b6
+├── bang/       # a1, b1–b7
 ├── hinh/       # h1–h5 (150 dpi)
-├── tom_tat.json  # 13 khóa, 36 chỉ tiêu
+├── tom_tat.json  # 13 khóa, 44 chỉ tiêu
 └── nhat_ky.log
 ```
 

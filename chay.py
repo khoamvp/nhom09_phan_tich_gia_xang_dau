@@ -179,7 +179,8 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
         "ty_so": phan_tich.tinh_ty_so_bien_dong,
         "tuong_quan_gia": phan_tich.tuong_quan_gia,
         "tuong_quan_boi_canh": phan_tich.tuong_quan_boi_canh,
-        "bat_on": phan_tich.tuong_quan_bat_on
+        "bat_on": phan_tich.tuong_quan_bat_on,
+        "bat_on_cao": phan_tich.so_sanh_thang_bat_on_cao,
     }
     cac_bang = {}
     for ten, ham in cac_ham.items():
@@ -190,7 +191,7 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
     ket_qua = phan_tich.tra_loi_cau_hoi()
     if not isinstance(ket_qua, dict) or len(ket_qua) < 3:
         raise DoAnError("Chưa có kết quả tổng hợp Q1–Q5 hợp lệ")
-    # Chi luu khi da tinh xong ca sau bang va ket qua tong hop
+    # Chi luu khi da tinh xong tat ca bang va ket qua tong hop
     for ten, bang in cac_bang.items():
         _luu_csv(bang, thu_muc / ten_tep[ten])
 

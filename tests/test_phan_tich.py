@@ -16,6 +16,7 @@ if str(THU_MUC_GOC / "src") not in sys.path:
 from bang_gia_mau import (  # noqa: E402
     GIA_XANG_MY,
     GIA_XANG_VN,
+    GPR_THANG,
     phan_tram_thay_doi,
     tao_bang_thang,
     tao_dong,
@@ -212,6 +213,51 @@ def test_tuong_quan_gia_tinh_tay() -> None:
     assert xang["so_cap_thang"] == 14  # 15 tháng -> 14 lần thay đổi
     assert xang["pearson_r"] == pytest.approx(my.corr(vn))
     assert xang["pearson_tre_1_thang"] == pytest.approx(my.shift(1).corr(vn))
+
+
+def test_so_sanh_thang_bat_on_cao_tinh_tay() -> None:
+    """b7: trung bình |% thay đổi| ở tháng GPR cao / bình thường và tỷ số VN / Mỹ khớp tính tay."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["min_thang_nhom"] = 2  # dữ liệu mẫu chỉ có 14 tháng thay đổi
+    b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
+                     cau_hinh).so_sanh_thang_bat_on_cao()
+
+    # Tính tay: tháng 2..15 có % thay đổi; GPR của các tháng đó là GPR_THANG[1:]
+    my = phan_tram_thay_doi(GIA_XANG_MY).abs().iloc[1:].reset_index(drop=True)
+    vn = phan_tram_thay_doi(GIA_XANG_VN).abs().iloc[1:].reset_index(drop=True)
+    gpr = pd.Series(GPR_THANG[1:])
+    cao = gpr > gpr.quantile(cau_hinh["phan_tich"]["phan_vi_bat_on"])
+
+    dong = b7[(b7["chi_so"] == "gpr") & (b7["nhom_nhien_lieu"] == "xang")]
+    dong = dong.set_index("nhom_thang")
+    assert dong.loc["cao", "so_thang_my"] == cao.sum()
+    assert dong.loc["cao", "bien_dong_my_pct"] == pytest.approx(my[cao].mean())
+    assert dong.loc["cao", "bien_dong_vn_pct"] == pytest.approx(vn[cao].mean())
+    assert dong.loc["cao", "ty_so_vn_my"] == pytest.approx(vn[cao].mean() / my[cao].mean())
+    assert dong.loc["binh_thuong", "ty_so_vn_my"] == pytest.approx(
+        vn[~cao].mean() / my[~cao].mean()
+    )
+
+
+def test_so_sanh_thang_bat_on_cao_it_thang() -> None:
+    """Nhóm tháng ít hơn min_thang_nhom -> trạng thái không đủ dữ liệu, giá trị NaN (không 0)."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["min_thang_nhom"] = 100
+    b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
+                     cau_hinh).so_sanh_thang_bat_on_cao()
+
+    assert (b7["trang_thai"] == "khong_du_du_lieu").all()
+    assert b7[["bien_dong_my_pct", "bien_dong_vn_pct", "ty_so_vn_my"]].isna().all().all()
+
+
+def test_so_sanh_thang_bat_on_cao_phan_vi_sai() -> None:
+    """phan_vi_bat_on ngoài khoảng (0, 1) -> DuLieuKhongHopLeError."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["phan_vi_bat_on"] = 75
+    phan_tich = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh), cau_hinh)
+
+    with pytest.raises(DuLieuKhongHopLeError):
+        phan_tich.so_sanh_thang_bat_on_cao()
 
 
 def test_tra_loi_cau_hoi_hop_le() -> None:

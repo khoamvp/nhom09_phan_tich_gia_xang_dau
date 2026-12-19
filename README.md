@@ -34,7 +34,7 @@ flowchart TD
     S["6 nguồn dữ liệu · JSON, CSV, Excel"] --> N["Nạp dữ liệu"]
     N --> L["Làm sạch và hợp nhất"]
     L --> P["Phân tích Q1–Q5"]
-    P --> B["6 bảng phân tích và 5 biểu đồ"]
+    P --> B["7 bảng phân tích và 5 biểu đồ"]
     N -.- N1["Notebook 1.0 · Khảo sát"]
     L -.- N2["Notebook 2.0 · Kiểm tra bảng sạch"]
     P -.- N3["Notebook 3.0 · Đối chiếu kết quả"]
@@ -54,7 +54,7 @@ flowchart TD
 | Q2 | Đo tương quan giữa độ biến động Brent theo tháng với rủi ro địa chính trị (GPR) và biến động thị trường tài chính (VIX). | B5 · H3 |
 | Q3 | Kiểm tra mối liên hệ giữa độ biến động Brent và mức độ siết chặt chính sách phòng dịch (OxCGRT). | B5 · H3 |
 | Q4 | So sánh mức tăng, giảm của xăng và diesel Việt Nam với Mỹ trong từng sự kiện. | B3 · H4 |
-| Q5 | So sánh thay đổi giá hai thị trường cùng tháng, trễ một tháng và mối liên hệ với ba chỉ số bối cảnh. | B4, B6 · H5 |
+| Q5 | So sánh thay đổi giá hai thị trường cùng tháng, trễ một tháng, mối liên hệ với ba chỉ số bối cảnh và mức biến động ở tháng bất ổn cao so với tháng bình thường. | B4, B6, B7 · H5 |
 
 Bảng B1 và hình H1 tóm tắt đặc điểm và diễn biến của cả 5 chuỗi giá.
 
@@ -164,7 +164,7 @@ python chay.py --giai-doan bieu-do
 |---|---|---|
 | `nap` | 6 nguồn trong `data/raw/` và `data/external/` | `data/interim/bang_tho.csv` |
 | `lam-sach` | `bang_tho.csv` | 3 bảng trong `data/processed/` và báo cáo A1 |
-| `phan-tich` | `data/processed/gia_xang_dau.csv` | 6 bảng B1–B6 |
+| `phan-tich` | `data/processed/gia_xang_dau.csv` | 7 bảng B1–B7 |
 | `bieu-do` | `data/processed/gia_xang_dau.csv` | 5 hình H1–H5 |
 | `tat-ca` | 6 nguồn đầu vào | Toàn bộ tệp trên và `ket_qua/tom_tat.json` |
 
@@ -229,7 +229,7 @@ nhom09_phan_tich_gia_xang_dau/
 ├── tests/                 # Kiểm thử và dữ liệu mẫu
 ├── tai_lieu/              # Từ điển dữ liệu
 └── ket_qua/
-    ├── bang/              # Nhật ký làm sạch A1 và các bảng B1–B6
+    ├── bang/              # Nhật ký làm sạch A1 và các bảng B1–B7
     ├── hinh/              # Biểu đồ H1–H5 dạng PNG
     ├── tom_tat.json       # Kết quả tổng hợp
     └── nhat_ky.log        # Nhật ký thực thi
@@ -243,7 +243,7 @@ flowchart TD
     I -->|lam-sach| C["processed/gia_xang_dau.csv"]
     C --> D["gia_dau_tho.csv"]
     C --> F["gia_thanh_pham.csv"]
-    C -->|phan-tich| T["bang/ · B1–B6"]
+    C -->|phan-tich| T["bang/ · B1–B7"]
     C -->|bieu-do| H["hinh/ · H1–H5"]
     I -.-> A["bang/ · A1"]
     C -.-> A
@@ -294,7 +294,7 @@ classDiagram
 | `LamSachDuLieu` | `tach_nguon()`, `bao_cao_lam_sach()` | Tách nguồn, kiểm đếm lỗi và tạo báo cáo A1. |
 | `GhepDuLieu` | `ghep_tat_ca()`, `quy_doi()`, `gan_su_kien()` | Ghép giá với tỷ giá, chỉ số và mốc sự kiện. |
 | `BangGia` | `kiem_tra()`, `lay_trong_pham_vi()` | Kiểm tra bảng sạch, lọc theo sản phẩm, thị trường và thời gian. |
-| `PhanTichGia` | `thong_ke_mo_ta()`, `tra_loi_cau_hoi()` | Tính thống kê và tổng hợp 36 chỉ tiêu của Q1–Q5. |
+| `PhanTichGia` | `thong_ke_mo_ta()`, `tra_loi_cau_hoi()` | Tính thống kê và tổng hợp 44 chỉ tiêu của Q1–Q5. |
 | `VeBieuDo` | `ve_tat_ca()` | Xuất các hình PNG theo tên và độ phân giải trong YAML. |
 
 <details>
@@ -552,12 +552,30 @@ Tương quan cùng tháng cao hơn ở cả hai nhiên liệu. So sánh này ch�
 
 Xét trên 98 tháng, mức thay đổi tuyệt đối trung bình ở Việt Nam bằng **0,59 lần** Mỹ đối với xăng và **0,71 lần** đối với diesel. Với cả hai nhiên liệu, tương quan với GPR cao hơn ở Việt Nam, còn tương quan với VIX cao hơn ở Mỹ.
 
+#### Tháng bất ổn cao và tháng bình thường
+
+Hệ số tương quan chưa trả lời trực tiếp câu "khi bất ổn tăng cao". `so_sanh_thang_bat_on_cao()` chia các tháng thành hai nhóm: **tháng bất ổn cao** là tháng có chỉ số lớn hơn phân vị 75 (`phan_vi_bat_on` trong YAML) của chính chỉ số đó, các tháng còn lại là **tháng bình thường**. Với mỗi nhóm, chương trình lấy trung bình thay đổi tuyệt đối mỗi tháng của Mỹ và Việt Nam rồi chia Việt Nam cho Mỹ. Nhóm ít hơn 6 tháng (`min_thang_nhom`) được ghi là không đủ dữ liệu.
+
+| Chỉ số | Nhiên liệu | Mỹ · bình thường → cao | Việt Nam · bình thường → cao | VN/Mỹ · bình thường → cao |
+|---|---|---:|---:|---:|
+| GPR · 25/98 tháng cao | Xăng | 8,15% → 10,30% | 4,67% → 6,62% | 0,57 → **0,64** |
+| GPR | Diesel | 7,46% → 10,65% | 5,15% → 7,98% | 0,69 → **0,75** |
+| VIX · 25/98 tháng cao | Xăng | 6,39% → 15,42% | 4,03% → 8,50% | 0,63 → **0,55** |
+| VIX | Diesel | 6,16% → 14,45% | 4,81% → 8,97% | 0,78 → **0,62** |
+| OxCGRT · 9/36 tháng cao | Xăng | 9,34% → 17,81% | 6,42% → 5,35% | — |
+| OxCGRT | Diesel | 10,27% → 12,10% | 6,58% → 5,64% | — |
+
+- **Bất ổn địa chính trị (GPR)** · Ở tháng GPR cao, tỷ số Việt Nam/Mỹ tăng ở cả hai nhiên liệu. Giá Việt Nam phản ánh biến động giá thế giới nhiều hơn so với tháng bình thường.
+- **Bất ổn tài chính (VIX)** · Ở tháng VIX cao, giá Mỹ biến động mạnh gấp khoảng 2,4 lần tháng bình thường, còn tỷ số Việt Nam/Mỹ giảm. Mức tăng biến động của giá Việt Nam nhỏ hơn Mỹ.
+- **Mức phong tỏa (OxCGRT)** · Mỗi nước dùng chỉ số của chính mình nên tháng phong tỏa cao khác nhau (Mỹ chủ yếu 2020, Việt Nam chủ yếu 05–09/2021). Vì không cùng tập tháng, chương trình không chia Việt Nam cho Mỹ (`thang_cao_khac_nhau`). Ở Mỹ, tháng phong tỏa cao có biến động lớn hơn; ở Việt Nam thì không.
+
 ### Giới hạn của phân tích
 
 - **Khác loại giá** · Giá giao ngay tại New York Harbor và giá bán lẻ Việt Nam khác nhau về thị trường và cách hình thành giá. Tỷ số Q4 so sánh mức thay đổi của hai chuỗi quan sát.
 - **Khác tần suất** · Giá Việt Nam chỉ ghi nhận theo kỳ điều chỉnh. Hai thị trường có thể đạt cực trị vào các ngày khác nhau. Riêng giai đoạn Israel – Iran chỉ có một kỳ điều chỉnh tại Việt Nam.
 - **Phạm vi mẫu** · Nhóm chọn 5 khoảng sự kiện cụ thể. Đổi ngày bắt đầu hoặc kết thúc có thể thay đổi mức cực trị và nhóm đối chứng.
 - **Diễn giải tương quan** · Q2, Q3 và Q5 mô tả quan hệ tuyến tính. Các kết quả này chưa đủ để kết luận một chỉ số gây ra thay đổi giá.
+- **Nhóm tháng bất ổn cao** · Kết quả B7 phụ thuộc ngưỡng phân vị 75. Nhóm OxCGRT chỉ có 9 tháng cao trên mỗi thị trường nên chỉ mang tính tham khảo.
 
 ### Tra cứu tệp kết quả
 
@@ -570,16 +588,17 @@ Các bảng nằm trong `ket_qua/bang/`, hình PNG nằm trong `ket_qua/hinh/`. 
 | Q1 | `b2_bien_dong_brent_theo_su_kien.csv` | `h2_bien_dong_brent.png` |
 | Q2–Q3 | `b5_tuong_quan_boi_canh_brent.csv` | `h3_tuong_quan_boi_canh_brent.png` |
 | Q4 | `b3_ty_so_tang_giam_vn_us.csv` | `h4_muc_tang_giam_vn_us.png` |
-| Q5 · Tương quan giá | `b4_tuong_quan_gia_vn_us.csv` | Ghi chú dưới H5 |
-| Q5 · Mức độ bất ổn | `b6_tuong_quan_boi_canh_vn_us.csv` | `h5_tuong_quan_boi_canh_vn_us.png` |
+| Q5 · Tương quan giá | `b4_tuong_quan_gia_vn_us.csv` | — |
+| Q5 · Tương quan với bất ổn | `b6_tuong_quan_boi_canh_vn_us.csv` | — |
+| Q5 · Tháng bất ổn cao | `b7_bat_on_cao_binh_thuong_vn_us.csv` | `h5_bat_on_cao_vn_us.png` |
 
-Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_sach` để xem bốn nhóm lỗi, `ket_qua` để tra 36 chỉ tiêu và `bang`, `hinh` để tìm đường dẫn đầu ra.
+Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_sach` để xem bốn nhóm lỗi, `ket_qua` để tra 44 chỉ tiêu và `bang`, `hinh` để tìm đường dẫn đầu ra.
 
 ---
 
 ## Môi trường
 
-[requirements.txt](requirements.txt) ghim phiên bản thư viện theo Python 3.14.7. Lần kiểm tra trên máy hiện tại dùng môi trường có sẵn với Python 3.12.3.
+[requirements.txt](requirements.txt) ghim phiên bản thư viện cho Python 3.14. Kết quả cuối trong `ket_qua/` được tạo bằng **Python 3.14.4 trên Ubuntu 26.04.1 LTS**. Kiểm thử cũng đã chạy đạt trên Python 3.14.7, Windows 11.
 
 | Nhóm | Thư viện | Công việc |
 |---|---|---|
@@ -595,16 +614,16 @@ Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_s
 python -m pytest -q
 ```
 
-Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **29/29 kiểm thử đạt**.
+Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **32/32 kiểm thử đạt**.
 
 | Tệp | Số kiểm thử | Nội dung tiêu biểu |
 |---|---:|---|
 | [test_nap.py](tests/test_nap.py) | 4 | Tệp thiếu, cột thiếu và ký hiệu thiếu của VIX |
 | [test_lam_sach.py](tests/test_lam_sach.py) | 11 | Giữ số dòng, tránh tỷ giá tương lai và kiểm tra tính lặp lại |
-| [test_phan_tich.py](tests/test_phan_tich.py) | 9 | Đối chiếu phép tính thủ công, cực trị, tương quan và mẫu số bằng 0 |
-| [test_bieu_do.py](tests/test_bieu_do.py) | 5 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và ghi chú H5 |
+| [test_phan_tich.py](tests/test_phan_tich.py) | 12 | Đối chiếu phép tính thủ công, cực trị, tương quan, mẫu số bằng 0 và nhóm tháng bất ổn cao |
+| [test_bieu_do.py](tests/test_bieu_do.py) | 5 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và nhãn tỷ số H5 |
 
-Để kiểm tra riêng một mô-đun, dùng `python -m pytest tests/test_phan_tich.py -q`. Khi chạy với dữ liệu đầy đủ, đối chiếu thêm số dòng trong `tom_tat.json`, 7 tệp CSV và 5 hình PNG với [bảng đầu ra](#tra-cứu-tệp-kết-quả).
+Để kiểm tra riêng một mô-đun, dùng `python -m pytest tests/test_phan_tich.py -q`. Khi chạy với dữ liệu đầy đủ, đối chiếu thêm số dòng trong `tom_tat.json`, 8 tệp CSV và 5 hình PNG với [bảng đầu ra](#tra-cứu-tệp-kết-quả).
 
 ### Xử lý lỗi thường gặp
 

@@ -1101,6 +1101,98 @@ class PhanTichGia:
     
         return pd.DataFrame(ket_qua)
 
+    def so_sanh_thang_bat_on_cao(self) -> pd.DataFrame:
+        """Trả lời Q5 phần 3: so biến động giá tháng bất ổn cao với tháng bình thường.
+
+        Tháng "bất ổn cao" là tháng có chỉ số (GPR, VIX hoặc Stringency) lớn hơn phân vị
+        phan_vi_bat_on của chính chỉ số đó trong kỳ; các tháng còn lại là "bình thường".
+        Với mỗi nhóm tháng, lấy trung bình |% thay đổi giá trung bình tháng| của Mỹ và VN rồi
+        chia VN cho Mỹ: tỷ số tăng ở tháng bất ổn cao nghĩa là giá VN chạy theo Mỹ nhiều hơn.
+
+        Tham số:
+            Không có tham số bổ sung.
+
+        Trả về:
+            Bảng b7, một dòng mỗi chỉ số + nhóm nhiên liệu + nhóm tháng (cao, binh_thuong):
+                nguong_my, nguong_vn, so_thang_my, so_thang_vn, bien_dong_my_pct,
+                bien_dong_vn_pct, ty_so_vn_my, trang_thai.
+
+        Ngoại lệ:
+            DuLieuKhongHopLeError: Khi phan_vi_bat_on không nằm trong khoảng (0, 1) hoặc
+                không đủ tháng để tính thay đổi giá.
+        """
+        cfg = self.cau_hinh["phan_tich"]
+        phan_vi = cfg["phan_vi_bat_on"]
+        min_thang = cfg["min_thang_nhom"]
+        if not 0 < phan_vi < 1:
+            raise DuLieuKhongHopLeError(f"phan_vi_bat_on phải trong (0, 1), nhận {phan_vi}")
+
+        # 1. Độ lớn biến động mỗi tháng = |% thay đổi giá trung bình tháng| (giống b6)
+        bang_bien_dong = self.bang_thay_doi_gia_theo_thang().abs()
+
+        # 2. Chỉ số bất ổn trung bình tháng của từng thị trường (mọi dòng cùng tháng bằng nhau).
+        #    GPR, VIX là chỉ số toàn cầu (Mỹ = VN); Stringency là chỉ số riêng từng nước.
+        df = self.bang_gia.lay_tat_ca()
+        df["thang"] = df["ngay"].dt.to_period("M")
+        mot_dong_moi_thang = df.drop_duplicates(subset=["thi_truong", "thang"])
+
+        ket_qua = []
+        for chi_so in ("gpr", "vix", "stringency"):
+            cot = f"{chi_so}_thang"
+            chi_so_my = mot_dong_moi_thang[mot_dong_moi_thang["thi_truong"] == "my"]
+            chi_so_vn = mot_dong_moi_thang[mot_dong_moi_thang["thi_truong"] == "viet_nam"]
+            chi_so_my = chi_so_my.set_index("thang")[cot]
+            chi_so_vn = chi_so_vn.set_index("thang")[cot]
+
+            for nhom_nhien_lieu, (chuoi_my, chuoi_vn) in cfg["cap_so_sanh"].items():
+                # Chỉ dùng tháng có biến động của cả hai thị trường -> Mỹ và VN cùng tập tháng
+                bien_dong = bang_bien_dong[[chuoi_my, chuoi_vn]].dropna()
+
+                # 3. Chia tháng cao / bình thường riêng cho từng thị trường theo chỉ số của nó
+                nhom_thang = {}
+                nguong = {}
+                for thi_truong, chuoi_chi_so in [("my", chi_so_my), ("viet_nam", chi_so_vn)]:
+                    x = chuoi_chi_so.reindex(bien_dong.index).dropna()
+                    nguong[thi_truong] = x.quantile(phan_vi) if len(x) else np.nan
+                    nhom_thang[thi_truong] = {
+                        "cao": x.index[x > nguong[thi_truong]],
+                        "binh_thuong": x.index[x <= nguong[thi_truong]],
+                    }
+
+                # 4. Trung bình biến động mỗi nhóm tháng và tỷ số VN / Mỹ
+                for ten_nhom in ("cao", "binh_thuong"):
+                    thang_my = nhom_thang["my"][ten_nhom]
+                    thang_vn = nhom_thang["viet_nam"][ten_nhom]
+                    dong = {
+                        "chi_so": chi_so,
+                        "nhom_nhien_lieu": nhom_nhien_lieu,
+                        "nhom_thang": ten_nhom,
+                        "nguong_my": nguong["my"],
+                        "nguong_vn": nguong["viet_nam"],
+                        "so_thang_my": len(thang_my),
+                        "so_thang_vn": len(thang_vn),
+                        "bien_dong_my_pct": np.nan,
+                        "bien_dong_vn_pct": np.nan,
+                        "ty_so_vn_my": np.nan,
+                        "trang_thai": "ok",
+                    }
+                    if min(len(thang_my), len(thang_vn)) < min_thang:
+                        # Quá ít tháng thì trung bình không đáng tin -> để NaN, không điền 0
+                        dong["trang_thai"] = "khong_du_du_lieu"
+                        ket_qua.append(dong)
+                        continue
+
+                    dong["bien_dong_my_pct"] = float(bien_dong.loc[thang_my, chuoi_my].mean())
+                    dong["bien_dong_vn_pct"] = float(bien_dong.loc[thang_vn, chuoi_vn].mean())
+                    if not thang_my.equals(thang_vn):
+                        # Stringency: tháng phong tỏa cao của Mỹ khác VN -> không chia VN / Mỹ
+                        dong["trang_thai"] = "thang_cao_khac_nhau"
+                    elif dong["bien_dong_my_pct"] > 0:
+                        dong["ty_so_vn_my"] = dong["bien_dong_vn_pct"] / dong["bien_dong_my_pct"]
+                    ket_qua.append(dong)
+
+        return pd.DataFrame(ket_qua)
+
     def tra_loi_cau_hoi(self) -> dict[str, object]:
             """Tổng hợp kết quả số trả lời Q1–Q5.
     
@@ -1119,6 +1211,7 @@ class PhanTichGia:
             b4 = self.tuong_quan_gia()
             b5 = self.tuong_quan_boi_canh()
             b6 = self.tuong_quan_bat_on()
+            b7 = self.so_sanh_thang_bat_on_cao()
     
             ket_qua: dict[str, object] = {}
     
@@ -1171,6 +1264,12 @@ class PhanTichGia:
                     ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = float(vn_val / my_val)
                 else:
                     ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = None
+
+            # Q5 (b7): tỷ số biến động VN / Mỹ ở tháng bất ổn cao và tháng bình thường
+            for _, row in b7[b7["chi_so"].isin(["gpr", "vix"])].iterrows():
+                khoa = f"q5_vn_my_{row['chi_so']}_{row['nhom_thang']}_{row['nhom_nhien_lieu']}"
+                val = row["ty_so_vn_my"]
+                ket_qua[khoa] = str(row["trang_thai"]) if pd.isna(val) else float(val)
     
             return ket_qua
 
