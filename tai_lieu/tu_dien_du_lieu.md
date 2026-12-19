@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-Số liệu trong tài liệu này lấy từ lần chạy `python chay.py --giai-doan lam-sach` trên dữ liệu
+Số liệu trong tài liệu này lấy từ lần chạy `python chay.py --giai-doan tat-ca` trên dữ liệu
 trong `data/raw` và `data/external` (giá tới ngày 10/12/2026).
 
 ## Nguồn dữ liệu
@@ -40,7 +40,7 @@ Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng.
 | `ngay` | datetime (YYYY-MM-DD) | Ngày quan sát giá | 2018-08-01 → 2026-12-10 |
 | `ma_chuoi` | string | Mã chuỗi giá đã chuẩn hoá | `brent`, `gasoline_us`, `diesel_us`, `e5_ron92`, `diesel_vn` |
 | `nguon` | string | Nguồn giá | `eia` (6.302 dòng), `pvoil` (638 dòng) |
-| `khu_vuc` | string | Vùng giá | `europe`, `new_york_harbor`, `khong_ro` |
+| `khu_vuc` | string | Vùng giá | `europe` (Brent), `new_york_harbor` (giá Mỹ), `viet_nam` (PVOIL); `khong_ro` nếu nguồn không ghi vùng |
 | `loai_san_pham` | string | Loại sản phẩm | `dau_tho`, `thanh_pham` |
 | `nhom_nhien_lieu` | string | Nhóm nhiên liệu | `dau_tho`, `xang`, `diesel` |
 | `thi_truong` | string | Thị trường | `quoc_te`, `my`, `viet_nam` |
@@ -50,8 +50,8 @@ Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng.
 | `ty_gia` | float | VND cho 1 USD (cột `Lần cuối` trong `usd_vnd.csv`, đã bỏ dấu phẩy) | 22.625–26.432,5 |
 | `gia_vnd_lit` | float | Giá quy về VND/lít (1 thùng = 158,987 lít; 1 gallon = 3,785 lít) | Không thiếu |
 | `gpr` | float | Chỉ số rủi ro địa chính trị cùng ngày | Thiếu 19 dòng (ngày GPR chưa có) |
-| `stringency` | float | Trung bình chỉ số nghiêm ngặt các quốc gia cùng ngày | Chỉ có 2020–2022; thiếu 4.518 dòng |
-| `so_quoc_gia` | integer | Số quốc gia có `stringency` hợp lệ trong ngày | Thiếu cùng dòng với `stringency` |
+| `stringency` | float | Chỉ số nghiêm ngặt chống dịch cùng ngày, theo thị trường: Brent lấy trung bình các quốc gia, giá Mỹ lấy chỉ số USA, giá VN lấy chỉ số VNM | 0–100; chỉ có 2020–2022, thiếu 4.518 dòng |
+| `so_quoc_gia` | integer | Số quốc gia góp vào `stringency` | 185 (Brent), 1 (giá Mỹ, giá VN); thiếu cùng dòng với `stringency` |
 | `vix` | float | Chỉ số VIX cùng ngày | Thiếu 92 dòng (ngày sàn Mỹ nghỉ) |
 | `su_kien` | string | Mã sự kiện nếu `ngay` nằm trong khoảng của `cau_hinh.yaml` | `covid_2020`, `nga_ukraine_2022`, `israel_hamas_2023`, `israel_iran_2025`, `iran_hormuz_2026`; trống = ngoài sự kiện |
 | `nam` | integer | Năm của `ngay` | 2018–2026 |
@@ -86,6 +86,84 @@ Mỗi dòng là một sự kiện + một nhóm nhiên liệu + một hướng: 
 | `la_huong_chinh` | boolean | Dòng cùng hướng chính của Brent trong sự kiện (hướng có mức lớn hơn so với giá Brent trước sự kiện) | `True` ở 10 dòng: số trả lời chính của Q4 |
 
 Hướng chính của Brent trên dữ liệu hiện tại: COVID giảm, Nga – Ukraine tăng, Israel – Hamas giảm, Israel – Iran tăng, Iran – Hormuz tăng.
+
+## Các bảng kết quả khác (`ket_qua/bang/`)
+
+Cột `trang_thai` của các bảng dưới đây dùng chung mã: `ok` (tính được); `khong_du_du_lieu`
+(dưới ngưỡng mẫu trong `cau_hinh.yaml`: < 5 lợi suất mỗi sự kiện, < 10 lợi suất mỗi tháng,
+< 12 cặp tháng); `chuoi_hang` (một biến không đổi nên Pearson không xác định). Ô không tính được
+để trống, không ghi 0.
+
+### `a1_cac_buoc_lam_sach.csv` — nhật ký làm sạch (34 dòng)
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `nguon` | string | Mã nguồn |
+| `buoc` | string | `xu_ly_thieu`, `chuyen_kieu`, `chuan_hoa`, `bo_trung` (mỗi nguồn 4 bước); `tong_hop_lam_sach` (tổng mỗi nguồn); `ghep_tra_cuu` (4 bảng tra cứu khi ghép) |
+| `so_dong_vao`, `so_dong_ra`, `so_dong_loai` | integer | Số dòng trước, sau bước và số dòng bị loại |
+| `so_o_xu_ly` | integer | Số ô khuyết tật bước đó xử lý (0 với bước `bo_trung`, `ghep_tra_cuu`) |
+| `ly_do` | string | Mô tả bước; dòng `ghep_tra_cuu` ghi số dòng giá không khớp khóa ngày |
+
+### `b1_thong_ke_mo_ta.csv` — thống kê mô tả (5 dòng)
+
+Một dòng mỗi `(ma_chuoi, nguon)`, tính trên `gia_vnd_lit` trong phạm vi 22/08/2018–10/12/2026.
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `ma_chuoi`, `nguon` | string | Cột nhóm (`phan_tich.nhom_mo_ta` trong YAML) |
+| `count` | integer | Số quan sát |
+| `mean`, `median`, `min`, `max`, `std` | float | Trung bình, trung vị, nhỏ nhất, lớn nhất, độ lệch chuẩn mẫu (VND/lít) |
+
+### `b2_bien_dong_su_kien.csv` — Q1 (6 dòng)
+
+Một dòng cho nhóm đối chứng và một dòng cho mỗi sự kiện.
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `su_kien` | string | `doi_chung` hoặc mã sự kiện |
+| `so_loi_suat` | integer | Số lợi suất log Brent hợp lệ trong nhóm |
+| `volatility_pct` | float | Độ biến động quy năm = độ lệch chuẩn lợi suất × √252 × 100 (%) |
+| `so_lan` | float | `volatility_pct` / `volatility_pct` của đối chứng (đối chứng = 1) |
+| `gpr_tb`, `vix_tb`, `stringency_tb` | float | Trung bình GPR, VIX, Stringency quốc tế trên các ngày Brent của nhóm; Stringency trống ngoài 2020–2022 |
+| `trang_thai` | string | Xem mã chung ở trên |
+
+### `b4_tuong_quan_gia.csv` — Q5 phần 1 (2 dòng)
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `chuoi_my`, `chuoi_vn` | string | Cặp so sánh: `gasoline_us`–`e5_ron92`, `diesel_us`–`diesel_vn` |
+| `pearson_r` | float | Pearson của % thay đổi giá tháng Mỹ và VN cùng tháng |
+| `pearson_tre_1_thang` | float | Pearson của % Mỹ tháng trước với % VN tháng này |
+| `so_cap_thang` | integer | Số cặp tháng có đủ hai giá trị |
+| `trang_thai` | string | Xem mã chung ở trên |
+
+### `b5_tuong_quan_boi_canh.csv` — Q2, Q3 (3 dòng)
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `chi_so` | string | `gpr`, `vix`, `stringency` (trung bình quốc tế) |
+| `pearson_r` | float | Pearson giữa độ biến động Brent tháng và trung bình chỉ số tháng |
+| `pearson_bo_covid` | float | Như trên sau khi bỏ các tháng trong `phan_tich.thang_kiem_tra_do_vung` (03/2020, 04/2020) |
+| `so_cap_thang`, `so_cap_thang_bo_covid` | integer | Số cặp tháng của hai hệ số |
+| `thang_dau`, `thang_cuoi` | string (YYYY-MM) | Tháng đầu, tháng cuối có đủ dữ liệu |
+| `trang_thai`, `trang_thai_bo_covid` | string | Xem mã chung ở trên |
+
+### `b6_bien_dong_bat_on.csv` — Q5 phần 2 (12 dòng)
+
+Một dòng mỗi `(chi_so, nhom_nhien_lieu, thi_truong)`: 3 chỉ số × 2 nhiên liệu × 2 thị trường.
+GPR, VIX lấy trung bình tháng trên các dòng giá Mỹ, dùng chung cho hai thị trường; Stringency dùng
+chỉ số của chính nước đó (USA cho Mỹ, VNM cho Việt Nam).
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `chi_so` | string | `gpr`, `vix`, `stringency` |
+| `nhom_nhien_lieu`, `thi_truong` | string | `xang`/`diesel`, `my`/`viet_nam` |
+| `pearson_r` | float | Pearson giữa độ lớn % thay đổi giá tháng (\|%\|) và chỉ số tháng |
+| `pearson_bo_covid` | float | Như trên sau khi bỏ 03/2020, 04/2020 |
+| `bien_dong_tb_pct` | float | Trung bình \|%\| thay đổi giá tháng trên các cặp tháng dùng để tính (%) |
+| `so_cap_thang` | integer | Số cặp tháng có đủ hai giá trị (Stringency chỉ 2020–2022) |
+| `thang_dau`, `thang_cuoi` | string (YYYY-MM) | Tháng đầu, tháng cuối có đủ dữ liệu |
+| `trang_thai` | string | Xem mã chung ở trên |
 
 ## Thống kê làm sạch
 

@@ -13,9 +13,13 @@ THU_MUC_GOC = Path(__file__).resolve().parent.parent
 if str(THU_MUC_GOC / "src") not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
-from gia_xang_dau.cau_hinh import CauHinh  
-from gia_xang_dau.lop_co_so import DoAnError, ThieuCotError  
-from gia_xang_dau.nap import BoNapDuLieu, nap_du_lieu  
+from gia_xang_dau.cau_hinh import CauHinh  # noqa: E402
+from gia_xang_dau.lop_co_so import (  # noqa: E402
+    DoAnError,
+    DuLieuKhongHopLeError,
+    ThieuCotError,
+)
+from gia_xang_dau.nap import BoNapDuLieu, NapFRED, nap_du_lieu  # noqa: E402
 
 
 def test_nap_du_lieu_hop_le() -> None:

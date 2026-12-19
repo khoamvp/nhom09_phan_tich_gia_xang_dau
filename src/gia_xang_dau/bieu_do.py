@@ -1,9 +1,7 @@
-"""Tạo biểu đồ từ kết quả phân tích."""
-
-
+"""Vẽ năm biểu đồ PNG từ các bảng kết quả của PhanTichGia."""
 from __future__ import annotations
 
-
+from contextlib import contextmanager
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -16,22 +14,21 @@ from .phan_tich import BangGia, PhanTichGia
 
 
 class VeBieuDo:
-    """Tạo năm biểu đồ PNG từ bảng sạch và kết quả PhanTichGia. Không tính lại công thức theo một
-    logic khác; chỉ ghi vào thư mục đầu ra.
-    """
+    """Vẽ H1–H5 theo cấu hình, dùng số liệu do lớp phân tích cung cấp."""
+
+    MAU_MY = "#257de0"
+    MAU_VN = "#f47230"
+    MAU_PHU = "#808080"
 
     def __init__(self, phan_tich: PhanTichGia, cau_hinh: CauHinh) -> None:
-        """Khởi tạo đối tượng và lưu các phụ thuộc.
+        """Lưu các phụ thuộc dùng chung cho năm biểu đồ.
 
         Tham số:
-            phan_tich: Đối tượng PhanTichGia cung cấp kết quả.
-            cau_hinh: Đối tượng CauHinh dùng chung.
+            phan_tich: Đối tượng cung cấp bảng giá và kết quả.
+            cau_hinh: Cấu hình của dự án.
 
         Trả về:
             Không trả về giá trị.
-
-        Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
         """
         self.phan_tich = phan_tich
         self.cau_hinh = cau_hinh
@@ -268,7 +265,6 @@ class VeBieuDo:
             ThieuCotError: Khi bảng b3 thiếu cột cần vẽ.
             DoAnError: Khi không thể lưu hình.
         """
-        # ===== 1. Lấy bảng b3 của Q4 (không tính lại công thức ở đây) =====
         b3 = self.phan_tich.tinh_ty_so_bien_dong()
         if b3.empty:
             raise DuLieuKhongHopLeError("Bảng tỷ số biến động (b3) rỗng, không vẽ được H4")
@@ -293,8 +289,10 @@ class VeBieuDo:
         nguong = self.cau_hinh["phan_tich"]["min_muc_my_pct"]
         ghi_chu["mau_so_qua_nho"] = f"Mỹ < {nguong:g}%"
 
-        # ===== 3. Lưới 2 x 2: hàng = hướng (tăng, giảm), cột = nhiên liệu (xăng, diesel) =====
-        cac_huong = [("tang", "Mức tăng lớn nhất"), ("giam", "Mức giảm lớn nhất")]
+        nguong = self.cau_hinh["phan_tich"]["min_muc_my_pct"]
+        ghi_chu = {"mau_so_bang_0": "Mỹ = 0", "mau_so_qua_nho": f"Mỹ < {nguong:g}%",
+                   "khong_du_du_lieu": "không đủ dữ liệu"}
+        cac_huong = [("tang", "mức tăng lớn nhất"), ("giam", "mức giảm lớn nhất")]
         cac_nhom = [("xang", "Xăng"), ("diesel", "Diesel")]
         fig, cac_o = plt.subplots(2, 2, figsize=(13, 8.5))
 

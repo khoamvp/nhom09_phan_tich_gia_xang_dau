@@ -117,10 +117,58 @@ def test_tuong_quan_boi_canh_bo_covid() -> None:
 
 def test_tinh_cuc_tri_tinh_tay() -> None:
     """Mốc 100, trong sự kiện có 110, 80, 100 -> tăng 10%, giảm 20% (tính tay)."""
+    ten, khoang = next(iter(CAU_HINH["su_kien"].items()))
+    bat_dau = pd.Timestamp(khoang["bat_dau"])
+    ngay = [bat_dau - pd.Timedelta(days=1)] + [bat_dau + pd.Timedelta(days=i) for i in range(3)]
+    df = pd.DataFrame({
+        "ngay": ngay,
+        "ma_chuoi": "gasoline_us",
+        "nhom_nhien_lieu": "xang",
+        "thi_truong": "my",
+        "gia_so_sanh": [100.0, 110.0, 80.0, 100.0],
+    })
+
+    cuc_tri = PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df)
+    dong = cuc_tri[cuc_tri["su_kien"] == ten].set_index("huong")
+
+    assert dong.loc["tang", "gia_moc"] == 100.0
+    assert dong.loc["tang", "muc_pct"] == pytest.approx(10.0)
+    assert dong.loc["giam", "muc_pct"] == pytest.approx(20.0)
+    assert dong.loc["giam", "ngay_cuc_tri"] == ngay[2]
+
+    # Ca biên: thiếu cột gia_so_sanh -> ThieuCotError
+    with pytest.raises(ThieuCotError):
+        PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df.drop(columns=["gia_so_sanh"]))
 
 
 def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
     """Mỹ chỉ tăng (giảm = 0) -> dòng giảm không chia cho 0, ghi mau_so_bang_0."""
+    ten, khoang = next(iter(CAU_HINH["su_kien"].items()))
+    bat_dau = pd.Timestamp(khoang["bat_dau"])
+    ngay_1 = bat_dau + pd.Timedelta(days=1)
+    ngay_2 = bat_dau + pd.Timedelta(days=2)
+
+    # Mỹ: 7 phiên giá 100 làm mốc; trong sự kiện 107 rồi 114
+    # -> trung bình 7 phiên = 101 rồi 103 -> tăng 3%, không giảm
+    cac_dong = [tao_dong(CAU_HINH, bat_dau - pd.Timedelta(days=i), "gasoline_us", 100.0)
+                for i in range(1, 8)]
+    cac_dong.append(tao_dong(CAU_HINH, ngay_1, "gasoline_us", 107.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_2, "gasoline_us", 114.0))
+    # VN: mốc 20.000, trong sự kiện 20.600 (+3%) rồi 19.000 (-5%)
+    cac_dong.append(tao_dong(CAU_HINH, bat_dau - pd.Timedelta(days=1), "e5_ron92", 20000.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_1, "e5_ron92", 20600.0))
+    cac_dong.append(tao_dong(CAU_HINH, ngay_2, "e5_ron92", 19000.0))
+
+    b3 = PhanTichGia(BangGia(pd.DataFrame(cac_dong), CAU_HINH), CAU_HINH).tinh_ty_so_bien_dong()
+    dong = b3[b3["su_kien"] == ten].set_index("huong")
+
+    # Hướng tăng: Mỹ 3%, VN 3% -> tỷ số 1
+    assert dong.loc["tang", "ty_so"] == pytest.approx(1.0)
+    assert dong.loc["tang", "trang_thai"] == "ok"
+    # Hướng giảm: Mỹ 0% -> không chia, không ra vô cực
+    assert pd.isna(dong.loc["giam", "ty_so"])
+    assert dong.loc["giam", "trang_thai"] == "mau_so_bang_0"
+    assert not np.isinf(b3["ty_so"]).any()
 
 
 
