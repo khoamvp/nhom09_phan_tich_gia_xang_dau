@@ -6,7 +6,7 @@
 
 | 6 bộ dữ liệu | 236.985 dòng thô | 6.940 dòng giá sạch | 5 sự kiện | 3 chỉ số bối cảnh | 5 câu hỏi nhỏ |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| JSON, CSV, Excel | 7 cột chung | 5 loại giá, 19 cột | 2020, 2022, 2023, 2025, 2026 | GPR, VIX, OxCGRT | Q1–Q5 |
+| JSON, CSV, Excel | 7 cột chung | 5 loại giá, 22 cột | 2020, 2022, 2023, 2025, 2026 | GPR, VIX, OxCGRT | Q1–Q5 |
 
 > Mô tả chi tiết từng cột dữ liệu ở [`tai_lieu/tu_dien_du_lieu.md`](tai_lieu/tu_dien_du_lieu.md). Mọi con số trong README lấy từ lần chạy `python chay.py --giai-doan tat-ca` và trùng với `ket_qua/tom_tat.json`.
 
@@ -157,7 +157,7 @@ Ba cú sốc chính là COVID-19 (2020), Nga – Ukraine (2022) và Iran – Hor
 
 ### 2. Thu thập EIA và PVOIL
 
-Mã thu thập nằm trong [`notebooks/1.0-thu-thap-va-nap-du-lieu.ipynb`](notebooks/1.0-thu-thap-va-nap-du-lieu.ipynb); pipeline `chay.py` **không gọi mạng**, chỉ đọc bản lưu cục bộ (bộ đệm) trong `data/raw/`.
+Mã thu thập nằm trong [`notebooks/1.0-khao-sat-ban-dau.ipynb`](notebooks/1.0-khao-sat-ban-dau.ipynb) (chỉ chạy khi đặt `THU_THAP_LAI = True`); pipeline `chay.py` **không gọi mạng**, chỉ đọc bản lưu cục bộ (bộ đệm) trong `data/raw/`.
 
 | Series ID EIA | Mã chuẩn | Nội dung |
 |---|---|---|
@@ -262,12 +262,11 @@ Thành công thoát mã 0. Khi lỗi, chương trình in đúng một dòng `[lo
 
 | Notebook | Nội dung |
 |---|---|
-| `1.0-thu-thap-va-nap-du-lieu.ipynb` | Thu thập EIA (API) và PVOIL (Playwright), lưu vào `data/raw/` |
-| `1.0-khao-sat-ban-dau.ipynb` | Khảo sát 6 tệp nguồn, nháp đưa về bảng thô 7 cột, đối chiếu với `nap_du_lieu` |
+| `1.0-khao-sat-ban-dau.ipynb` | Thu thập EIA (API) và PVOIL (Playwright) khi cần tải lại; khảo sát 6 tệp nguồn và thử các lớp nạp đưa về bảng thô 7 cột |
 | `2.0-lam-sach-va-hop-nhat-du-lieu.ipynb` | Khảo sát 4 khuyết tật, nháp từng phép ghép (số dòng trước/sau), đối chiếu với `lam_sach()` |
 | `3.0-phan-tich.ipynb` | Nháp Q1–Q5 bằng pandas, vẽ hình nhanh, đối chiếu với các phương thức của `PhanTichGia` |
 
-Notebook là bước nháp trước khi viết hàm, mỗi output có một dòng nhận xét; ba notebook khảo sát chỉ đọc dữ liệu, không ghi tệp. Chọn kernel `.venv` rồi chạy **Restart & Run All**.
+Notebook là bước nháp trước khi viết hàm, mỗi output có một dòng nhận xét. Mặc định (`THU_THAP_LAI = False` trong notebook 1.0) cả ba notebook chỉ đọc dữ liệu, không cần mạng và không ghi tệp; chỉ khi đổi thành `True` notebook 1.0 mới tải lại và ghi snapshot vào `data/raw/`. Chọn kernel `.venv` rồi chạy **Restart & Run All**.
 
 ---
 
@@ -345,7 +344,6 @@ nhom09_phan_tich_gia_xang_dau/
 │   ├── phan_tich.py
 │   └── bieu_do.py
 ├── notebooks/
-│   ├── 1.0-thu-thap-va-nap-du-lieu.ipynb
 │   ├── 1.0-khao-sat-ban-dau.ipynb
 │   ├── 2.0-lam-sach-va-hop-nhat-du-lieu.ipynb
 │   └── 3.0-phan-tich.ipynb
@@ -372,7 +370,7 @@ nhom09_phan_tich_gia_xang_dau/
 | `lop_co_so.py` | Lớp ngoại lệ, lớp trừu tượng `NguonDuLieu` | Thành phần dùng chung |
 | `cau_hinh.py` | Đọc, kiểm tra YAML | Đối tượng `CauHinh` |
 | `nap.py` | Đọc JSON/CSV/Excel, chọn cột, `melt`, giữ giá trị gốc | Bảng thô 7 cột |
-| `lam_sach.py` | Làm sạch từng nguồn, concat giá, phân loại, ghép tra cứu, quy đổi | Bảng sạch 19 cột |
+| `lam_sach.py` | Làm sạch từng nguồn, concat giá, phân loại, ghép tra cứu, quy đổi | Bảng sạch 22 cột |
 | `phan_tich.py` | Tách lát cắt, thống kê mô tả, Q1–Q5 | Bảng b1–b6, dict kết quả |
 | `bieu_do.py` | Vẽ 5 biểu đồ từ kết quả phân tích | PNG |
 | `chay.py` | Điều phối giai đoạn, ghi tệp, logging, xử lý lỗi | Pipeline tái lập |
@@ -484,7 +482,7 @@ Phương thức bắt đầu bằng `_` là phương thức nội bộ. Mọi ph
 | | `ghep_ty_gia()` | `merge_asof` backward, giới hạn tuổi tỷ giá từ YAML. |
 | | `ghep_boi_canh()` | 3 phép `merge` trái với `validate="many_to_one"`, kiểm tra số dòng giữ nguyên. |
 | | `phan_loai()`, `quy_doi()`, `gan_su_kien()` | Thêm loại sản phẩm/thị trường, giá VND/lít, mã sự kiện. |
-| | `ghep_tat_ca()` | Chạy toàn bộ các bước, trả đúng 19 cột `schema.sach`. |
+| | `ghep_tat_ca()` | Chạy toàn bộ các bước, trả đúng 22 cột `schema.sach`. |
 
 **`phan_tich.py`, `bieu_do.py`**
 
@@ -728,6 +726,7 @@ Hệ số lít/thùng và lít/gallon khai báo trong `quy_doi` của YAML, `Cau
 | `ngay_ty_gia`, `ty_gia` | Ngày mốc và tỷ giá VND/USD đã áp dụng |
 | `gia_vnd_lit` | Giá quy đổi VND/lít |
 | `gpr`, `vix` | Chỉ số bối cảnh chung theo ngày; có thể thiếu |
+| `gpr_thang`, `vix_thang`, `stringency_thang` | Trung bình cả tháng của chỉ số, tính trên mọi ngày của nguồn (Stringency theo thị trường); dùng cho Q5 |
 | `stringency`, `so_quoc_gia` | Trung bình quốc tế (Brent) hoặc chỉ số USA/VNM (thành phẩm); NaN ngoài 2020–2022 |
 | `su_kien`, `nam`, `thang` | Mã sự kiện (trống = đối chứng), năm, tháng |
 
@@ -847,16 +846,16 @@ Lợi suất tính trên chuỗi đầy đủ **trước khi** chia nhóm (khôn
 | Xăng Mỹ – E5 RON92 VN | 98 | **0,68** | 0,50 |
 | Diesel Mỹ – diesel VN | 98 | **0,77** | 0,51 |
 
-**Phần 2 – Mức phản ứng với bất ổn (b6):** Pearson của \|%VN\| và \|%Mỹ\| với chỉ số tháng. GPR, VIX dùng chung cho hai nước; Stringency dùng chỉ số của chính nước đó (USA cho Mỹ, VNM cho VN, chỉ 36 tháng 2020–2022).
+**Phần 2 – Mức phản ứng với bất ổn (b6):** Pearson của \|%VN\| và \|%Mỹ\| với chỉ số tháng. Chỉ số tháng là trung bình trên **mọi ngày** của nguồn (GPR có cả cuối tuần, VIX theo ngày giao dịch, Stringency mọi ngày), không chỉ những ngày có giá, vì giá VN chỉ có 2–3 ngày mỗi tháng. GPR, VIX dùng chung cho hai nước; Stringency dùng chỉ số của chính nước đó (USA cho Mỹ, VNM cho VN, chỉ 36 tháng 2020–2022).
 
 | Chỉ số | Xăng Mỹ | Xăng VN | Diesel Mỹ | Diesel VN |
 |---|---:|---:|---:|---:|
 | Biến động trung bình mỗi tháng (98 tháng) | 8,7% | 5,2% | 8,3% | 5,9% |
-| r với GPR | 0,16 | 0,22 | 0,35 | **0,44** |
+| r với GPR | 0,17 | 0,22 | 0,34 | **0,44** |
 | r với VIX | **0,61** | 0,42 | 0,46 | 0,28 |
-| r với Stringency của chính nước đó | 0,15 | 0,05 | −0,11 | 0,14 |
+| r với Stringency của chính nước đó | 0,15 | 0,06 | −0,11 | 0,14 |
 
-**Nhận xét:** theo tháng, giá VN đi khá sát giá Mỹ (r = 0,68–0,77) và chủ yếu phản ứng ngay trong tháng (r trễ 1 tháng chỉ khoảng 0,50). Biến động tháng của giá VN chỉ bằng **0,59** (xăng) và **0,71** (diesel) lần giá Mỹ, cùng hướng với Q4. Giá VN nhạy với rủi ro địa chính trị ngang hoặc hơn Mỹ (diesel 0,44 so với 0,35) nhưng ít nhạy với bất ổn tài chính hơn (xăng 0,42 so với 0,61); chính sách chống dịch của từng nước gần như không đi kèm biến động giá nước đó. Hình: `h5_tuong_quan_gia.png`.
+**Nhận xét:** theo tháng, giá VN đi khá sát giá Mỹ (r = 0,68–0,77) và chủ yếu phản ứng ngay trong tháng (r trễ 1 tháng chỉ khoảng 0,50). Biến động tháng của giá VN chỉ bằng **0,59** (xăng) và **0,71** (diesel) lần giá Mỹ, cùng hướng với Q4. Giá VN nhạy với rủi ro địa chính trị ngang hoặc hơn Mỹ (diesel 0,44 so với 0,34) nhưng ít nhạy với bất ổn tài chính hơn (xăng 0,42 so với 0,61); chính sách chống dịch của từng nước gần như không đi kèm biến động giá nước đó. Hình: `h5_tuong_quan_gia.png`.
 
 <a name="ket-qua-chinh-05"></a>
 

@@ -101,3 +101,36 @@ def test_nap_du_lieu_thieu_cot(tmp_path: Path) -> None:
     )
     with pytest.raises(ThieuCotError, match="dau_do_0_05s_ii"):
         nap_du_lieu(ban_sao_mau)
+
+
+def test_nap_du_lieu_vix_giu_token_thieu(tmp_path: Path) -> None:
+    """Kiểm thử: NapFRED đọc fixture VIX đủ 8 dòng, giữ '.' và ô trống; tệp rỗng thì báo lỗi."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    tep_vix = THU_MUC_GOC / "tests" / "du_lieu_mau" / "external" / "vix.csv"
+
+    # 1. Đọc đúng 7 cột schema.raw, đủ 8 dòng của fixture, nhãn chuỗi lấy từ YAML
+    df = NapFRED(tep_vix, cau_hinh).doc()
+    assert list(df.columns) == cau_hinh["schema"]["raw"]
+    assert len(df) == 8
+    assert set(df["chuoi"]) == {"VIXCLS"}
+    assert set(df["khu_vuc"]) == {"toan_cau"}
+
+    # 2. Hai dòng thiếu gốc vẫn giữ nguyên token để khâu làm sạch kiểm đếm
+    assert int((df["gia_tri"] == ".").sum()) == 1
+    assert int((df["gia_tri"] == "").sum()) == 1
+
+    # 3. Tệp có BOM ở đầu vẫn đọc được tên cột (encoding utf-8-sig)
+    tep_bom = tmp_path / "vix_bom.csv"
+    tep_bom.write_text("observation_date,VIXCLS\n2022-02-24,30.32\n", encoding="utf-8-sig")
+    assert len(NapFRED(tep_bom, cau_hinh).doc()) == 1
+
+    # 4. Tệp rỗng hoàn toàn -> DoAnError (không đọc được);
+    #    tệp chỉ có dòng tiêu đề -> 0 dòng, BoNapDuLieu.doc_tat_ca sẽ chặn nguồn rỗng
+    tep_rong = tmp_path / "vix_rong.csv"
+    tep_rong.write_text("", encoding="utf-8")
+    with pytest.raises(DoAnError):
+        NapFRED(tep_rong, cau_hinh).doc()
+
+    tep_chi_tieu_de = tmp_path / "vix_chi_tieu_de.csv"
+    tep_chi_tieu_de.write_text("observation_date,VIXCLS\n", encoding="utf-8")
+    assert NapFRED(tep_chi_tieu_de, cau_hinh).doc().empty

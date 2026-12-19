@@ -25,8 +25,21 @@ CAU_HINH = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
 DAU_TEP_PNG = b"\x89PNG\r\n\x1a\n"  # 8 byte đầu của mọi tệp PNG
 
 
+class _BangGiaGia:
+    """Bảng giá giả cho H1: chỉ có hai phương thức H1 cần, lọc phạm vi dùng đúng hàm thật."""
+
+    def __init__(self, df: pd.DataFrame, cau_hinh: CauHinh) -> None:
+        self.df = df
+        self.cau_hinh = cau_hinh
+
+    def lay_tat_ca(self) -> pd.DataFrame:
+        return self.df.copy()
+
+    lay_trong_pham_vi = BangGia.lay_trong_pham_vi
+
+
 def test_ve_dien_bien_gia_bang_doc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """H1 phải vẽ đủ năm đường theo VND/lít, bỏ giá đệm và nguồn VN khác."""
+    """H1 vẽ hai ô (xăng, diesel), mỗi ô Brent + Mỹ + VN theo VND/lít; bỏ giá ngoài phạm vi."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     df = pd.DataFrame([
         ("2022-01-01", "brent", "quoc_te", "eia", 10000),
@@ -34,33 +47,43 @@ def test_ve_dien_bien_gia_bang_doc(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         ("2022-01-01", "diesel_us", "my", "eia", 16000),
         ("2022-01-01", "e5_ron92", "viet_nam", "pvoil", 20000),
         ("2022-01-01", "diesel_vn", "viet_nam", "pvoil", 21000),
-        ("2022-01-01", "diesel_vn", "viet_nam", "khac", 99999),
         ("2018-08-01", "brent", "quoc_te", "eia", 99999),
     ], columns=["ngay", "ma_chuoi", "thi_truong", "nguon", "gia_vnd_lit"])
-    ve = VeBieuDo(SimpleNamespace(bang_gia=SimpleNamespace(df=df)), cau_hinh)
+    df["ngay"] = pd.to_datetime(df["ngay"])
+    ve = VeBieuDo(SimpleNamespace(bang_gia=_BangGiaGia(df, cau_hinh)), cau_hinh)
     luu_hinh = ve._luu_hinh
     cac_duong = []
 
     def ghi_nhan(fig, *args, **kwargs):
-        cac_duong.extend(duong.get_ydata().tolist() for duong in fig.axes[0].lines)
+        for o in fig.axes:
+            cac_duong.extend(duong.get_ydata().tolist() for duong in o.lines)
         return luu_hinh(fig, *args, **kwargs)
 
     monkeypatch.setattr(ve, "_luu_hinh", ghi_nhan)
     tep = ve.ve_dien_bien_gia(tmp_path)
     assert tep.is_file()
-    assert sorted(cac_duong) == [[10000], [15000], [16000], [20000], [21000]]
+    # Brent có ở cả hai ô; giá đệm 2018-08-01 (99999) nằm ngoài phạm vi nên không được vẽ
+    assert sorted(cac_duong) == [[10000], [10000], [15000], [16000], [20000], [21000]]
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_ve_bieu_do_tao_png() -> None:
-    """Kiểm thử: Dùng tmp_path; kiểm tra danh sách Path, PNG tồn tại và không ghi ngoài thư mục."""
-    pass
+def test_ve_bieu_do_tao_png(tmp_path: Path) -> None:
+    """ve_bieu_do tạo đủ 5 PNG đúng tên trong YAML, chỉ ghi trong thư mục được truyền."""
+    cac_hinh = ve_bieu_do(tao_bang_thang(CAU_HINH), tmp_path)
+
+    assert sorted(p.name for p in cac_hinh) == sorted(CAU_HINH["bieu_do"]["ten_tep"].values())
+    for duong_dan in cac_hinh:
+        assert duong_dan.parent == tmp_path
+        assert duong_dan.read_bytes()[:8] == DAU_TEP_PNG
+    assert len(list(tmp_path.iterdir())) == 5  # không ghi thêm tệp nào
 
 
-@pytest.mark.skip(reason="Chưa cài đặt nội dung kiểm thử")
-def test_ve_bieu_do_du_lieu_rong() -> None:
-    """Kiểm thử: Truyền bảng rỗng; kiểm tra ngoại lệ của đồ án, không tạo hình sai."""
-    pass
+def test_ve_bieu_do_du_lieu_rong(tmp_path: Path) -> None:
+    """Bảng rỗng -> DuLieuKhongHopLeError, không tạo hình nào."""
+    df_rong = pd.DataFrame(columns=CAU_HINH["schema"]["sach"])
+
+    with pytest.raises(DuLieuKhongHopLeError):
+        ve_bieu_do(df_rong, tmp_path)
+    assert list(tmp_path.iterdir()) == []
 
 
 # =====================================================================================

@@ -51,7 +51,8 @@ def chay_nap(cau_hinh: CauHinh) -> pd.DataFrame:
     thu_muc_du_lieu = goc / cau_hinh["duong_dan"]["du_lieu"]
     tep_bang_tho = goc / cau_hinh["duong_dan"]["interim"]
 
-    logger.info("Bắt đầu giai đoạn nạp dữ liệu từ %s", thu_muc_du_lieu)
+    # Ghi đường dẫn tương đối (lấy từ YAML) để nhật ký không chứa đường dẫn tuyệt đối
+    logger.info("Bắt đầu giai đoạn nạp dữ liệu từ %s", cau_hinh["duong_dan"]["du_lieu"])
     bo_nap = BoNapDuLieu.tu_cau_hinh(thu_muc_du_lieu, cau_hinh)
     df_raw = bo_nap.doc_tat_ca()
 
@@ -59,7 +60,7 @@ def chay_nap(cau_hinh: CauHinh) -> pd.DataFrame:
     logger.info(
         "Hoàn thành giai đoạn nạp: %d dòng, đã lưu tại %s",
         len(df_raw),
-        tep_bang_tho,
+        cau_hinh["duong_dan"]["interim"],
     )
     return df_raw
     
@@ -125,7 +126,7 @@ def chay_lam_sach(cau_hinh: CauHinh) -> pd.DataFrame:
     logger.info("Thống kê làm sạch: %s", thong_ke)
     logger.info("Hoàn thành giai đoạn làm sạch")
 
-    return df_sach, thong_ke
+    return df_sach
 
 
 def _tao_phan_tich(cau_hinh: CauHinh) -> PhanTichGia:
@@ -173,7 +174,7 @@ def chay_phan_tich(cau_hinh: CauHinh) -> dict[str, object]:
     ten_tep = cau_hinh["bang_ket_qua"]
     # Anh xa ten bang voi phuong thuc phan tich tuong ung
     cac_ham = {
-        "mo_ta": phan_tich.thong_ke_mo_ta,
+        "mo_ta": lambda: phan_tich.thong_ke_mo_ta(cau_hinh["phan_tich"]["nhom_mo_ta"]),
         "bien_dong": phan_tich.bien_dong_theo_su_kien,
         "ty_so": phan_tich.tinh_ty_so_bien_dong,
         "tuong_quan_gia": phan_tich.tuong_quan_gia,
@@ -333,12 +334,23 @@ def chay_tat_ca(cau_hinh: CauHinh) -> None:
     except (OSError, ValueError, TypeError) as loi:
         raise DoAnError(f"Không lưu được tóm tắt {tep}: {loi}") from loi
 
-    logger.info("Đã lưu tóm tắt tại %s", tep)
+    # Ghi đường dẫn tương đối để nhật ký không lộ thư mục trên máy người chạy
+    logger.info("Đã lưu tóm tắt tại %s", duong_dan["tom_tat"])
     
 
 
 def main() -> int:
-    """Điểm vào CLI, điều phối giai đoạn và xử lý ngoạ lệ."""
+    """Điểm vào CLI, điều phối giai đoạn và xử lý ngoại lệ.
+
+    Tham số:
+        Không có; đọc --giai-doan và --cau-hinh từ dòng lệnh.
+
+    Trả về:
+        Mã thoát: 0 khi thành công, 1 khi có lỗi.
+
+    Ngoại lệ:
+        Không để ngoại lệ thoát ra: DoAnError và lỗi khác được ghi nhật ký, in [loi], trả 1.
+    """
     bo_tham_so = argparse.ArgumentParser(description="Phân tích biến động giá xăng dầu")
     bo_tham_so.add_argument(
         "--giai-doan",

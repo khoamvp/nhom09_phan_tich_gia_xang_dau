@@ -3,11 +3,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DuLieuKhongHopLeError, ThieuCotError
+
+# Tệp cấu hình ở gốc kho (src/gia_xang_dau/ -> lùi 2 cấp), không phụ thuộc thư mục đang đứng
+TEP_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 
 
 
@@ -255,12 +260,13 @@ class PhanTichGia:
         """Tổng hợp thống kê mô tả theo cột nhóm.
 
         Tham số:
-            theo: Các cột nhóm. Nếu bỏ qua, dùng nhom_mo_ta trong cấu hình.
+            theo: Các cột nhóm (pipeline truyền nhom_mo_ta trong cấu hình).
 
         Trả về:
             DataFrame một dòng mỗi nhóm.
 
         Ngoại lệ:
+            DuLieuKhongHopLeError: Khi danh sách cột nhóm rỗng.
             ThieuCotError: Khi cột nhóm không tồn tại.
 
         """
@@ -508,7 +514,8 @@ class PhanTichGia:
 
         # 1. Loại tháng 03 và 04/2020 để kiểm tra độ vững.
         thang_loai = self.cau_hinh["phan_tich"]["thang_kiem_tra_do_vung"]
-        bo_covid = bang_thang.drop(pd.PeriodIndex(thang_loai, freq="M"))
+        # errors="ignore": dữ liệu không có tháng nào trong danh sách thì giữ nguyên, không báo lỗi
+        bo_covid = bang_thang.drop(pd.PeriodIndex(thang_loai, freq="M"), errors="ignore")
 
         # 2. Tính tương quan Pearson cho từng chỉ số bối cảnh.
         ket_qua = []
@@ -916,8 +923,15 @@ class PhanTichGia:
             cac_cot_vn[ma_chuoi] = bang_ngay.groupby("ky_thang")["gia"].mean()
         bang_vn = pd.DataFrame(cac_cot_vn)
 
-        # ghép bảng Mỹ và bảng VN
-        bang_thang = pd.concat([bang_my, bang_vn], axis=1)
+        # ghép bảng Mỹ và bảng VN theo khóa tháng ky_thang (mỗi tháng đúng 1 dòng mỗi bên);
+        # outer để giữ cả tháng chỉ một bên có giá, các tháng biên được xử lý ngay bên dưới
+        bang_vn.index.name = "ky_thang"
+        bang_thang = (
+            bang_my.reset_index()
+            .merge(bang_vn.reset_index(), on="ky_thang", how="outer", validate="one_to_one")
+            .set_index("ky_thang")
+            .sort_index()
+        )
 
         ma_thieu = [ma for ma in thu_tu_cot if ma not in bang_thang.columns]
         if ma_thieu:
@@ -1150,8 +1164,9 @@ class PhanTichGia:
     
             # Q5 (b6): Tỷ lệ bien_dong_tb_pct VN / Mỹ
             for nhom, nhom_df in b6[b6["chi_so"] == "gpr"].groupby("nhom_nhien_lieu", sort=False):
-                vn_val = nhom_df.loc[nhom_df["thi_truong"] == "viet_nam", "bien_dong_tb_pct"].iloc[0]
-                my_val = nhom_df.loc[nhom_df["thi_truong"] == "my", "bien_dong_tb_pct"].iloc[0]
+                theo_thi_truong = nhom_df.set_index("thi_truong")["bien_dong_tb_pct"]
+                vn_val = theo_thi_truong["viet_nam"]
+                my_val = theo_thi_truong["my"]
                 if pd.notna(vn_val) and pd.notna(my_val) and my_val != 0:
                     ket_qua[f"q5_ty_le_bien_dong_{nhom}_vn_my"] = float(vn_val / my_val)
                 else:
@@ -1177,7 +1192,7 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         Tạo BangGia và PhanTichGia, gọi thong_ke_mo_ta(theo). Wrapper chỉ tạo đối tượng và gọi
             phương thức, không chứa thuật toán.
     """
-    cau_hinh = CauHinh.tu_tep("cau_hinh.yaml")
+    cau_hinh = CauHinh.tu_tep(TEP_CAU_HINH)
     bang_gia = BangGia(df,cau_hinh)
     phan_tich = PhanTichGia(bang_gia, cau_hinh)
     return phan_tich.thong_ke_mo_ta(theo)
@@ -1199,7 +1214,7 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
         Tạo BangGia và PhanTichGia, gọi tra_loi_cau_hoi(). Wrapper chỉ tạo đối tượng và gọi
             phương thức, không chứa thuật toán.
     """
-    cau_hinh = CauHinh.tu_tep("cau_hinh.yaml")
+    cau_hinh = CauHinh.tu_tep(TEP_CAU_HINH)
     bang_gia = BangGia(df,cau_hinh)
     phan_tich = PhanTichGia(bang_gia, cau_hinh)
     return phan_tich.tra_loi_cau_hoi()

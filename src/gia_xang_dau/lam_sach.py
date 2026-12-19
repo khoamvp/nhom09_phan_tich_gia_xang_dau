@@ -110,6 +110,9 @@ class GhepDuLieu:
 
         Trả về:
             Bảng tra cứu gồm ngay, thi_truong, stringency, so_quoc_gia.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng; bảng đầu vào đã được kiểm tra cột ở bước làm sạch.
         """
         df_ox = df.copy()
         #  Tính trung bình các quốc gia cho Brent
@@ -288,6 +291,9 @@ class GhepDuLieu:
 
         Trả về:
             DataFrame có gia_vnd_lit; thiếu tỷ giá thì giá quy đổi thiếu
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng; đơn vị đã được chuẩn hóa về mã trong mapping_don_vi.
         """
         df_gia=df.copy()
         thung=self.cau_hinh["quy_doi"]["lit_mot_thung"]

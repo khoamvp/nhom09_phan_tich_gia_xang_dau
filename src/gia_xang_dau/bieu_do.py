@@ -29,6 +29,9 @@ class VeBieuDo:
 
         Trả về:
             Không trả về giá trị.
+
+        Ngoại lệ:
+            Không có; chỉ lưu tham chiếu, dữ liệu được kiểm tra khi vẽ từng hình.
         """
         self.phan_tich = phan_tich
         self.cau_hinh = cau_hinh
