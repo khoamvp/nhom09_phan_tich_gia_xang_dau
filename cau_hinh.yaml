@@ -231,6 +231,9 @@ schema:
   - su_kien
   - nam
   - thang
+  - gpr_thang
+  - vix_thang
+  - stringency_thang
   khoa_gia:
   - ngay
   - ma_chuoi

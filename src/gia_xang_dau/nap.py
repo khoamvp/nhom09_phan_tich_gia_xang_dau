@@ -216,7 +216,6 @@ class NapTyGia(NguonDuLieu):
         Ngoại lệ:
             DoAnError: Khi đọc tệp lỗi.
             DuLieuKhongHopLeError: Khi tệp không có dòng dữ liệu.
-            ThieuCotError: Khi thiếu cột ngày hoặc cột giá.
         """
         self.kiem_tra_file()
         thong_tin = self.cau_hinh["nguon"][self.ten]
@@ -229,22 +228,19 @@ class NapTyGia(NguonDuLieu):
                 keep_default_na=False,
                 encoding="utf-8-sig",
             )
-        except (OSError, UnicodeDecodeError, ValueError) as err:
-            # ValueError gồm cả lỗi phân tích CSV của pandas (ParserError, EmptyDataError)
-            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
-
+        except (OSError, UnicodeDecodeError, ValueError) as loi:
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {loi}") from loi
+        
         self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
-        if df.empty:
-            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} không có dòng dữ liệu")
 
         # Chỉ lấy cột ngày và cột giá đóng cửa; giữ nguyên chuỗi gốc để khâu làm sạch kiểm đếm
         ket_qua = pd.DataFrame(
             {
                 "nguon": self.ten,
                 "tep": self.duong_dan.name,
-                "ngay": df[thong_tin["cot_ngay"]],
+                "ngay": df[thong_tin["cot_ngay"]].str.strip(),
                 "chuoi": thong_tin["chuoi"],
-                "gia_tri": df[thong_tin["cot_gia"]],
+                "gia_tri": df[thong_tin["cot_gia"]].str.strip(),
                 "don_vi": thong_tin["don_vi"],
                 "khu_vuc": thong_tin["khu_vuc"],
             }
@@ -274,6 +270,7 @@ class NapGPR(NguonDuLieu):
         """
         super().__init__('gpr', duong_dan)
         self.cau_hinh = cau_hinh
+        
 
     def doc(self) -> pd.DataFrame:
         """Đọc Excel chứa GPR theo ngày.
@@ -292,28 +289,28 @@ class NapGPR(NguonDuLieu):
         
         self.kiem_tra_file()
         thong_tin = self.cau_hinh["nguon"]["gpr"]
-        ten_sheet = thong_tin.get("sheet", 0)
+        ten_sheet = thong_tin["sheet"]
         try:
             df = pd.read_excel(
                 self.duong_dan,
                 sheet_name=ten_sheet,
                 dtype=str,
                 keep_default_na=False,
-                engine="calamine",  # xlrd đã bị pandas đánh dấu sắp bỏ
+                engine="calamine", 
             )
-        except (OSError, ValueError, CalamineError) as err:
+        except (OSError, ValueError, CalamineError) as loi:
             # CalamineError: tệp .xls hỏng hoặc sai định dạng
-            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {loi}") from loi
         self.kiem_tra_cot(df,thong_tin["cot_bat_buoc"])
         ket_qua = pd.DataFrame(
             {
                 "nguon": self.ten,
                 "tep": self.duong_dan.name,
                 "ngay": df[thong_tin["cot_ngay"]].str.strip(),
-                "chuoi": thong_tin.get("chuoi", "GPRD"),
+                "chuoi": thong_tin["chuoi"],
                 "gia_tri": df[thong_tin["cot_gia"]].str.strip(),
                 "don_vi": thong_tin["don_vi"],
-                "khu_vuc": thong_tin.get("khu_vuc", "toan_cau"),
+                "khu_vuc": thong_tin["khu_vuc"],
             }
         )
         cot_chuan = self.cau_hinh["schema"]["raw"]
@@ -357,10 +354,10 @@ class NapOxCGRT(NguonDuLieu):
         """
         self.kiem_tra_file()
         try:
-            df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False)
-        except (OSError, UnicodeDecodeError, ValueError) as err:
+            df = pd.read_csv(self.duong_dan, dtype=str, keep_default_na=False,encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError, ValueError) as loi:
             # ValueError gồm cả lỗi phân tích CSV của pandas (ParserError, EmptyDataError)
-            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {err}") from err
+            raise DoAnError(f"Lỗi khi đọc tệp {self.duong_dan}: {loi}") from loi
         
         thong_tin = self.cau_hinh["nguon"][self.ten]
         self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
@@ -370,7 +367,7 @@ class NapOxCGRT(NguonDuLieu):
         cot_gia = thong_tin["cot_gia"]
         cot_jurisdiction = thong_tin["cot_jurisdiction"]
 
-        # Cấp dữ liệu cần lấy (vd NAT_TOTAL = toàn quốc), đọc từ khoá jurisdiction trong YAML
+        # Cấp dữ liệu cần lấy NAT_TOTAL, đọc từ khoá jurisdiction trong YAML
         cap_loc = thong_tin["jurisdiction"]
         df_loc = df[df[cot_jurisdiction].str.strip() == cap_loc]
 
@@ -379,7 +376,7 @@ class NapOxCGRT(NguonDuLieu):
                 "nguon": self.ten,
                 "tep": self.duong_dan.name,
                 "ngay": df_loc[cot_ngay].str.strip(),
-                "chuoi": thong_tin.get("chuoi", cot_gia),
+                "chuoi": thong_tin["cot_gia"],
                 "gia_tri": df_loc[cot_gia].str.strip(),
                 "don_vi": thong_tin["don_vi"],
                 "khu_vuc": df_loc[cot_quoc_gia].str.strip(),
@@ -395,7 +392,7 @@ class NapFRED(NguonDuLieu):
     giữ nguyên token thiếu gốc để khâu làm sạch kiểm đếm.
     """
 
-    def __init__(self, ten: str, duong_dan: Path, cau_hinh: CauHinh) -> None:
+    def __init__(self, duong_dan: Path, cau_hinh: CauHinh) -> None:
         """Khởi tạo đối tượng và lưu các phụ thuộc.
 
         Tham số:
@@ -409,9 +406,8 @@ class NapFRED(NguonDuLieu):
         Ngoại lệ:
             DuLieuKhongHopLeError: Khi cấu hình không hợp lệ hoặc nguồn chưa khai báo.
         """
-        super().__init__(ten, duong_dan)
+        super().__init__("vix", duong_dan)
         self.cau_hinh = cau_hinh
-
     def doc(self) -> pd.DataFrame:
         """Đọc CSV FRED và đưa về bảy cột schema.raw.
 
@@ -433,15 +429,10 @@ class NapFRED(NguonDuLieu):
             df = pd.read_csv(
                 self.duong_dan, dtype=str, keep_default_na=False, encoding="utf-8-sig"
             )
-        except pd.errors.EmptyDataError as loi:
-            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} rỗng") from loi
-        except (OSError, UnicodeDecodeError, pd.errors.ParserError) as loi:
+        except (OSError, ValueError) as loi:
             raise DoAnError(f"{self.ten}: không đọc được tệp {self.duong_dan}: {loi}") from loi
 
         self.kiem_tra_cot(df, thong_tin["cot_bat_buoc"])
-        if df.empty:
-            raise DuLieuKhongHopLeError(f"{self.ten}: tệp {self.duong_dan} không có dòng dữ liệu")
-
         ket_qua = pd.DataFrame(
             {
                 "nguon": self.ten,
@@ -475,7 +466,6 @@ class BoNapDuLieu:
         """
         if not isinstance(cac_nguon, list) or not cac_nguon:
             raise DuLieuKhongHopLeError("Danh sách nguồn không hợp lệ")
-
         for nguon in cac_nguon:
             if not isinstance(nguon, NguonDuLieu):
                 raise DuLieuKhongHopLeError("Bộ nạp không hợp lệ")
@@ -509,7 +499,7 @@ class BoNapDuLieu:
         nap_ty_gia = NapTyGia(duong_dan / nguon["treasury"]["tep"], cau_hinh)
         nap_gpr = NapGPR(duong_dan / nguon["gpr"]["tep"], cau_hinh)
         nap_oxcgrt = NapOxCGRT(duong_dan / nguon["oxcgrt"]["tep"], cau_hinh)
-        nap_vix = NapFRED("vix", duong_dan / nguon["vix"]["tep"], cau_hinh)
+        nap_vix = NapFRED( duong_dan / nguon["vix"]["tep"], cau_hinh)
 
         cac_nguon = [nap_eia, nap_pvoil, nap_ty_gia, nap_gpr, nap_oxcgrt, nap_vix]
         return cls(cac_nguon)

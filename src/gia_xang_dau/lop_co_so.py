@@ -8,6 +8,8 @@ from pathlib import Path
 import pandas as pd
 
 
+
+
 class DoAnError(Exception):
     """Ngoại lệ gốc của đồ án."""
 
@@ -48,17 +50,11 @@ class NguonDuLieu(ABC):
             DuLieuKhongHopLeError: Khi tên nguồn rỗng, sai kiểu hoặc đường dẫn không phải Path.
         """
         if not isinstance(duong_dan, Path):
-            raise DuLieuKhongHopLeError("Đường dẫn không hợp lệ")
-
-
-        if not isinstance(ten,str):
-            raise DuLieuKhongHopLeError(
-                f"Nguồn {ten} không tồn tại trong cấu hình"
-            )
-
+            raise DuLieuKhongHopLeError("Đường dẫn phải là Path")
+        
         self.ten = ten
         self.duong_dan = duong_dan
-
+        
     @abstractmethod
     def doc(self) -> pd.DataFrame:
         """Đọc dữ liệu nguồn theo giao diện chung.
