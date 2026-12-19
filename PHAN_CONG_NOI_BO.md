@@ -1,22 +1,26 @@
 # PHÂN CÔNG ĐỒ ÁN — NHÓM 09
 
-**Đề tài:** Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)  
-**Thời gian:** 2 tuần triển khai kỹ thuật (01/12/2026–16/12/2026)  
-**Phạm vi nghiên cứu:** 22/08/2018–10/12/2026 (bao gồm hai đầu mốc).  
-**Thành viên:** Khoa (`dev-Khoa`), Danh (`dev-Danh`), Đạt (`dev-Dat`).  
-Đối chiếu [hướng dẫn chạy](README.md#cách-chạy) và [hướng dẫn notebook](README.md#chạy-notebook) khi kiểm tra bản nộp.
+[Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)](README.md) · [Bảng phân công chính thức](PHAN_CONG.md)
 
-Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một người triển khai chính và **người đó chịu trách nhiệm giải thích phần mã mình đứng tên khi vấn đáp**. Sáu hàm công khai giữ đúng chữ ký của đề; đường dẫn, mapping, ngưỡng, phạm vi và cửa sổ sự kiện lấy từ `cau_hinh.yaml`.
+Nhóm triển khai kỹ thuật từ **01/12 đến 16/12/2026** và cập nhật kết quả ngày **19/12/2026**. Dữ liệu nghiên cứu bao gồm cả ngày đầu 22/08/2018 và ngày cuối 10/12/2026.
 
-**Câu hỏi đã chốt:** câu hỏi chính ba vế và năm câu hỏi nhỏ Q1–Q5 (bảng đầy đủ ở README, mục *Câu hỏi phân tích*).
-
-| Câu | Nội dung cuối cùng | Bảng / hình | Người làm |
+| MSSV | Họ và tên | Nhánh | Trách nhiệm chính |
 |---|---|---|---|
-| Q1 | Độ biến động Brent theo sự kiện / đối chứng; kèm GPR, VIX, Stringency trung bình theo sự kiện | b2, H2 | Khoa |
-| Q2 | Pearson độ biến động tháng với GPR, VIX; tính lại khi bỏ 03–04/2020 | b5, H3 | Khoa |
-| Q3 | Như Q2 với OxCGRT quốc tế (2020–2022) | b5, H3 | Khoa |
-| Q4 | Tỷ số tăng/giảm VN / Mỹ theo sự kiện, `gap_pp`, hướng chính của Brent | b3, H4 | Danh |
-| Q5 | Pearson %VN – %Mỹ cùng tháng và trễ 1 tháng; mức phản ứng của VN và Mỹ với GPR, VIX, Stringency; tháng bất ổn cao so với tháng bình thường | b4, b6, b7, H5 | Đạt |
+| 24280078 | Phạm Minh Khoa | `dev-Khoa` | Cấu hình, nạp và điều phối làm sạch, Q1–Q3, H2–H3 và CLI |
+| 24280054 | Lưu Thành Danh | `dev-Danh` | Giá PVOIL, làm sạch, Q4, H4. Bổ sung B7 và cập nhật H5. |
+| 24280057 | Lê Viết Khánh Đạt | `dev-Dat` | Bốn nguồn tra cứu, ghép bảng, thống kê, Q5, H1 và H5 |
+
+Mỗi thành viên chịu trách nhiệm giải thích phần mã mình đứng tên khi vấn đáp. Cả nhóm dùng chung sáu hàm công khai và lấy các ngưỡng, đường dẫn, quy tắc quy đổi và cửa sổ sự kiện từ [cau_hinh.yaml](cau_hinh.yaml).
+
+**Phân công theo [câu hỏi phân tích](README.md#câu-hỏi-phân-tích)**
+
+| Câu | Nội dung | Bảng và hình | Người phụ trách |
+|---|---|---|---|
+| Q1 | So sánh độ biến động Brent trong từng sự kiện với giai đoạn đối chứng | B2, H2 | Khoa |
+| Q2 | Tính tương quan với GPR, VIX trước và sau khi loại tháng 3 và 4/2020 | B5, H3 | Khoa |
+| Q3 | Lặp lại phép tính của Q2 với chỉ số OxCGRT quốc tế trong giai đoạn 2020–2022 | B5, H3 | Khoa |
+| Q4 | Xác định hướng biến động chính của Brent và so sánh mức tăng, giảm giá Việt Nam với Mỹ | B3, H4 | Danh |
+| Q5 | So sánh giá cùng tháng và trễ một tháng, đo tương quan với các chỉ số bất ổn và so sánh hai nhóm tháng | B4, B6, B7, H5 | Đạt phụ trách Q5. Danh bổ sung B7 và cập nhật H5. |
 
 - **Tuần 1:** Thu thập → Nạp → Làm sạch → Hợp nhất → Xuất dữ liệu sạch.
 - **Tuần 2:** Phân tích Q1–Q5 → Biểu đồ → Tích hợp chương trình → Hoàn thiện đầu ra.
@@ -72,7 +76,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 #### Danh — Giá Việt Nam
 
 - [x] Notebook: thu thập bảng giá lịch sử PVOIL (319 ngày) bằng Playwright, lưu `data/raw/raw_pvoil_oilprice.csv`; khảo sát cột giá, định dạng ngày, NA và tần suất điều chỉnh.
-- [x] `NapGiaVietNam`: `doc()`, `_chuyen_dang_doc()` — chọn ngày + 2 cột giá (E5 RON92, diesel 0.05S), `melt` thành bảng dọc 638 dòng.
+- [x] `NapGiaVietNam`: `doc()`, `_chuyen_dang_doc()` — chọn ngày + 2 cột giá (E5 RON92, diesel 0,05S), `melt` thành bảng dọc 638 dòng.
 - [x] YAML: mapping, định dạng và `khu_vuc = viet_nam` của PVOIL.
 - [x] Fixture CSV nhỏ; test `test_nap_du_lieu_thieu_cot()`.
 
@@ -84,7 +88,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `NapTyGia.doc()` — đọc CSV USD/VND theo dấu phân cách trong YAML, giữ số dạng chuỗi gốc (`"26,087.5"`).
 - [x] `NapGPR.doc()` — đọc `DAY`, `GPRD` từ Excel bằng `python-calamine`.
 - [x] `NapOxCGRT.doc()` — lọc `NAT_TOTAL`, giữ ngày, mã quốc gia và Stringency.
-- [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; test `test_nap_du_lieu_vix_giu_token_thieu()`.
+- [x] `NapFRED.doc()` — đọc VIXCLS (VIX), giữ token thiếu `.` gốc; test `test_nap_du_lieu_hop_le()`.
 - [x] YAML và fixture CSV/XLS nhỏ; test `test_nap_du_lieu_thieu_tep()`.
 
 **Đầu ra giai đoạn 1:** `data/interim/bang_tho.csv` — 236.977 dòng, 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`.
@@ -98,11 +102,11 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 #### Khoa — Điều phối làm sạch và thống kê lỗi
 
 - [x] `LamSachDuLieu.tach_nguon()` — kiểm tra bảng thô (rỗng, thiếu cột, mã nguồn lạ) và chia thành sáu nguồn.
-- [x] `LamSachDuLieu.lam_sach_tung_nguon()` — chạy 4 bước làm sạch cho một nguồn, ghi audit từng bước.
-- [x] `LamSachDuLieu.bao_cao_lam_sach()` — làm sạch 6 nguồn, gọi bộ ghép, trả bảng sạch + 4 số đếm + audit.
+- [x] `LamSachDuLieu.lam_sach_tung_nguon()` — chạy 4 bước làm sạch cho một nguồn.
+- [x] `LamSachDuLieu.bao_cao_lam_sach()` — tổng hợp kết quả của 6 nguồn, ghép bảng và trả về bảng sạch, 4 số đếm và báo cáo từng bước.
 - [x] `LamSachDuLieu.lam_sach()`, `thong_ke_lam_sach()` — dùng chung logic, không sửa input, đúng bốn khóa.
 - [x] Hàm công khai `lam_sach()`, `thong_ke_lam_sach()`; CLI `chay_lam_sach()` — lưu ba bảng sạch và audit `a1`.
-- [x] Tests: `test_lam_sach_hop_le()`, `test_lam_sach_bang_rong()`, `test_lam_sach_thieu_cot()`, `test_thong_ke_lam_sach_tinh_tay()` (kiểm thử bất biến).
+- [x] Tests: `test_lam_sach_hop_le()`, `test_lam_sach_bang_rong()`, `test_lam_sach_thieu_cot()`, `test_thong_ke_lam_sach_tinh_tay()` trên [tệp mẫu 13 dòng](tests/du_lieu_mau/bang_tho_loi.csv). Đáp án tính tay gồm 1 ô thiếu, 1 dòng trùng, 2 ô sai kiểu và 10 ô cần chuẩn hóa.
 
 <a name="tuan-1-02-02"></a>
 
@@ -110,7 +114,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 
 - [x] `LamSachDuLieu.xu_ly_thieu()` — đếm ô thiếu gốc theo token YAML (302 ô VIX), loại dòng thiếu, giữ marker EIA, chặn cột toàn thiếu.
 - [x] `LamSachDuLieu.chuyen_kieu()` — ép ngày theo định dạng nguồn, bỏ dấu phân cách rồi ép số `float64` (2.338 ô tỷ giá).
-- [x] `LamSachDuLieu.chuan_hoa()` — đổi mã chuỗi, đơn vị, vùng về mã chuẩn (13.880 ô), ghi log "N nhãn gốc → M mã chuẩn".
+- [x] `LamSachDuLieu.chuan_hoa()` — đổi mã chuỗi, đơn vị, vùng về mã chuẩn (13.880 ô), ghi số dòng và số ô danh mục đã sửa vào nhật ký.
 - [x] `LamSachDuLieu.bo_trung()` — loại bản sao theo khóa nghiệp vụ, báo lỗi khóa mâu thuẫn (0 dòng trùng).
 - [x] `BangGia`: `kiem_tra()`, `__len__()`, `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_my()`, `lay_gia_viet_nam()`, `lay_trong_pham_vi()`.
 - [x] Test: `test_lam_sach_cot_toan_thieu()` (ca biên 3).
@@ -125,7 +129,7 @@ Cả ba cùng tham gia từng giai đoạn; mỗi đầu việc có một ngư�
 - [x] `GhepDuLieu.ghep_boi_canh()` — `merge` trái GPR, OxCGRT, VIX với `validate="many_to_one"`, giữ nguyên số dòng.
 - [x] `GhepDuLieu.quy_doi()`, `phan_loai()`, `gan_su_kien()`, `ghep_tat_ca()` — VND/lít, thị trường, sự kiện, đúng 22 cột `schema.sach`.
 - [x] `GhepDuLieu.ghep_boi_canh()` thêm `gpr_thang`, `vix_thang`, `stringency_thang`: trung bình cả tháng trên mọi ngày của nguồn, dùng cho Q5 (giá VN chỉ có 2–3 ngày mỗi tháng).
-- [x] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_lam_sach_khong_dung_ty_gia_tuong_lai()`, `test_thong_ke_lam_sach_vix_thieu_giu_nan()`.
+- [x] Tests: `test_lam_sach_merge_khong_nhan_dong()`, `test_lam_sach_hop_le()` (không dùng tỷ giá tương lai), `test_thong_ke_lam_sach_vix_thieu()`.
 
 <a name="tuan-1-03"></a>
 
@@ -183,7 +187,14 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 - [x] `VeBieuDo.ve_ty_so_bien_dong()` — H4, lưới 2 × 2, ★ hướng chính, ghi tỷ số hoặc chênh lệch.
 - [x] `tai_lieu/tu_dien_du_lieu.md` — từ điển cột bảng thô, bảng sạch, bảng kết quả.
-- [x] Tests: `test_tinh_cuc_tri_tinh_tay()`, `test_tinh_ty_so_bien_dong_mau_so_bang_0()`, `test_ve_ty_so_bien_dong_tao_png()`.
+- [x] Tests: `test_tinh_ty_so_bien_dong_mau_so_bang_0()` (gồm cực trị tính tay), `test_ve_bieu_do_tao_png()` (gồm H4).
+
+#### Cập nhật Q5 cùng Đạt · `d41c7b8`
+
+- [x] Bổ sung `so_sanh_thang_bat_on_cao()` để lập B7. Với mỗi chỉ số, tách các tháng vượt phân vị 75 khỏi nhóm tháng bình thường. Tính trung bình mức thay đổi tuyệt đối của giá từng nhiên liệu theo thị trường.
+- [x] Cập nhật H5 bằng `ve_bat_on_bien_dong_gia()` và đối chiếu B7 tại mục Q5.4–Q5.5 của [notebook 3.0](notebooks/3.0-phan-tich.ipynb).
+- [x] Kiểm tra phép tính, nhóm quá ít tháng và phân vị sai bằng `test_so_sanh_thang_bat_on_cao_tinh_tay()`, `test_so_sanh_thang_bat_on_cao_it_thang()` và `test_so_sanh_thang_bat_on_cao_phan_vi_sai()`.
+- [x] Kiểm tra nhãn tỷ số trên H5 bằng `test_ve_bat_on_bien_dong_gia_nhan_ty_so()`.
 
 <a name="tuan-2-03"></a>
 
@@ -193,10 +204,10 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 - [x] `thong_ke_mo_ta(theo)` — count, mean, median, min, max, std của giá VND/lít theo cột nhóm (b1).
 - [x] `gia_trung_binh_thang()` — giá Mỹ trung bình phiên; giá VN kéo ra theo ngày rồi lấy trung bình tháng; bỏ tháng biên không trọn.
-- [x] `thay_doi_gia_theo_thang()` — `pct_change(fill_method=None) × 100`, không nối qua tháng khuyết.
+- [x] `bang_thay_doi_gia_theo_thang()` — `pct_change(fill_method=None) × 100`, không nối qua tháng khuyết.
 - [x] `tuong_quan_gia()` — Pearson cùng tháng và trễ 1 tháng (b4).
 - [x] `tuong_quan_bat_on()` — Pearson của \|%Mỹ\|, \|%VN\| với GPR, VIX, Stringency của chính nước đó; biến động trung bình (b6).
-- [x] `so_sanh_thang_bat_on_cao()` — chia tháng bất ổn cao (trên phân vị 75) và bình thường; trung bình \|%\| Mỹ, VN và tỷ số VN / Mỹ (b7).
+- [x] Đối chiếu B7 với H5 cùng Danh. Mỗi nhóm cần ít nhất 6 tháng ở mỗi thị trường (`min_thang_nhom`). Chỉ tính tỷ số khi hai tập tháng trùng nhau và mức biến động trung bình của Mỹ lớn hơn 0. OxCGRT có 9 tháng cao ở mỗi nước nhưng khác tập tháng nên H5 bỏ tỷ số.
 - [x] `tra_loi_cau_hoi()` — gom 44 chỉ tiêu Q1–Q5 thành dict số/chuỗi/None; Q4 chỉ lấy dòng hướng chính.
 - [x] Hàm công khai `tong_hop()`, `tra_loi_cau_hoi()`.
 
@@ -204,32 +215,27 @@ Thống kê làm sạch: thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa d
 
 - [x] `VeBieuDo.ve_dien_bien_gia()` (H1), `ve_bat_on_bien_dong_gia()` (H5: cột biến động Mỹ, VN ở tháng bất ổn cao và bình thường, từ b7).
 - [x] `VeBieuDo.ve_tat_ca()`; hàm công khai `ve_bieu_do()`; CLI `chay_bieu_do()`.
-- [x] Tests: `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tuong_quan_gia_tinh_tay()`, `test_tra_loi_cau_hoi_hop_le()`, `test_tra_loi_cau_hoi_bang_rong()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
+- [x] Tổng hợp và Q5 · `test_tong_hop_hop_le()`, `test_tong_hop_thieu_cot()`, `test_tra_loi_cau_hoi_hop_le()` (gồm tương quan giá), `test_tra_loi_cau_hoi_bang_rong()`.
+- [x] Biểu đồ · `test_ve_dien_bien_gia_bang_doc()`, `test_ve_bieu_do_tao_png()`, `test_ve_bieu_do_du_lieu_rong()`.
 
 <a name="tuan-2-04"></a>
 
 ### 4. Hoàn thiện cuối và đầu ra tuần 2
 
-Sau khi rà soát (16/12/2026), nhóm thống nhất bốn nhóm chỉnh sửa dưới đây; mỗi thành viên tự commit phần mình đứng tên lên `main`:
+**Kết quả kiểm tra ngày 19/12/2026**
 
-| Nhóm | Nội dung | Ghi chú |
-|---|---|---|
-| P1 — Sửa lỗi tích hợp | Sửa các lỗi làm `tat-ca` dừng giữa chừng: chữ ký `thong_ke_mo_ta(theo)`, tên `thay_doi_gia_theo_thang`, wrapper truyền cấu hình cho `BangGia`, `tra_loi_cau_hoi` dùng `so_lan`; vẽ lại H1, thêm H2, H3, `chay_bieu_do`; `nguon_du_lieu` đúng dạng; log khuyết tật; README bảng khuyết tật | Pipeline từ lỗi → `[xong] tat-ca` |
-| A — Bỏ kiểm tra không bao giờ xảy ra | Kiểm tra số dòng sau `concat`, chọn lại cột, ép kiểu lặp lại | Output giống từng byte |
-| B — Gộp kiểm tra trùng | Kiểm tra rỗng chỉ ở `doc_tat_ca`; kiểm tra cấu hình chuyển về `CauHinh.kiem_tra`; H4, H5 dùng chung `_luu_hinh` | Output giống từng byte |
-| C — Rút gọn logic | `_pearson` dùng chung, `tuong_quan_bat_on` gọn còn một `groupby`, `NapEIA` đọc tên cột từ YAML | Output giống từng byte |
+| Hạng mục | Kết quả đã đối chiếu |
+|---|---|
+| `pytest -q` từ thư mục gốc | **24/24 đạt** khi chạy không có mạng và không có thư mục `data/`. Gồm 3 ca nạp, 7 ca làm sạch, 10 ca phân tích và 4 ca biểu đồ. |
+| [Mục 5.5 về kiểm thử](README.md#kiểm-thử) | 16 ca kiểm tra trực tiếp 6 hàm công khai. 8 ca kiểm tra các phương thức phân tích và vẽ hình. Ba ca biên bắt buộc dùng `pytest.raises`. |
+| `python chay.py --giai-doan tat-ca` | Lệnh kết thúc với `[xong] tat-ca`. Bảng thô có 236.977 dòng, bảng giá sạch có 6.940 dòng và 22 cột. |
+| [Bảng và hình](README.md#tra-cứu-tệp-kết-quả) | 8 CSV (A1 và B1–B7) và 5 PNG (H1–H5) trùng khớp với các tệp trong `ket_qua/`. |
+| `ket_qua/tom_tat.json` | 13 khóa cấp cao nhất. Cả 44 chỉ tiêu Q1–Q5 trong `ket_qua` khớp với lần chạy lại. |
 
-Kèm theo: rút gọn bộ test trọng tâm (`tests/bang_gia_mau.py` dùng chung); viết lại các notebook khảo sát (nháp từng bước + nhận xét ngắn cho mỗi output); viết lại README theo kết quả thật. **Mỗi thành viên rà lại phần mã mình đứng tên** (xem mục 04).
+**Trước khi nộp**
 
-```text
-ket_qua/
-├── bang/       # a1, b1–b7
-├── hinh/       # h1–h5 (150 dpi)
-├── tom_tat.json  # 13 khóa, 44 chỉ tiêu
-└── nhat_ky.log
-```
-
-**Còn lại trước khi nộp:** điền MSSV, họ tên đầy đủ của Danh và Đạt vào `PHAN_CONG.md` và `thanh_vien` trong `cau_hinh.yaml`; cập nhật số commit cuối; hoàn thiện `tai_lieu/BAO_CAO.pdf` và `tai_lieu/SLIDE.pdf` (phân công riêng) với cùng số liệu như `tom_tat.json`.
+- [ ] Cập nhật số commit sau khi nhóm gộp các thay đổi cuối vào `main`.
+- [ ] Hoàn thiện `tai_lieu/BAO_CAO.pdf` và `tai_lieu/SLIDE.pdf`. Đối chiếu số liệu với `tom_tat.json`, đặc biệt là [B7 và H5](README.md#tháng-bất-ổn-cao-và-tháng-bình-thường).
 
 ---
 
@@ -237,7 +243,7 @@ ket_qua/
 
 ## 03. Bảng phân công chính thức
 
-Xem [bảng phân công chính thức](PHAN_CONG.md) để tra nhiệm vụ và số commit của từng thành viên. Khi chốt bản nộp, cập nhật số liệu tại đó bằng `git shortlog -sne --no-merges origin/main`.
+[PHAN_CONG.md](PHAN_CONG.md) ghi nhận **105 commit** tại `af08f5f`, gồm Khoa 37, Danh 52 và Đạt 16. Thống kê gộp hai tên tác giả `khoamvp` và `TADAAA` của Khoa, loại trừ các commit hợp nhất và thay đổi chưa commit.
 
 ---
 
@@ -249,11 +255,12 @@ Xem [bảng phân công chính thức](PHAN_CONG.md) để tra nhiệm vụ và 
 
 | Thành viên | Câu hỏi cần trả lời được | Chỗ xem |
 |---|---|---|
-| Khoa | Vì sao `NguonDuLieu` là lớp trừu tượng và `BoNapDuLieu` không cần `if isinstance`? `CauHinh.kiem_tra()` chặn những gì? Vì sao tính lợi suất trước khi chia sự kiện? Vì sao r của GPR tăng từ 0,12 lên 0,51 khi bỏ 03–04/2020? `chay.py` xử lý lỗi thế nào để không lộ traceback? | `lop_co_so.py`, `cau_hinh.py`, `PhanTichGia.bien_dong_theo_su_kien`, `tuong_quan_boi_canh`, `chay.main` |
+| Khoa | Vì sao `NguonDuLieu` là lớp trừu tượng và `BoNapDuLieu` không cần `if isinstance`? `CauHinh.kiem_tra()` chặn những gì? Vì sao tính lợi suất trước khi chia sự kiện? Vì sao r của GPR tăng từ 0,12 lên 0,50 khi bỏ 03–04/2020? `chay.py` xử lý lỗi thế nào để không lộ traceback? | `lop_co_so.py`, `cau_hinh.py`, `PhanTichGia.bien_dong_theo_su_kien`, `tuong_quan_boi_canh`, `chay.main` |
 | Danh | `melt` đổi 319 dòng thành 638 dòng thế nào? Thế nào là "sai kiểu" (2.338 ô) và vì sao không đếm trùng với ô thiếu? 13.880 ô danh mục gồm những gì? Vì sao giá Mỹ làm mượt 7 phiên còn giá VN thì không? Vì sao Mỹ < 2% thì không chia? | `NapGiaVietNam`, `LamSachDuLieu.chuyen_kieu`, `chuan_hoa`, `PhanTichGia.tinh_ty_so_bien_dong` |
 | Đạt | Khóa ghép của từng phép `merge` là gì, sau ghép bao nhiêu dòng, vì sao không đổi? Vì sao tỷ giá dùng `merge_asof` backward? Vì sao phải tổng hợp OxCGRT trước khi ghép? Vì sao giá VN phải kéo ra theo ngày trước khi lấy trung bình tháng? Vì sao `NapFRED` giữ nguyên ô `.` của VIX khi nạp? | `NapFRED`, `GhepDuLieu.ghep_ty_gia`, `ghep_boi_canh`, `tong_hop_oxcgrt`, `PhanTichGia.gia_trung_binh_thang` |
+| Danh và Đạt | Vì sao GPR có 25 tháng cao trên 98 tháng? Vì sao cùng có 9 tháng OxCGRT cao mà H5 không ghi tỷ số? B4 ghép giá Việt Nam tháng này với giá Mỹ tháng nào khi tính độ trễ? | `so_sanh_thang_bat_on_cao`, `ve_bat_on_bien_dong_gia`, `tuong_quan_gia` |
 
-Mỗi người chạy được tại chỗ: `python chay.py --giai-doan tat-ca` và `pytest -q`, và sửa được một ngưỡng trong `cau_hinh.yaml` (vd `min_muc_my_pct`, `thang_kiem_tra_do_vung`) rồi chạy lại để thấy kết quả đổi.
+Mỗi người cần chạy được `python chay.py --giai-doan tat-ca` và `pytest -q`, và sửa được một ngưỡng trong `cau_hinh.yaml` (vd `min_muc_my_pct`, `thang_kiem_tra_do_vung`) rồi chạy lại để thấy kết quả đổi.
 
 ---
 
@@ -353,7 +360,7 @@ Cập nhật từ `main` → Làm việc trên nhánh cá nhân → Kiểm tra c
 - Kiểm tra `git status`, `git diff` và `git diff --staged`; chỉ đưa vào commit thay đổi liên quan đến nhiệm vụ.
 - Chạy `pytest -q` (phải qua hết) và `python chay.py --giai-doan tat-ca` (phải `[xong] tat-ca`).
 - Không commit API key, `.env` hoặc đường dẫn tuyệt đối trên máy cá nhân.
-- Không commit `data/`, `ket_qua/`, `.venv/`, `__pycache__/` (đã có trong `.gitignore`).
+- Kiểm tra `git status --short` để tránh đưa nhầm `data/`, `ket_qua/`, `.venv/` hoặc `__pycache__/` vào commit.
 - Cấu hình tên và email Git đúng với tài khoản GitHub của mỗi thành viên.
 - Đảm bảo dung lượng kho GitHub dưới 50 MB.
 

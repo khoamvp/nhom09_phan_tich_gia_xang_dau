@@ -1,0 +1,4 @@
+chi_so,pearson_r,pearson_bo_covid,so_cap_thang,so_cap_thang_bo_covid,thang_dau,thang_cuoi,trang_thai,trang_thai_bo_covid
+gpr,0.1177485387986482,0.50320478808219,99,97,2018-09,2026-11,ok,ok
+vix,0.5980965825845417,0.3852471419209217,99,97,2018-09,2026-11,ok,ok
+stringency,0.28427816951415935,-0.012927095024785971,36,34,2020-01,2022-12,ok,ok

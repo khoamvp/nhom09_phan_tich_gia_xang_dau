@@ -1,11 +1,13 @@
 # Phân công đồ án nhóm 09
 
+**MTH10605 – Python cho Khoa học Dữ liệu** · [Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)](README.md)
+
 | MSSV | Họ tên | Mô-đun và nhiệm vụ chính | Số commit |
 |---|---|---|---:|
-| 24280078 | Phạm Minh Khoa | **Nạp và làm sạch** · Cấu hình, lớp cơ sở, `NapEIA`, `BoNapDuLieu`, điều phối `LamSachDuLieu` và thống kê lỗi.<br>**Q1–Q3, H2–H3** · Phân tích biến động Brent theo sự kiện và tương quan với GPR, VIX, OxCGRT.<br>**Tích hợp** · Điều phối `chay.py`, quản lý thư viện và hướng dẫn chạy. | 36 |
-| 24280054 | Danh | **Nạp và làm sạch** · Đọc giá PVOIL bằng `NapGiaVietNam`, xử lý giá trị thiếu, chuyển kiểu, chuẩn hóa và loại trùng.<br>**Q4, H4** · Kiểm tra dữ liệu bằng `BangGia`, xác định hướng biến động Brent và so sánh mức tăng, giảm giá Việt Nam–Mỹ.<br>**Tài liệu** · Notebook khảo sát ban đầu, README và [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md). | 51 |
-| 24280057 | Đạt | **Nạp và hợp nhất** · Đọc tỷ giá, GPR, OxCGRT và VIX bằng `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED`. Ghép dữ liệu và quy đổi đơn vị bằng `GhepDuLieu`.<br>**Q5, H1 và H5** · Phân tích tương quan giá cùng tháng, trễ một tháng và mối liên hệ với các chỉ số bất ổn.<br>**Tích hợp** · Thống kê mô tả, tổng hợp Q1–Q5 và lệnh `bieu-do`. | 16 |
+| 24280078 | Phạm Minh Khoa | **Dữ liệu** · Xây dựng `CauHinh`, `NguonDuLieu`, `NapEIA` và `BoNapDuLieu`. Điều phối `LamSachDuLieu` và thống kê lỗi trong A1.<br>**Q1–Q3** · Đo độ biến động Brent theo sự kiện và tương quan với GPR, VIX, OxCGRT. Xuất B2, B5 và vẽ H2–H3.<br>**Tích hợp** · Điều phối `chay.py`, quản lý thư viện, hướng dẫn chạy và tích hợp các biểu đồ. | 37 |
+| 24280054 | Lưu Thành Danh | **Dữ liệu** · Thu thập giá PVOIL, xây dựng `NapGiaVietNam` và `BangGia`. Xử lý giá trị thiếu, chuyển kiểu, chuẩn hóa và loại trùng.<br>**Q4** · Xác định hướng biến động chính của Brent, so sánh mức tăng và giảm giá Việt Nam–Mỹ trong B3 và H4.<br>**Cập nhật Q5** · Bổ sung B7, cập nhật H5 và viết các kiểm thử tương ứng. Cập nhật notebook, README và [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md). | 52 |
+| 24280057 | Lê Viết Khánh Đạt | **Dữ liệu** · Xây dựng `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` và `GhepDuLieu` để ghép dữ liệu, quy đổi và phân loại giá.<br>**Q5** · Phụ trách thống kê B1, diễn biến giá H1, tương quan cùng tháng và trễ một tháng B4, tương quan với các chỉ số bất ổn B6 và phần trực quan hóa H5.<br>**Tích hợp** · Tổng hợp kết quả Q1–Q5 và điều phối lệnh `bieu-do`. | 16 |
 
-Cả ba thành viên viết kiểm thử cho phần mình phụ trách. Dấu — đánh dấu MSSV chưa có trong hồ sơ nhóm.
+Cả nhóm xây dựng [24 kiểm thử](README.md#kiểm-thử) và đối chiếu kết quả với ba [notebook](README.md#chạy-notebook). Bản cập nhật B7 và H5 của Danh nằm trong commit `d41c7b8`.
 
-Số commit được tính bằng `git shortlog -sne --no-merges f08d10c`. Hai tài khoản `khoamvp` và `TADAAA` dùng chung email nên được tính cho Khoa.
+**Thống kê Git** · 105 commit tại `af08f5f` ngày 19/12/2026, đếm bằng `git shortlog -sne --no-merges af08f5f`. Hai tài khoản `khoamvp` (32) và `TADAAA` (5) dùng chung email nên được tính cho Khoa. Thống kê loại trừ các commit hợp nhất và thay đổi chưa commit.

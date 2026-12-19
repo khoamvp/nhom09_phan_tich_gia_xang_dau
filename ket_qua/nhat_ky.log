@@ -1,0 +1,612 @@
+2026-12-19 11:21:20,282 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 11:21:20,283 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ /home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data
+2026-12-19 11:21:20,283 - INFO - Đang nạp NapEIA(ten=eia, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/raw/eia)
+2026-12-19 11:21:20,345 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 11:21:20,345 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/raw/raw_pvoil_oilprice.csv)
+2026-12-19 11:21:20,350 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 11:21:20,350 - INFO - Đang nạp NapTyGia(ten=treasury, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/raw/usd_vnd.csv)
+2026-12-19 11:21:20,355 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 11:21:20,355 - INFO - Đang nạp NapGPR(ten=gpr, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/external/gpr_daily_recent.xls)
+2026-12-19 11:21:20,548 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 11:21:20,548 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/external/OxCGRT_compact_national_v1.csv)
+2026-12-19 11:21:21,645 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 11:21:21,645 - INFO - Đang nạp NapFRED(ten=vix, duong_dan=/home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/external/vix.csv)
+2026-12-19 11:21:21,649 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 11:21:22,383 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại /home/khoa/Downloads/nhom09_phan_tich_gia_xang_dau/data/interim/bang_tho.csv
+2026-12-19 11:21:22,383 - INFO - Hoàn thành nap: 236977 dòng, 2.10 giây
+2026-12-19 11:21:22,383 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 11:21:22,384 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 11:21:22,574 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 11:21:22,582 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 11:21:22,587 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 11:21:22,591 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 11:21:22,595 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 11:21:22,601 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 11:21:22,609 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 11:21:22,626 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 11:21:22,627 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 11:21:22,629 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 11:21:22,711 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 11:21:22,885 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 11:21:22,955 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 11:21:23,001 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 11:21:23,003 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 11:21:23,005 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 11:21:23,007 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 11:21:23,009 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 11:21:23,010 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 11:21:23,012 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 11:21:23,015 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 11:21:23,023 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 11:21:23,024 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 11:21:23,025 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 11:21:23,033 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 11:21:23,043 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 11:21:23,044 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 11:21:23,046 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 11:21:23,129 - INFO - OxCGRT có từ 185 đến 185 nước/ngày
+2026-12-19 11:21:23,156 - WARNING - Tháng cuối GPR chỉ có dữ liệu đến 2026-11-23
+2026-12-19 11:21:23,184 - INFO - ty_gia: 0/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - gpr: 37/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - gpr_thang: 22/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - stringency: 4518/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - stringency_thang: 4518/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - vix: 92/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,185 - INFO - vix_thang: 0/6940 dòng giá thiếu sau ghép, giữ NaN
+2026-12-19 11:21:23,445 - INFO - Số dòng bảng thô: 236977
+2026-12-19 11:21:23,445 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 11:21:23,446 - INFO - eia: vào 6302, ra 6302, loại 0 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,446 - INFO - gpr: vào 15302, ra 15302, loại 0 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,447 - INFO - oxcgrt: vào 202760, ra 202760, loại 0 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,447 - INFO - pvoil: vào 638, ra 638, loại 0 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,447 - INFO - treasury: vào 2338, ra 2338, loại 0 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,447 - INFO - vix: vào 9637, ra 9335, loại 302 do thiếu, sai kiểu hoặc trùng
+2026-12-19 11:21:23,447 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 11:21:23,447 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 11:21:23,447 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 11:21:23,447 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 11:21:23,452 - INFO - Hoàn thành lam-sach: 6940 dòng, 1.07 giây
+2026-12-19 11:21:23,478 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 11:21:23,837 - INFO - Phân tích: vào 6940 dòng, trong kỳ 6895, ngoài kỳ hoặc nguồn phụ 45. Giữ lịch sử trước kỳ cho mốc giá và lợi suất.
+2026-12-19 11:21:23,838 - INFO - Bảng mo_ta: 5 dòng kết quả
+2026-12-19 11:21:23,839 - INFO - Bảng bien_dong: 6 dòng kết quả
+2026-12-19 11:21:23,840 - INFO - Bảng ty_so: 20 dòng kết quả
+2026-12-19 11:21:23,841 - INFO - Bảng tuong_quan_gia: 2 dòng kết quả
+2026-12-19 11:21:23,842 - INFO - Bảng tuong_quan_boi_canh: 3 dòng kết quả
+2026-12-19 11:21:23,842 - INFO - Bảng bat_on: 12 dòng kết quả
+2026-12-19 11:21:23,843 - INFO - Hoàn thành phan-tich: 6 bảng, 0.36 giây
+2026-12-19 11:21:23,846 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 11:21:23,846 - INFO - Vẽ từ 6940 dòng giá, không loại thêm dòng
+2026-12-19 11:21:26,981 - INFO - Hoàn thành bieu-do: 5 hình, 3.13 giây
+2026-12-19 11:21:26,983 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
+2026-12-19 17:29:33,059 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 17:29:33,067 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 17:29:33,068 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 17:29:33,255 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 17:29:33,255 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 17:29:33,267 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 17:29:33,267 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 17:29:33,281 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 17:29:33,282 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 17:29:33,670 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 17:29:33,671 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 17:29:35,411 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 17:29:35,411 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 17:29:35,417 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 17:29:36,152 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 17:29:36,152 - INFO - Hoàn thành nap: 236977 phần tử, 3.09 giây
+2026-12-19 17:29:36,152 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 17:29:36,153 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 17:29:36,378 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:36,390 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 17:29:36,397 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 17:29:36,405 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 17:29:36,410 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 17:29:36,417 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 17:29:36,430 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:36,453 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 17:29:36,455 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:36,458 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 17:29:36,577 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:36,800 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 17:29:36,891 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:36,953 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 17:29:36,956 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:36,960 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 17:29:36,962 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 17:29:36,964 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 17:29:36,966 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 17:29:36,970 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 17:29:36,974 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:36,985 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 17:29:36,986 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:36,988 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 17:29:36,998 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 17:29:37,013 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 17:29:37,014 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:37,016 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 17:29:37,124 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:37,124 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:37,125 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:37,125 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:37,398 - INFO - Số dòng bảng thô: 236977
+2026-12-19 17:29:37,399 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 17:29:37,399 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 17:29:37,399 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 17:29:37,399 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 17:29:37,399 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 17:29:37,404 - INFO - Hoàn thành lam-sach: 6940 phần tử, 1.25 giây
+2026-12-19 17:29:37,405 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 17:29:38,232 - INFO - Hoàn thành phan-tich: 36 phần tử, 0.83 giây
+2026-12-19 17:29:38,232 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 17:29:42,611 - INFO - Hoàn thành bieu-do: 5 phần tử, 4.38 giây
+2026-12-19 17:29:42,843 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:42,854 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 17:29:42,861 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 17:29:42,868 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 17:29:42,873 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 17:29:42,880 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 17:29:42,893 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:42,915 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 17:29:42,917 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:42,920 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 17:29:43,031 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:43,244 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 17:29:43,334 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:43,402 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 17:29:43,406 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:43,410 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 17:29:43,414 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 17:29:43,416 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 17:29:43,418 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 17:29:43,421 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 17:29:43,425 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 17:29:43,442 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 17:29:43,443 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:43,444 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 17:29:43,457 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 17:29:43,474 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 17:29:43,476 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 17:29:43,478 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 17:29:43,629 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:43,629 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:43,629 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:43,630 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 17:29:43,697 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
+2026-12-19 20:34:00,522 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 20:34:00,523 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 20:34:00,523 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 20:34:00,611 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 20:34:00,611 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 20:34:00,622 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 20:34:00,622 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 20:34:00,629 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 20:34:00,629 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 20:34:00,892 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 20:34:00,892 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 20:34:02,169 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 20:34:02,169 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 20:34:02,174 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 20:34:03,104 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 20:34:03,104 - INFO - Hoàn thành nap: 236977 phần tử, 2.58 giây
+2026-12-19 20:34:03,104 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 20:34:03,104 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 20:34:03,311 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:34:03,319 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:34:03,324 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:34:03,328 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:34:03,332 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:34:03,339 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,351 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:34:03,373 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:34:03,374 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:34:03,377 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,461 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:34:03,634 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:34:03,701 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:34:03,744 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,746 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:34:03,749 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:34:03,751 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:34:03,752 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:34:03,754 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:34:03,756 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,759 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:34:03,767 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:34:03,767 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:34:03,768 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,775 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:34:03,785 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:34:03,786 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:34:03,788 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:34:03,860 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:34:03,860 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:34:03,860 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:34:03,860 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:34:04,056 - INFO - Số dòng bảng thô: 236977
+2026-12-19 20:34:04,056 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 20:34:04,056 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 20:34:04,056 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 20:34:04,056 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 20:34:04,056 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 20:34:04,060 - INFO - Hoàn thành lam-sach: 6940 phần tử, 0.96 giây
+2026-12-19 20:34:04,060 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 20:34:04,630 - INFO - Hoàn thành phan-tich: 36 phần tử, 0.57 giây
+2026-12-19 20:34:04,630 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 20:34:07,399 - ERROR - Không thể tạo heatmap tương quan giá: name 'ten' is not defined
+2026-12-19 20:38:10,737 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 20:38:10,737 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 20:38:10,737 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 20:38:10,792 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 20:38:10,792 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 20:38:10,798 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 20:38:10,798 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 20:38:10,805 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 20:38:10,805 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 20:38:11,026 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 20:38:11,026 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 20:38:12,092 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 20:38:12,092 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 20:38:12,098 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 20:38:12,952 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 20:38:12,952 - INFO - Hoàn thành nap: 236977 phần tử, 2.22 giây
+2026-12-19 20:38:12,952 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 20:38:12,952 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 20:38:13,156 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:13,170 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:38:13,176 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:38:13,182 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:38:13,186 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:38:13,192 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,204 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:13,223 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:38:13,225 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:13,228 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,327 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:13,513 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:38:13,582 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:13,628 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,631 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:13,633 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:38:13,635 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:38:13,637 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:38:13,640 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:38:13,643 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,647 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:13,656 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:38:13,657 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:13,658 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,668 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:38:13,680 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:38:13,681 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:13,683 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:38:13,833 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:13,834 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:13,834 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:13,834 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:14,215 - INFO - Số dòng bảng thô: 236977
+2026-12-19 20:38:14,215 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 20:38:14,215 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 20:38:14,215 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 20:38:14,215 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 20:38:14,215 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 20:38:14,221 - INFO - Hoàn thành lam-sach: 6940 phần tử, 1.27 giây
+2026-12-19 20:38:14,221 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 20:38:14,938 - INFO - Hoàn thành phan-tich: 36 phần tử, 0.72 giây
+2026-12-19 20:38:14,939 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 20:38:18,283 - INFO - Hoàn thành bieu-do: 5 phần tử, 3.34 giây
+2026-12-19 20:38:18,455 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:18,464 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:38:18,470 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:38:18,476 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:38:18,479 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:38:18,484 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:38:18,494 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:18,512 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:38:18,514 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:18,516 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:38:18,620 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:18,818 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:38:18,897 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:18,971 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:38:18,974 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:18,980 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:38:18,983 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:38:18,988 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:38:18,990 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:38:18,993 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:38:18,997 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:38:19,007 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:38:19,008 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:19,009 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:38:19,021 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:38:19,035 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:38:19,037 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:38:19,041 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:38:19,138 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:19,138 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:19,138 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:19,138 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:38:19,193 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
+2026-12-19 20:40:45,860 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 20:40:45,868 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 20:40:45,868 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 20:40:45,910 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 20:40:45,910 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 20:40:45,915 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 20:40:45,915 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 20:40:45,920 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 20:40:45,920 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 20:40:46,135 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 20:40:46,135 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 20:40:47,402 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 20:40:47,402 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 20:40:47,406 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 20:40:48,255 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 20:40:48,256 - INFO - Hoàn thành nap: 236977 phần tử, 2.40 giây
+2026-12-19 20:40:48,256 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 20:40:48,256 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 20:40:48,443 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:48,451 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:40:48,457 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:40:48,461 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:40:48,465 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:40:48,470 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:40:48,480 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:48,498 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:40:48,499 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:48,502 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:40:48,598 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:48,783 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:40:48,848 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:48,890 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:40:48,892 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:48,895 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:40:48,896 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:40:48,898 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:40:48,900 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:40:48,901 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:40:48,904 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:48,913 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:40:48,914 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:48,915 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:40:48,922 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:40:48,933 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:40:48,934 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:48,935 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:40:49,012 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:49,012 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:49,013 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:49,013 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:49,210 - INFO - Số dòng bảng thô: 236977
+2026-12-19 20:40:49,210 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 20:40:49,210 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 20:40:49,210 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 20:40:49,210 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 20:40:49,211 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 20:40:49,214 - INFO - Hoàn thành lam-sach: 6940 phần tử, 0.96 giây
+2026-12-19 20:40:49,215 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 20:40:49,802 - INFO - Hoàn thành phan-tich: 36 phần tử, 0.59 giây
+2026-12-19 20:40:49,802 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 20:40:53,209 - INFO - Hoàn thành bieu-do: 5 phần tử, 3.41 giây
+2026-12-19 20:40:53,418 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:53,428 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:40:53,435 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:40:53,441 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:40:53,444 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:40:53,450 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:40:53,460 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:53,475 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:40:53,477 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:53,479 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:40:53,575 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:53,763 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:40:53,835 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:53,902 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:40:53,906 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:53,912 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:40:53,915 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:40:53,918 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:40:53,922 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:40:53,926 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:40:53,931 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:40:53,948 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:40:53,950 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:53,952 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:40:53,968 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:40:53,992 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:40:53,994 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:40:53,997 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:40:54,171 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:54,171 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:54,172 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:54,172 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:40:54,269 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
+2026-12-19 20:56:27,157 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 20:56:27,158 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 20:56:27,158 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 20:56:27,248 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 20:56:27,248 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 20:56:27,255 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 20:56:27,255 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 20:56:27,261 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 20:56:27,261 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 20:56:27,442 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 20:56:27,442 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 20:56:28,528 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 20:56:28,528 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 20:56:28,536 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 20:56:29,312 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 20:56:29,312 - INFO - Hoàn thành nap: 236977 phần tử, 2.15 giây
+2026-12-19 20:56:29,313 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 20:56:29,313 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 20:56:29,496 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:29,506 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:56:29,514 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:56:29,519 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:56:29,522 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:56:29,527 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:56:29,536 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:29,552 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:56:29,553 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:29,555 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:56:29,644 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:29,822 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:56:29,888 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:29,935 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:56:29,937 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:29,940 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:56:29,942 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:56:29,943 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:56:29,945 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:56:29,947 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:56:29,950 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:29,958 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:56:29,959 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:29,960 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:56:29,967 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:56:29,977 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:56:29,978 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:29,980 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:56:30,053 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:30,054 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:30,054 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:30,054 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:30,255 - INFO - Số dòng bảng thô: 236977
+2026-12-19 20:56:30,255 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 20:56:30,255 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 20:56:30,255 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 20:56:30,255 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 20:56:30,255 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 20:56:30,259 - INFO - Hoàn thành lam-sach: 6940 phần tử, 0.95 giây
+2026-12-19 20:56:30,260 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 20:56:30,831 - INFO - Hoàn thành phan-tich: 36 phần tử, 0.57 giây
+2026-12-19 20:56:30,831 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 20:56:34,533 - INFO - Hoàn thành bieu-do: 5 phần tử, 3.70 giây
+2026-12-19 20:56:34,724 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:34,732 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 20:56:34,736 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 20:56:34,741 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 20:56:34,744 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 20:56:34,749 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 20:56:34,758 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:34,774 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 20:56:34,775 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:34,777 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 20:56:34,867 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:35,049 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 20:56:35,133 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:35,184 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 20:56:35,186 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:35,190 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 20:56:35,192 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 20:56:35,193 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 20:56:35,195 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 20:56:35,197 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 20:56:35,202 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 20:56:35,213 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 20:56:35,214 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:35,216 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 20:56:35,227 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 20:56:35,242 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 20:56:35,243 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 20:56:35,245 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 20:56:35,358 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:35,358 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:35,359 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:35,359 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 20:56:35,419 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
+2026-12-19 21:51:10,776 - INFO - Bắt đầu giai đoạn nap
+2026-12-19 21:51:10,776 - INFO - Bắt đầu giai đoạn nạp dữ liệu từ data
+2026-12-19 21:51:10,777 - INFO - Đang nạp NapEIA(ten=eia, tep=eia)
+2026-12-19 21:51:10,825 - INFO - Nguồn eia: 6302 dòng
+2026-12-19 21:51:10,825 - INFO - Đang nạp NapGiaVietNam(ten=pvoil, tep=raw_pvoil_oilprice.csv)
+2026-12-19 21:51:10,830 - INFO - Nguồn pvoil: 638 dòng
+2026-12-19 21:51:10,830 - INFO - Đang nạp NapTyGia(ten=treasury, tep=usd_vnd.csv)
+2026-12-19 21:51:10,837 - INFO - Nguồn treasury: 2338 dòng
+2026-12-19 21:51:10,837 - INFO - Đang nạp NapGPR(ten=gpr, tep=gpr_daily_recent.xls)
+2026-12-19 21:51:11,043 - INFO - Nguồn gpr: 15302 dòng
+2026-12-19 21:51:11,043 - INFO - Đang nạp NapOxCGRT(ten=oxcgrt, tep=OxCGRT_compact_national_v1.csv)
+2026-12-19 21:51:12,146 - INFO - Nguồn oxcgrt: 202760 dòng
+2026-12-19 21:51:12,146 - INFO - Đang nạp NapFRED(ten=vix, tep=vix.csv)
+2026-12-19 21:51:12,151 - INFO - Nguồn vix: 9637 dòng
+2026-12-19 21:51:12,835 - INFO - Hoàn thành giai đoạn nạp: 236977 dòng, đã lưu tại data/interim/bang_tho.csv
+2026-12-19 21:51:12,836 - INFO - Hoàn thành nap: 236977 phần tử, 2.06 giây
+2026-12-19 21:51:12,836 - INFO - Bắt đầu giai đoạn lam-sach
+2026-12-19 21:51:12,837 - INFO - Bắt đầu giai đoạn làm sạch
+2026-12-19 21:51:13,031 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:13,041 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 21:51:13,048 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 21:51:13,054 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 21:51:13,058 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 21:51:13,064 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,075 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:13,094 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 21:51:13,095 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:13,098 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,197 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:13,376 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 21:51:13,444 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:13,487 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,489 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:13,492 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 21:51:13,493 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 21:51:13,495 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 21:51:13,497 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 21:51:13,498 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,501 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:13,509 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 21:51:13,510 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:13,511 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,518 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 21:51:13,529 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 21:51:13,530 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:13,532 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 21:51:13,639 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:13,639 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:13,640 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:13,640 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:13,850 - INFO - Số dòng bảng thô: 236977
+2026-12-19 21:51:13,850 - INFO - Số dòng bảng sạch: 6940
+2026-12-19 21:51:13,850 - INFO - Số dòng bảng dầu thô: 2116
+2026-12-19 21:51:13,850 - INFO - Số dòng bảng thành phẩm: 4824
+2026-12-19 21:51:13,850 - INFO - Thống kê làm sạch: {'gia_tri_thieu': 302, 'ban_ghi_trung': 0, 'kieu_sai': 2338, 'danh_muc_chuan_hoa': 13880}
+2026-12-19 21:51:13,850 - INFO - Hoàn thành giai đoạn làm sạch
+2026-12-19 21:51:13,854 - INFO - Hoàn thành lam-sach: 6940 phần tử, 1.02 giây
+2026-12-19 21:51:13,854 - INFO - Bắt đầu giai đoạn phan-tich
+2026-12-19 21:51:14,685 - INFO - Hoàn thành phan-tich: 44 phần tử, 0.83 giây
+2026-12-19 21:51:14,686 - INFO - Bắt đầu giai đoạn bieu-do
+2026-12-19 21:51:18,217 - INFO - Hoàn thành bieu-do: 5 phần tử, 3.53 giây
+2026-12-19 21:51:18,520 - INFO - eia - xu_ly_thieu: vào 6302 dòng, ra 6302 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:18,534 - INFO - eia - chuyen_kieu: vào 6302 dòng, ra 6302 dòng, 0 ô sai kiểu
+2026-12-19 21:51:18,543 - INFO - eia - chuan_hoa chuoi: 3 nhãn gốc ['EER_EPD2DXL0_PF4_Y35NY_DPG', 'EER_EPMRU_PF4_Y35NY_DPG', 'RBRTE'] -> 3 mã chuẩn ['brent', 'diesel_us', 'gasoline_us'], 6302 ô đổi giá trị
+2026-12-19 21:51:18,549 - INFO - eia - chuan_hoa don_vi: 2 nhãn gốc ['$/BBL', '$/GAL'] -> 2 mã chuẩn ['usd_gallon', 'usd_thung'], 6302 ô đổi giá trị
+2026-12-19 21:51:18,556 - INFO - eia - chuan_hoa: 6302 dòng, 12604 ô danh mục đã sửa
+2026-12-19 21:51:18,566 - INFO - eia - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 6302 dòng, ra 6302 dòng, 0 bản sao đã loại
+2026-12-19 21:51:18,586 - INFO - gpr - xu_ly_thieu: vào 15302 dòng, ra 15302 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:18,620 - INFO - gpr - chuyen_kieu: vào 15302 dòng, ra 15302 dòng, 0 ô sai kiểu
+2026-12-19 21:51:18,622 - INFO - gpr - chuan_hoa: 15302 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:18,626 - INFO - gpr - bo_trung theo khóa ['ngay']: vào 15302 dòng, ra 15302 dòng, 0 bản sao đã loại
+2026-12-19 21:51:18,730 - INFO - oxcgrt - xu_ly_thieu: vào 202760 dòng, ra 202760 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:18,947 - INFO - oxcgrt - chuyen_kieu: vào 202760 dòng, ra 202760 dòng, 0 ô sai kiểu
+2026-12-19 21:51:19,020 - INFO - oxcgrt - chuan_hoa: 202760 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:19,067 - INFO - oxcgrt - bo_trung theo khóa ['ngay', 'khu_vuc']: vào 202760 dòng, ra 202760 dòng, 0 bản sao đã loại
+2026-12-19 21:51:19,069 - INFO - pvoil - xu_ly_thieu: vào 638 dòng, ra 638 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:19,072 - INFO - pvoil - chuyen_kieu: vào 638 dòng, ra 638 dòng, 0 ô sai kiểu
+2026-12-19 21:51:19,074 - INFO - pvoil - chuan_hoa chuoi: 2 nhãn gốc ['dau_do_0_05s_ii', 'xang_e5_ron_92_ii'] -> 2 mã chuẩn ['diesel_vn', 'e5_ron92'], 638 ô đổi giá trị
+2026-12-19 21:51:19,076 - INFO - pvoil - chuan_hoa don_vi: 1 nhãn gốc ['VND/lit'] -> 1 mã chuẩn ['vnd_lit'], 638 ô đổi giá trị
+2026-12-19 21:51:19,078 - INFO - pvoil - chuan_hoa: 638 dòng, 1276 ô danh mục đã sửa
+2026-12-19 21:51:19,080 - INFO - pvoil - bo_trung theo khóa ['ngay', 'ma_chuoi', 'nguon', 'khu_vuc']: vào 638 dòng, ra 638 dòng, 0 bản sao đã loại
+2026-12-19 21:51:19,083 - INFO - treasury - xu_ly_thieu: vào 2338 dòng, ra 2338 dòng, 0 ô thiếu gốc
+2026-12-19 21:51:19,092 - INFO - treasury - chuyen_kieu: vào 2338 dòng, ra 2338 dòng, 2338 ô sai kiểu
+2026-12-19 21:51:19,092 - INFO - treasury - chuan_hoa: 2338 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:19,093 - INFO - treasury - bo_trung theo khóa ['ngay_ty_gia']: vào 2338 dòng, ra 2338 dòng, 0 bản sao đã loại
+2026-12-19 21:51:19,101 - INFO - vix - xu_ly_thieu: vào 9637 dòng, ra 9335 dòng, 302 ô thiếu gốc
+2026-12-19 21:51:19,112 - INFO - vix - chuyen_kieu: vào 9335 dòng, ra 9335 dòng, 0 ô sai kiểu
+2026-12-19 21:51:19,113 - INFO - vix - chuan_hoa: 9335 dòng, 0 ô danh mục đã sửa
+2026-12-19 21:51:19,114 - INFO - vix - bo_trung theo khóa ['ngay']: vào 9335 dòng, ra 9335 dòng, 0 bản sao đã loại
+2026-12-19 21:51:19,202 - INFO - treasury - ghep: 0/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 0 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:19,202 - INFO - gpr - ghep: 37/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 37 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:19,203 - INFO - oxcgrt - ghep: 4518/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 4518 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:19,203 - INFO - vix - ghep: 92/6940 dòng giá không khớp khóa ngày (để NaN, không điền 0, không tính vào gia_tri_thieu gốc); 92 dòng thiếu giá trị tra cứu
+2026-12-19 21:51:19,271 - INFO - Đã lưu tóm tắt tại ket_qua/tom_tat.json
