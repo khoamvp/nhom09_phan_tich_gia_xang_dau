@@ -69,19 +69,32 @@ def test_ve_dien_bien_gia_bang_doc(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_ve_bieu_do_tao_png(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """ve_bieu_do tạo đủ 5 PNG đúng tên trong YAML, chỉ ghi trong thư mục được truyền;
-    H5 ghi đúng nhãn tỷ số VN/Mỹ."""
+    """Tự tạo thư mục và lưu đúng năm PNG theo tên trong YAML, bao gồm H4."""
     monkeypatch.chdir(tmp_path)
-    cac_hinh = ve_bieu_do(tao_bang_thang(CAU_HINH), tmp_path)
+    thu_muc = tmp_path / "hinh"
+    cac_hinh = ve_bieu_do(tao_bang_thang(CAU_HINH), thu_muc)
 
-    assert sorted(p.name for p in cac_hinh) == sorted(CAU_HINH["bieu_do"]["ten_tep"].values())
-    for duong_dan in cac_hinh:
-        assert duong_dan.parent == tmp_path
-        assert duong_dan.read_bytes()[:8] == DAU_TEP_PNG
-    assert len(list(tmp_path.iterdir())) == 5  # không ghi thêm tệp nào
+    mong_doi = {thu_muc / ten for ten in CAU_HINH["bieu_do"]["ten_tep"].values()}
+    assert len(cac_hinh) == len(mong_doi) == 5
+    assert set(tmp_path.iterdir()) == {thu_muc}
+    assert set(cac_hinh) == set(thu_muc.iterdir()) == mong_doi
+    for tep in cac_hinh:
+        assert tep.read_bytes().startswith(DAU_TEP_PNG)
 
-    # H5: đọc bảng b7 giả; ghi "VN/Mỹ bình thường -> cao" và không chia khi tháng cao khác nhau
-    thu_muc_h5 = tmp_path / "h5"
+
+def test_ve_bieu_do_du_lieu_rong(tmp_path: Path) -> None:
+    """Bảng rỗng -> DuLieuKhongHopLeError, không tạo hình nào."""
+    df_rong = pd.DataFrame(columns=CAU_HINH["schema"]["sach"])
+
+    with pytest.raises(DuLieuKhongHopLeError):
+        ve_bieu_do(df_rong, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ve_bat_on_bien_dong_gia_nhan_ty_so(tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """H5 lưu đúng tên tệp cấu hình; ghi VN/Mỹ bình thường -> cao, và không chia khi tháng
+    cao của hai nước khác nhau."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     cau_hinh["bieu_do"]["ten_tep"]["bat_on_cao"] = "bat_on_thu.png"
     cot = ["chi_so", "nhom_nhien_lieu", "nhom_thang", "so_thang_my", "so_thang_vn",
@@ -102,18 +115,9 @@ def test_ve_bieu_do_tao_png(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         return luu_hinh(fig, *args, **kwargs)
 
     monkeypatch.setattr(ve, "_luu_hinh", ghi_nhan)
-    tep = ve.ve_bat_on_bien_dong_gia(thu_muc_h5)
+    tep = ve.ve_bat_on_bien_dong_gia(tmp_path)
 
-    assert tep == thu_muc_h5 / "bat_on_thu.png"
+    assert tep == tmp_path / "bat_on_thu.png"
     assert tep.read_bytes()[:8] == DAU_TEP_PNG
     assert any("VN/Mỹ 0,57 → 0,64 ↑" in chu for chu in cac_chu)
     assert any("khác nhau" in chu for chu in cac_chu)
-
-
-def test_ve_bieu_do_du_lieu_rong(tmp_path: Path) -> None:
-    """Bảng rỗng -> DuLieuKhongHopLeError, không tạo hình nào."""
-    df_rong = pd.DataFrame(columns=CAU_HINH["schema"]["sach"])
-
-    with pytest.raises(DuLieuKhongHopLeError):
-        ve_bieu_do(df_rong, tmp_path)
-    assert list(tmp_path.iterdir()) == []

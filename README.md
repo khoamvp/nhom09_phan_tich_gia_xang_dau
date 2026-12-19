@@ -2,7 +2,7 @@
 
 # Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)
 
-![Python](https://img.shields.io/badge/Python-3.14-3776AB) ![Pandas](https://img.shields.io/badge/Pandas-3.1-150458) ![Tests](https://img.shields.io/badge/pytest-29%20passed-16835D)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB) ![Pandas](https://img.shields.io/badge/Pandas-3.1-150458) ![Tests](https://img.shields.io/badge/pytest-24%20passed-16835D)
 
 **Nhóm 09 · MTH10605 – Python cho Khoa học Dữ liệu**
 
@@ -12,9 +12,21 @@ Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng 
 |:---:|:---:|:---:|:---:|:---:|
 | 6 | 236.977 | 6.940 | 5 | 5 |
 
-**Kết quả nổi bật** · Trong 5 giai đoạn khảo sát, độ biến động Brent cao gấp **1,22–5,44 lần** giai đoạn đối chứng. Giá xăng và diesel Việt Nam thường thay đổi cùng chiều với giá Mỹ. Xét theo tháng, độ lớn thay đổi trung bình của giá Việt Nam bằng khoảng **59% mức của Mỹ với xăng** và **71% với diesel**.
+**Kết quả nổi bật**
+
+- Độ biến động Brent trong 5 sự kiện cao gấp **1,22–5,44 lần** giai đoạn đối chứng. COVID-19 có mức cao nhất.
+- Trên 98 tháng, mức thay đổi tuyệt đối trung bình của giá Việt Nam bằng **59% mức của Mỹ đối với xăng** và **71% đối với diesel**.
+- Khi so các tháng bất ổn cao với các tháng bình thường, tỷ số Việt Nam/Mỹ tăng với GPR và giảm với VIX ở cả hai nhiên liệu. Xem [bảng B7 và cách đọc H5](#tháng-bất-ổn-cao-và-tháng-bình-thường).
 
 [Chạy dự án](#cách-chạy) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
+
+**Thành viên nhóm 09**
+
+| MSSV | Họ và tên | Phần phụ trách |
+|---|---|---|
+| 24280078 | Phạm Minh Khoa | Cấu hình, điều phối xử lý dữ liệu, Q1–Q3 và H2–H3 |
+| 24280054 | Lưu Thành Danh | Giá PVOIL, làm sạch, Q4, H4. Bổ sung B7 và cập nhật H5. |
+| 24280057 | Lê Viết Khánh Đạt | Ghép dữ liệu, thống kê, Q5, H1 và H5 |
 
 **Mục lục**
 
@@ -34,7 +46,9 @@ flowchart TD
     S["6 nguồn dữ liệu · JSON, CSV, Excel"] --> N["Nạp dữ liệu"]
     N --> L["Làm sạch và hợp nhất"]
     L --> P["Phân tích Q1–Q5"]
-    P --> B["7 bảng phân tích và 5 biểu đồ"]
+    L --> A["A1 · Báo cáo làm sạch"]
+    P --> B["B1–B7 · 7 bảng phân tích"]
+    P --> H["H1–H5 · 5 biểu đồ"]
     N -.- N1["Notebook 1.0 · Khảo sát"]
     L -.- N2["Notebook 2.0 · Kiểm tra bảng sạch"]
     P -.- N3["Notebook 3.0 · Đối chiếu kết quả"]
@@ -94,7 +108,8 @@ flowchart TD
     F --> E["Mức tăng và giảm từ giá mốc"]
     F --> T["Thay đổi giá trung bình tháng"]
     E --> Q4["Q4 · Tỷ số Việt Nam/Mỹ"]
-    T --> Q5["Q5 · Tương quan và độ trễ"]
+    T --> Q5["Q5 · Cùng tháng và trễ một tháng"]
+    T --> U["Q5 · So sánh theo mức bất ổn"]
 ```
 
 Q1 đo **độ phân tán** của lợi suất. Q4 đo **mức tăng hoặc giảm lớn nhất** so với giá ngay trước sự kiện. Q5 đo **thay đổi giữa hai tháng liên tiếp**. Vì vậy, Brent biến động gấp 5,44 lần không đồng nghĩa giá Brent tăng 5,44 lần.
@@ -112,7 +127,7 @@ Q1 đo **độ phân tán** của lợi suất. Q4 đo **mức tăng hoặc gi�
 | [FRED](https://fred.stlouisfed.org/series/VIXCLS) | Chỉ số VIX | `external/vix.csv` |
 | [OxCGRT](https://github.com/OxCGRT/covid-policy-dataset) | Chính sách phòng dịch theo quốc gia | `external/OxCGRT_compact_national_v1.csv` |
 
-> **Sau khi clone**, chép `raw/` và `external/` từ bộ dữ liệu của nhóm vào `data/`. Git bỏ qua thư mục này. Bộ mẫu trong `tests/du_lieu_mau/` dùng riêng cho kiểm thử.
+> **Trước khi chạy phân tích**, kiểm tra các tệp trong bảng trên. Nếu thiếu, chép hai thư mục `raw/` và `external/` từ bộ dữ liệu của nhóm vào `data/`. Bạn có thể [chạy kiểm thử](#kiểm-thử) ngay với dữ liệu mẫu trong `tests/du_lieu_mau/`.
 
 ### Cấu trúc bảng thô
 
@@ -147,7 +162,7 @@ python chay.py --giai-doan tat-ca
 
 Trên Windows PowerShell, thay dòng kích hoạt bằng `.\.venv\Scripts\Activate.ps1`.
 
-Khi thấy `[xong] tat-ca`, mở `ket_qua/tom_tat.json` để xem tóm tắt hoặc `ket_qua/hinh/` để xem biểu đồ.
+Khi thấy `[xong] tat-ca`, mở `ket_qua/tom_tat.json` để xem **44 chỉ tiêu**. Thư mục `ket_qua/bang/` chứa **8 tệp CSV** gồm A1 và B1–B7. Thư mục `ket_qua/hinh/` chứa **5 hình PNG**. Xem [bảng tra cứu tệp](#tra-cứu-tệp-kết-quả) để tìm đúng kết quả cho từng câu hỏi.
 
 ### Chạy từng giai đoạn
 
@@ -180,7 +195,7 @@ Mở notebook trong JupyterLab hoặc VS Code có tiện ích Jupyter, chọn ke
 |---|---|
 | [1.0 · Khảo sát ban đầu](notebooks/1.0-khao-sat-ban-dau.ipynb) | Kiểm tra cấu trúc, kiểu dữ liệu và giá trị thiếu của 6 nguồn. |
 | [2.0 · Làm sạch và hợp nhất](notebooks/2.0-lam-sach-va-hop-nhat-du-lieu.ipynb) | Ghép các nguồn và đối chiếu bảng thu được với `lam_sach()`. |
-| [3.0 · Phân tích](notebooks/3.0-phan-tich.ipynb) | Tính từng chỉ số Q1–Q5 và kiểm tra kết quả của `PhanTichGia`. |
+| [3.0 · Phân tích](notebooks/3.0-phan-tich.ipynb) | Đối chiếu Q1–Q5 với `PhanTichGia`. Mục Q5.4–Q5.5 trình bày cách lập B7 và kiểm tra kết quả dùng cho H5. |
 
 **Cách đối chiếu với mã nguồn**
 
@@ -229,9 +244,9 @@ nhom09_phan_tich_gia_xang_dau/
 ├── tests/                 # Kiểm thử và dữ liệu mẫu
 ├── tai_lieu/              # Từ điển dữ liệu
 └── ket_qua/
-    ├── bang/              # Nhật ký làm sạch A1 và các bảng B1–B7
+    ├── bang/              # 8 CSV gồm A1 và B1–B7
     ├── hinh/              # Biểu đồ H1–H5 dạng PNG
-    ├── tom_tat.json       # Kết quả tổng hợp
+    ├── tom_tat.json       # 44 chỉ tiêu Q1–Q5 và đường dẫn đầu ra
     └── nhat_ky.log        # Nhật ký thực thi
 ```
 
@@ -329,11 +344,12 @@ print(tong_hop(sach, ["ma_chuoi", "nguon"]))
 
 ket_qua = tra_loi_cau_hoi(sach)
 print(round(ket_qua["q1_so_lan_covid_2020"], 2))
+print(round(ket_qua["q5_vn_my_gpr_cao_xang"], 2))
 hinh = ve_bieu_do(sach, Path("ket_qua/hinh"))
 print(len(hinh))
 ```
 
-Với bộ dữ liệu của nhóm, kích thước hai bảng là `(236977, 7)` và `(6940, 22)`. Hai lệnh `print` cuối trả về `5.44` và `5`. Hàm `ve_bieu_do` ghi tệp PNG vào thư mục được truyền vào.
+Với bộ dữ liệu của nhóm, kích thước hai bảng là `(236977, 7)` và `(6940, 22)`. Ba lệnh `print` cuối trả về `5.44` (Brent trong giai đoạn COVID-19 so với đối chứng), `0.64` (tỷ số biến động xăng Việt Nam/Mỹ ở tháng GPR cao) và `5` (số hình). Hàm `ve_bieu_do` ghi tệp PNG vào thư mục được truyền vào.
 
 ---
 
@@ -526,6 +542,12 @@ Trong **8/10** trường hợp, mức thay đổi ở Việt Nam nhỏ hơn Mỹ
 
 ### Q5 · Tương quan giá theo tháng và các chỉ số bất ổn
 
+| Cần tìm hiểu | Cách tính | Kết quả |
+|---|---|---|
+| Hai thị trường tăng, giảm cùng chiều đến đâu? | Tương quan của phần trăm thay đổi giá, cùng tháng và trễ một tháng | B4 |
+| Giá biến động mạnh hơn khi chỉ số bất ổn cao hơn không? | Tương quan giữa độ lớn thay đổi giá và từng chỉ số | B6 |
+| Mức biến động khác nhau thế nào giữa hai nhóm tháng? | So sánh trung bình của mức thay đổi tuyệt đối theo nhóm và tính tỷ số Việt Nam/Mỹ | B7 và H5 |
+
 #### So sánh cùng tháng và trễ một tháng
 
 `gia_trung_binh_thang()` lấy trung bình các phiên giao dịch Mỹ. Với Việt Nam, chương trình giữ giá công bố gần nhất cho từng ngày đến kỳ điều chỉnh kế tiếp rồi mới lấy trung bình. Ví dụ, một mức giá áp dụng 20 ngày có trọng số gấp đôi mức giá áp dụng 10 ngày.
@@ -554,7 +576,13 @@ Xét trên 98 tháng, mức thay đổi tuyệt đối trung bình ở Việt Na
 
 #### Tháng bất ổn cao và tháng bình thường
 
-Hệ số tương quan chưa trả lời trực tiếp câu "khi bất ổn tăng cao". `so_sanh_thang_bat_on_cao()` chia các tháng thành hai nhóm: **tháng bất ổn cao** là tháng có chỉ số lớn hơn phân vị 75 (`phan_vi_bat_on` trong YAML) của chính chỉ số đó, các tháng còn lại là **tháng bình thường**. Với mỗi nhóm, chương trình lấy trung bình thay đổi tuyệt đối mỗi tháng của Mỹ và Việt Nam rồi chia Việt Nam cho Mỹ. Nhóm ít hơn 6 tháng (`min_thang_nhom`) được ghi là không đủ dữ liệu.
+Bảng B7 có **12 dòng** ứng với 3 chỉ số × 2 nhóm nhiên liệu × 2 nhóm tháng. Phương thức `so_sanh_thang_bat_on_cao()` dùng hai tham số trong [cau_hinh.yaml](cau_hinh.yaml).
+
+1. **Chia nhóm** · Với từng chỉ số, các tháng vượt phân vị 75 (`phan_vi_bat_on: 0.75`) thuộc nhóm cao. Các tháng còn lại có đủ dữ liệu thuộc nhóm bình thường.
+2. **Kiểm tra số tháng** · Mỗi thị trường cần ít nhất 6 tháng trong nhóm (`min_thang_nhom: 6`). Nếu thiếu, B7 ghi `khong_du_du_lieu` và để trống các giá trị tính toán.
+3. **Tính tỷ số** · Lấy trung bình mức thay đổi tuyệt đối của giá Việt Nam chia cho trung bình tương ứng của Mỹ. Chỉ tính khi hai thị trường có cùng tập tháng và mẫu số lớn hơn 0.
+
+**Cách đọc H5** · Ba phần của hình lần lượt ứng với GPR, VIX và OxCGRT. Với từng nhiên liệu, hai cột xanh biểu diễn Mỹ, hai cột cam biểu diễn Việt Nam. Màu nhạt chỉ tháng bình thường, màu đậm chỉ tháng bất ổn cao. Mũi tên phía trên các cột cho biết tỷ số Việt Nam/Mỹ thay đổi theo hướng nào.
 
 | Chỉ số | Nhiên liệu | Mỹ · bình thường → cao | Việt Nam · bình thường → cao | VN/Mỹ · bình thường → cao |
 |---|---|---:|---:|---:|
@@ -565,9 +593,9 @@ Hệ số tương quan chưa trả lời trực tiếp câu "khi bất ổn tăn
 | OxCGRT · 9/36 tháng cao | Xăng | 9,34% → 17,81% | 6,42% → 5,35% | — |
 | OxCGRT | Diesel | 10,27% → 12,10% | 6,58% → 5,64% | — |
 
-- **Bất ổn địa chính trị (GPR)** · Ở tháng GPR cao, tỷ số Việt Nam/Mỹ tăng ở cả hai nhiên liệu. Giá Việt Nam phản ánh biến động giá thế giới nhiều hơn so với tháng bình thường.
-- **Bất ổn tài chính (VIX)** · Ở tháng VIX cao, giá Mỹ biến động mạnh gấp khoảng 2,4 lần tháng bình thường, còn tỷ số Việt Nam/Mỹ giảm. Mức tăng biến động của giá Việt Nam nhỏ hơn Mỹ.
-- **Mức phong tỏa (OxCGRT)** · Mỗi nước dùng chỉ số của chính mình nên tháng phong tỏa cao khác nhau (Mỹ chủ yếu 2020, Việt Nam chủ yếu 05–09/2021). Vì không cùng tập tháng, chương trình không chia Việt Nam cho Mỹ (`thang_cao_khac_nhau`). Ở Mỹ, tháng phong tỏa cao có biến động lớn hơn; ở Việt Nam thì không.
+- **GPR** · Trong 25 tháng GPR cao, xăng Việt Nam biến động trung bình 6,62% và xăng Mỹ 10,30%. Tỷ số tương ứng là **0,64**, cao hơn mức **0,57** của 73 tháng bình thường.
+- **VIX** · Mức biến động của xăng tăng ở cả hai nước, nhưng tăng nhanh hơn tại Mỹ. Vì vậy, tỷ số Việt Nam/Mỹ giảm từ **0,63 xuống 0,55**. Diesel cũng có xu hướng này.
+- **OxCGRT** · Cả hai nước đều có 9 tháng thuộc nhóm cao, nhưng các tháng cụ thể khác nhau. B7 ghi `thang_cao_khac_nhau` và H5 không hiển thị tỷ số cho hai nhóm tháng này.
 
 ### Giới hạn của phân tích
 
@@ -598,7 +626,9 @@ Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_s
 
 ## Môi trường
 
-[requirements.txt](requirements.txt) ghim phiên bản thư viện cho Python 3.14. Kết quả cuối trong `ket_qua/` được tạo bằng **Python 3.14.4 trên Ubuntu 26.04.1 LTS**. Kiểm thử cũng đã chạy đạt trên Python 3.14.7, Windows 11.
+[requirements.txt](requirements.txt) ghim thư viện theo Python 3.14. Nhóm ghi nhận môi trường chạy Python 3.14.4 trên Ubuntu 26.04.1 LTS và môi trường kiểm thử Python 3.14.7 trên Windows 11.
+
+Nhóm đã đối chiếu 8 bảng CSV, 5 hình PNG và 44 chỉ tiêu khi chạy lại bằng **Python 3.12.3 trên Ubuntu 24.04.5 LTS**. Khi đối chiếu các lần chạy, xem trường `phien_ban_python` trong `ket_qua/tom_tat.json`.
 
 | Nhóm | Thư viện | Công việc |
 |---|---|---|
@@ -611,17 +641,32 @@ Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_s
 ### Kiểm thử
 
 ```bash
-python -m pytest -q
+pytest -q
 ```
 
-Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **21/21 kiểm thử đạt**.
+Chạy lệnh trên từ thư mục gốc. Bộ kiểm thử chỉ dùng [dữ liệu mẫu](tests/du_lieu_mau/), không cần mạng hoặc thư mục `data/`. Kết quả lần kiểm tra gần nhất là **24/24 kiểm thử đạt**.
 
 | Tệp | Số kiểm thử | Nội dung tiêu biểu |
 |---|---:|---|
-| [test_nap.py](tests/test_nap.py) | 3 | Đủ 6 nguồn và giữ ký hiệu thiếu gốc, tệp thiếu, cột thiếu |
-| [test_lam_sach.py](tests/test_lam_sach.py) | 7 | 3 ca biên, kiểm thử bất biến trên [bang_tho_loi.csv](tests/du_lieu_mau/bang_tho_loi.csv), không sửa đầu vào, tái lập, tránh tỷ giá tương lai, ghép không nhân dòng |
-| [test_phan_tich.py](tests/test_phan_tich.py) | 8 | Đối chiếu phép tính thủ công, cực trị, tương quan, mẫu số bằng 0 và nhóm tháng bất ổn cao |
-| [test_bieu_do.py](tests/test_bieu_do.py) | 3 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và nhãn tỷ số H5 |
+| [test_nap.py](tests/test_nap.py) | 3 | Tệp thiếu, cột thiếu và ký hiệu thiếu của VIX |
+| [test_lam_sach.py](tests/test_lam_sach.py) | 7 | Ba ca biên, ghép bảng, tỷ giá và thống kê lỗi |
+| [test_phan_tich.py](tests/test_phan_tich.py) | 10 | Đối chiếu phép tính thủ công, cực trị, tương quan, mẫu số bằng 0 và nhóm tháng bất ổn cao |
+| [test_bieu_do.py](tests/test_bieu_do.py) | 4 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và nhãn tỷ số H5 |
+
+**Đối chiếu mục 5.5** · Sáu hàm công khai có 16 kiểm thử trực tiếp. Tám kiểm thử còn lại kiểm tra các phương thức phân tích và biểu đồ, gồm 3 ca B7 và 1 ca H5.
+
+| Hàm công khai | Số ca | Ca thường và ca biên tiêu biểu |
+|---|---:|---|
+| `nap_du_lieu` | 3 | Nạp đủ sáu nguồn, thiếu tệp, thiếu cột bắt buộc |
+| `lam_sach` | 5 | Quy đổi và ghép bảng, bảng rỗng, thiếu cột, cột toàn giá trị thiếu |
+| `thong_ke_lam_sach` | 2 | Đối chiếu tính tay và đếm ký hiệu thiếu của VIX |
+| `tong_hop` | 2 | Thống kê theo nhóm và cột nhóm không tồn tại |
+| `tra_loi_cau_hoi` | 2 | Kiểm tra kết quả Q5 và đầu vào rỗng |
+| `ve_bieu_do` | 2 | Xuất đủ 5 PNG theo YAML và xử lý bảng rỗng |
+
+Ba ca biên bắt buộc của `lam_sach` đều dùng `pytest.raises` để kiểm tra đúng loại ngoại lệ. Tất cả 13 tệp trong `tests/du_lieu_mau/` đều nhỏ hơn 100 KB.
+
+Kiểm thử bất biến `test_thong_ke_lam_sach_tinh_tay` đối chiếu kết quả với đáp án tính tay trên [tệp mẫu 13 dòng](tests/du_lieu_mau/bang_tho_loi.csv). Tệp này có 1 ô thiếu, 1 dòng trùng, 2 ô sai kiểu và 10 ô cần chuẩn hóa.
 
 Để kiểm tra riêng một mô-đun, dùng `python -m pytest tests/test_phan_tich.py -q`. Khi chạy với dữ liệu đầy đủ, đối chiếu thêm số dòng trong `tom_tat.json`, 8 tệp CSV và 5 hình PNG với [bảng đầu ra](#tra-cứu-tệp-kết-quả).
 
@@ -631,7 +676,7 @@ Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độ
 |---|---|
 | Báo thiếu tệp khi chạy `nap` | Đối chiếu 6 đường dẫn trong [nguồn dữ liệu](#nguồn-dữ-liệu), đặc biệt các tệp `page_*.json`. |
 | Không đọc được `bang_tho.csv` hoặc `gia_xang_dau.csv` | Chạy lại `nap` rồi `lam-sach`, hoặc chạy `tat-ca` để tạo lại các bảng. |
-| Báo thiếu `gasoline_us` hoặc `diesel_us` | Kiểm tra bộ EIA có đủ 3 chuỗi. Dữ liệu mẫu trong `tests/` thiếu hai chuỗi giá Mỹ để chạy toàn bộ Q5. |
+| Báo thiếu `gasoline_us` hoặc `diesel_us` | Kiểm tra bộ EIA có đủ 3 chuỗi. Bộ mẫu trong `tests/` có cả 3 chuỗi nhưng chỉ dùng cho kiểm thử. Để tái tạo Q5, dùng bộ dữ liệu đầy đủ. |
 | Notebook không tìm thấy mô-đun | Mở từ thư mục gốc hoặc `notebooks/`, chọn kernel của `.venv` và chạy lại ô thiết lập đầu tiên. |
 | Kết quả cũ sau khi sửa cấu hình | Chạy `tat-ca` và kiểm tra thời điểm ghi trong `ket_qua/nhat_ky.log`. |
 

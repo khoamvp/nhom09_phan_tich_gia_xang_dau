@@ -117,8 +117,7 @@ def test_tuong_quan_boi_canh_bo_covid() -> None:
 # =====================================================================================
 
 def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
-    """Mỹ chỉ tăng (giảm = 0) -> dòng giảm không chia cho 0, ghi mau_so_bang_0;
-    tinh_cuc_tri khớp số tính tay."""
+    """Mỹ chỉ tăng (giảm = 0) -> dòng giảm không chia cho 0, ghi mau_so_bang_0."""
     ten, khoang = next(iter(CAU_HINH["su_kien"].items()))
     bat_dau = pd.Timestamp(khoang["bat_dau"])
     ngay_1 = bat_dau + pd.Timedelta(days=1)
@@ -135,8 +134,21 @@ def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
     cac_dong.append(tao_dong(CAU_HINH, ngay_1, "e5_ron92", 20600.0))
     cac_dong.append(tao_dong(CAU_HINH, ngay_2, "e5_ron92", 19000.0))
 
-    b3 = PhanTichGia(BangGia(pd.DataFrame(cac_dong), CAU_HINH), CAU_HINH).tinh_ty_so_bien_dong()
+    df = pd.DataFrame(cac_dong)
+    phan_tich = PhanTichGia(BangGia(df, CAU_HINH), CAU_HINH)
+    with pytest.raises(ThieuCotError, match="gia_so_sanh"):
+        phan_tich.tinh_cuc_tri(df)
+
+    b3 = phan_tich.tinh_ty_so_bien_dong()
     dong = b3[b3["su_kien"] == ten].set_index("huong")
+
+    # Đối chiếu cực trị, giá mốc và ngày đạt cực trị với kết quả tính tay.
+    assert dong.loc["tang", "gia_moc_my"] == pytest.approx(100.0)
+    assert dong.loc["tang", "muc_my_pct"] == pytest.approx(3.0)
+    assert dong.loc["tang", "ngay_cuc_tri_my"] == ngay_2
+    assert dong.loc["tang", "muc_vn_pct"] == pytest.approx(3.0)
+    assert dong.loc["giam", "muc_vn_pct"] == pytest.approx(5.0)
+    assert dong.loc["giam", "ngay_cuc_tri_vn"] == ngay_2
 
     # Hướng tăng: Mỹ 3%, VN 3% -> tỷ số 1
     assert dong.loc["tang", "ty_so"] == pytest.approx(1.0)
@@ -145,26 +157,6 @@ def test_tinh_ty_so_bien_dong_mau_so_bang_0() -> None:
     assert pd.isna(dong.loc["giam", "ty_so"])
     assert dong.loc["giam", "trang_thai"] == "mau_so_bang_0"
     assert not np.isinf(b3["ty_so"]).any()
-
-    # tinh_cuc_tri (tính tay): mốc 100, trong sự kiện có 110, 80, 100 -> tăng 10%, giảm 20%
-    ngay = [bat_dau - pd.Timedelta(days=1)] + [bat_dau + pd.Timedelta(days=i) for i in range(3)]
-    df = pd.DataFrame({
-        "ngay": ngay,
-        "ma_chuoi": "gasoline_us",
-        "nhom_nhien_lieu": "xang",
-        "thi_truong": "my",
-        "gia_so_sanh": [100.0, 110.0, 80.0, 100.0],
-    })
-    cuc_tri = PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df)
-    dong = cuc_tri[cuc_tri["su_kien"] == ten].set_index("huong")
-    assert dong.loc["tang", "gia_moc"] == 100.0
-    assert dong.loc["tang", "muc_pct"] == pytest.approx(10.0)
-    assert dong.loc["giam", "muc_pct"] == pytest.approx(20.0)
-    assert dong.loc["giam", "ngay_cuc_tri"] == ngay[2]
-
-    # Ca biên: thiếu cột gia_so_sanh -> ThieuCotError
-    with pytest.raises(ThieuCotError):
-        PhanTichGia(None, CAU_HINH).tinh_cuc_tri(df.drop(columns=["gia_so_sanh"]))
 
 
 # =====================================================================================
@@ -198,8 +190,7 @@ def test_tong_hop_thieu_cot() -> None:
 
 
 def test_so_sanh_thang_bat_on_cao_tinh_tay() -> None:
-    """b7: trung bình |% thay đổi| ở tháng GPR cao / bình thường và tỷ số VN / Mỹ khớp tính tay;
-    nhóm quá ít tháng cho NaN; phân vị sai báo lỗi."""
+    """b7: trung bình |% thay đổi| ở tháng GPR cao / bình thường và tỷ số VN / Mỹ khớp tính tay."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     cau_hinh["phan_tich"]["min_thang_nhom"] = 2  # dữ liệu mẫu chỉ có 14 tháng thay đổi
     b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
@@ -221,27 +212,40 @@ def test_so_sanh_thang_bat_on_cao_tinh_tay() -> None:
         vn[~cao].mean() / my[~cao].mean()
     )
 
-    # Ca biên: nhóm tháng ít hơn min_thang_nhom -> không đủ dữ liệu, giá trị NaN (không 0)
+
+def test_so_sanh_thang_bat_on_cao_it_thang() -> None:
+    """Nhóm tháng ít hơn min_thang_nhom -> trạng thái không đủ dữ liệu, giá trị NaN (không 0)."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     cau_hinh["phan_tich"]["min_thang_nhom"] = 100
     b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
                      cau_hinh).so_sanh_thang_bat_on_cao()
+
     assert (b7["trang_thai"] == "khong_du_du_lieu").all()
     assert b7[["bien_dong_my_pct", "bien_dong_vn_pct", "ty_so_vn_my"]].isna().all().all()
 
-    # Ca biên: phan_vi_bat_on ngoài khoảng (0, 1) -> DuLieuKhongHopLeError
+
+def test_so_sanh_thang_bat_on_cao_phan_vi_sai() -> None:
+    """phan_vi_bat_on ngoài khoảng (0, 1) -> DuLieuKhongHopLeError."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
     cau_hinh["phan_tich"]["phan_vi_bat_on"] = 75
+    phan_tich = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh), cau_hinh)
+
     with pytest.raises(DuLieuKhongHopLeError):
-        PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
-                    cau_hinh).so_sanh_thang_bat_on_cao()
-
-
+        phan_tich.so_sanh_thang_bat_on_cao()
 
 
 def test_tra_loi_cau_hoi_hop_le() -> None:
-    """Dict chỉ gồm số, chuỗi hoặc None (không NaN, không vô cực); chạy lại cho cùng kết quả;
-    Pearson Mỹ - VN của tuong_quan_gia khớp tính tay."""
+    """Kiểm tra kết quả tổng hợp, tính lặp lại và hai hệ số tương quan giá xăng Q5."""
     df = tao_bang_thang(CAU_HINH)
     ket_qua = tra_loi_cau_hoi(df)
+
+    # Tính độc lập từ 15 mức giá tháng, so cùng tháng và trễ một tháng.
+    my = phan_tram_thay_doi(GIA_XANG_MY)
+    vn = phan_tram_thay_doi(GIA_XANG_VN)
+    assert ket_qua["q5_gasoline_us_e5_ron92_pearson_r"] == pytest.approx(my.corr(vn))
+    assert ket_qua["q5_gasoline_us_e5_ron92_pearson_tre_1_thang"] == pytest.approx(
+        my.shift(1).corr(vn)
+    )
 
     so_chi_tieu_so = 0
     for gia_tri in ket_qua.values():
@@ -251,15 +255,6 @@ def test_tra_loi_cau_hoi_hop_le() -> None:
             so_chi_tieu_so = so_chi_tieu_so + 1
     assert so_chi_tieu_so >= 3  # đề bài: ít nhất 3 chỉ tiêu số
     assert tra_loi_cau_hoi(df) == ket_qua
-
-    # tuong_quan_gia: Pearson % thay đổi Mỹ - VN cùng tháng và trễ 1 tháng khớp tính tay
-    b4 = PhanTichGia(BangGia(df, CAU_HINH), CAU_HINH).tuong_quan_gia()
-    my = phan_tram_thay_doi(GIA_XANG_MY)
-    vn = phan_tram_thay_doi(GIA_XANG_VN)
-    xang = b4[b4["chuoi_my"] == "gasoline_us"].iloc[0]
-    assert xang["so_cap_thang"] == 14  # 15 tháng -> 14 lần thay đổi
-    assert xang["pearson_r"] == pytest.approx(my.corr(vn))
-    assert xang["pearson_tre_1_thang"] == pytest.approx(my.shift(1).corr(vn))
 
 
 def test_tra_loi_cau_hoi_bang_rong() -> None:
