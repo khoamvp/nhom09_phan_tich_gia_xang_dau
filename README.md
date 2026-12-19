@@ -1,985 +1,619 @@
+<a name="dau-trang"></a>
+
 # Phân tích biến động giá dầu thô và giá xăng dầu thành phẩm (2018–2026)
 
-![Python](https://img.shields.io/badge/Python-3.14-blue) ![Pandas](https://img.shields.io/badge/Data-Pandas-150458) ![NumPy](https://img.shields.io/badge/Analysis-NumPy-013243) ![Tests](https://img.shields.io/badge/pytest-23%20passed-brightgreen) ![Status](https://img.shields.io/badge/Status-Final-success)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB) ![Pandas](https://img.shields.io/badge/Pandas-3.1-150458) ![Tests](https://img.shields.io/badge/pytest-29%20passed-16835D)
 
-Đồ án cuối kỳ **MTH10605 – Python cho Khoa học Dữ liệu**, nhóm 09. Dự án xây dựng pipeline nạp, làm sạch, hợp nhất, phân tích và trực quan hóa giá dầu thô Brent, giá xăng/diesel giao ngay tại New York Harbor và giá bán lẻ xăng/diesel tại Việt Nam qua các cú sốc kinh tế – địa chính trị.
+**Nhóm 09 · MTH10605 – Python cho Khoa học Dữ liệu**
 
-| 6 bộ dữ liệu | 236.985 dòng thô | 6.940 dòng giá sạch | 5 sự kiện | 3 chỉ số bối cảnh | 5 câu hỏi nhỏ |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| JSON, CSV, Excel | 7 cột chung | 5 loại giá, 22 cột | 2020, 2022, 2023, 2025, 2026 | GPR, VIX, OxCGRT | Q1–Q5 |
+Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng và diesel giao ngay tại New York Harbor (Mỹ) và giá bán lẻ E5 RON92, diesel 0,05S tại Việt Nam.
 
-> Mô tả chi tiết từng cột dữ liệu ở [`tai_lieu/tu_dien_du_lieu.md`](tai_lieu/tu_dien_du_lieu.md). Mọi con số trong README lấy từ lần chạy `python chay.py --giai-doan tat-ca` và trùng với `ket_qua/tom_tat.json`.
+| Nguồn dữ liệu | Dòng thô | Dòng giá sạch | Chuỗi giá | Sự kiện |
+|:---:|:---:|:---:|:---:|:---:|
+| 6 | 236.977 | 6.940 | 5 | 5 |
+
+**Kết quả nổi bật** · Trong 5 giai đoạn khảo sát, độ biến động Brent cao gấp **1,22–5,44 lần** giai đoạn đối chứng. Giá xăng và diesel Việt Nam thường thay đổi cùng chiều với giá Mỹ. Xét theo tháng, độ lớn thay đổi trung bình của giá Việt Nam bằng khoảng **59% mức của Mỹ với xăng** và **71% với diesel**.
+
+[Chạy dự án](#cách-chạy) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
 
 **Mục lục**
 
-- [Cau hoi phan tich](#cau-hoi-phan-tich)
-  - [1. Mục tiêu và phạm vi](#cau-hoi-phan-tich-01)
-  - [2. Đối tượng nghiên cứu](#cau-hoi-phan-tich-02)
-  - [3. Các cửa sổ sự kiện](#cau-hoi-phan-tich-03)
-- [Nguon du lieu](#nguon-du-lieu)
-  - [1. Danh sách nguồn và cách lấy](#nguon-du-lieu-01)
-  - [2. Thu thập EIA và PVOIL](#nguon-du-lieu-02)
-  - [3. Cấu trúc sáu bảng đầu vào](#nguon-du-lieu-03)
-  - [4. Kiểm tra năm điều kiện dữ liệu](#nguon-du-lieu-04)
-- [Cach chay](#cach-chay)
-  - [1. Chuẩn bị môi trường và dữ liệu](#cach-chay-01)
-  - [2. Chạy pipeline và kiểm thử](#cach-chay-02)
-  - [3. Notebook khảo sát](#cach-chay-03)
-- [Cau truc thu muc](#cau-truc-thu-muc)
-  - [1. Kiến trúc xử lý tổng thể](#cau-truc-thu-muc-01)
-  - [2. Cây thư mục](#cau-truc-thu-muc-02)
-  - [3. Điểm vào chay.py](#cau-truc-thu-muc-03)
-- [Danh sach lop](#danh-sach-lop)
-  - [1. Bảng lớp](#danh-sach-lop-01)
-  - [2. Phương thức chính của từng lớp](#danh-sach-lop-02)
-  - [3. Kỹ thuật OOP theo mục 5.1](#danh-sach-lop-03)
-  - [4. Sáu hàm công khai](#danh-sach-lop-04)
-- [Quyet dinh lam sach du lieu](#quyet-dinh-lam-sach-du-lieu)
-  - [1. Bảng khuyết tật và cách xử lý](#quyet-dinh-lam-sach-du-lieu-01)
-  - [2. Thứ tự làm sạch từng nguồn](#quyet-dinh-lam-sach-du-lieu-02)
-  - [3. Hợp nhất: concat trước, merge sau](#quyet-dinh-lam-sach-du-lieu-03)
-  - [4. Quy đổi đơn vị và phân loại](#quyet-dinh-lam-sach-du-lieu-04)
-  - [5. Schema sạch và ba file đầu ra](#quyet-dinh-lam-sach-du-lieu-05)
-- [Ket qua chinh](#ket-qua-chinh)
-  - [Q1. Brent biến động gấp bao nhiêu lần trong từng sự kiện](#ket-qua-chinh-01)
-  - [Q2 và Q3. Biến động Brent có đi kèm GPR, VIX và OxCGRT cao không](#ket-qua-chinh-02)
-  - [Q4. Giá Việt Nam tăng giảm bằng bao nhiêu phần giá Mỹ trong từng sự kiện](#ket-qua-chinh-03)
-  - [Q5. Giá Việt Nam đi cùng chiều Mỹ và phản ứng với bất ổn thế nào theo tháng](#ket-qua-chinh-04)
-  - [Trả lời câu hỏi chính](#ket-qua-chinh-05)
-  - [Giới hạn của kết quả](#ket-qua-chinh-06)
-  - [Bảng kết quả, biểu đồ và tom_tat.json](#ket-qua-chinh-07)
-- [Moi truong](#moi-truong)
-  - [1. Phiên bản và thư viện](#moi-truong-01)
-  - [2. Kiểm thử](#moi-truong-02)
-  - [3. Kiểm tra tái lập](#moi-truong-03)
+1. [Câu hỏi phân tích](#câu-hỏi-phân-tích) · [Phạm vi và sự kiện](#phạm-vi-và-sự-kiện)
+2. [Nguồn dữ liệu](#nguồn-dữ-liệu) · [Cấu trúc bảng thô](#cấu-trúc-bảng-thô)
+3. [Cách chạy](#cách-chạy) · [Từng giai đoạn](#chạy-từng-giai-đoạn) · [Notebook](#chạy-notebook)
+4. [Cấu trúc thư mục](#cấu-trúc-thư-mục) · [Luồng đọc và ghi tệp](#luồng-đọc-và-ghi-tệp)
+5. [Danh sách lớp](#danh-sách-lớp) · [Ví dụ dùng Python](#ví-dụ-dùng-python)
+6. [Quyết định làm sạch dữ liệu](#quyết-định-làm-sạch-dữ-liệu) · [Quy đổi đơn vị](#quy-đổi-đơn-vị)
+7. [Kết quả chính](#kết-quả-chính) · [Q1](#q1) · [Q2–Q3](#q2) · [Q4](#q4) · [Q5](#q5) · [Giới hạn](#giới-hạn-của-phân-tích)
+8. [Môi trường](#môi-trường) · [Kiểm thử](#kiểm-thử) · [Xử lý lỗi](#xử-lý-lỗi-thường-gặp)
 
----
-
-<a name="cau-hoi-phan-tich"></a>
-
-## Cau hoi phan tich
-
-<a name="cau-hoi-phan-tich-01"></a>
-
-### 1. Mục tiêu và phạm vi
-
-Dự án có hai hướng nghiên cứu:  
-(1) Đánh giá độ biến động của dầu thô trong các cú sốc lớn và mối tương quan với bối cảnh bất ổn.  
-(2) So sánh mức biến động của các sản phẩm nhiên liệu tương ứng giữa Mỹ và Việt Nam.  
-Sử dụng thống kê mô tả, chuỗi thời gian và tương quan; không dự báo, không hồi quy, không kiểm định giả thuyết và không khẳng định quan hệ nhân quả.
-
-**Câu hỏi chính:** Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại Việt Nam biến động bằng bao nhiêu phần so với giá giao ngay tương ứng tại New York Harbor, trong các cú sốc cũng như khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao?
-
-Câu hỏi chính có ba vế:
-
-- **(A)** Các cú sốc làm giá Brent biến động mạnh gấp bao nhiêu lần giai đoạn bình thường.
-- **(B)** Trong các cú sốc, giá bán lẻ Việt Nam biến động bằng bao nhiêu phần giá giao ngay New York Harbor.
-- **(C)** Khi bất ổn địa chính trị (GPR), tài chính (VIX) và dịch bệnh (OxCGRT) tăng cao, giá Việt Nam phản ứng khác Mỹ thế nào.
-
-| Mã | Vế | Câu hỏi nhỏ | Dữ liệu | Phương pháp | Phương thức trong `PhanTichGia` |
-|---|---|---|---|---|---|
-| Q1 | A | Trong từng sự kiện, độ biến động của giá Brent gấp bao nhiêu lần giai đoạn đối chứng? | Brent, 5 cửa sổ sự kiện | Lợi suất log, độ biến động quy năm, tỷ số sự kiện/đối chứng | `bien_dong_theo_su_kien` |
-| Q2 | A | Những tháng rủi ro địa chính trị (GPR) và bất ổn tài chính (VIX) cao có đi kèm biến động Brent cao không? | Brent, GPR, VIX | Độ biến động tháng, trung bình chỉ số tháng, Pearson; tính lại khi bỏ 03–04/2020 | `tuong_quan_boi_canh` |
-| Q3 | A | Trong 2020–2022, mức nghiêm ngặt chống dịch toàn cầu (OxCGRT) có đi kèm biến động Brent cao không? | Brent, OxCGRT quốc tế | Như Q2, chỉ các tháng có dữ liệu, không điền 0 | `tuong_quan_boi_canh` |
-| Q4 | B | Trong từng sự kiện, mức tăng hoặc giảm **lớn nhất** của giá bán lẻ E5 RON92, diesel 0.05S Việt Nam bằng bao nhiêu phần mức tương ứng của giá giao ngay New York Harbor? | PVOIL, EIA thành phẩm, tỷ giá | Giá mốc trước sự kiện, cực trị %, tỷ số VN/Mỹ; số chính theo hướng chính của Brent | `tinh_ty_so_bien_dong` |
-| Q5 | C | Theo tháng, giá Việt Nam đi cùng chiều Mỹ đến mức nào (cùng tháng, trễ 1 tháng), và khi GPR, VIX, Stringency tăng cao thì biến động giá VN tăng theo bằng bao nhiêu phần so với Mỹ? | PVOIL, EIA thành phẩm, GPR, VIX, OxCGRT USA/VNM | Trung bình tháng theo số ngày hiệu lực, % thay đổi, Pearson | `tuong_quan_gia`, `tuong_quan_bat_on` |
-
-| Cụm chữ trong câu hỏi chính | Trả lời trực tiếp | Giải thích thêm |
-|---|---|---|
-| "biến động mạnh gấp bao nhiêu lần giai đoạn bình thường" | Q1 | Q2, Q3: biến động đó đi kèm loại bất ổn nào |
-| "bằng bao nhiêu phần … trong các cú sốc" | Q4 | Q5: mức so sánh lúc bình thường |
-| "khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao" | Q5 | GPR = địa chính trị, VIX = tài chính, OxCGRT = dịch bệnh |
+**Tổng quan quy trình**
 
 ```mermaid
 flowchart TD
-    A["Câu hỏi chính"] --> B["Vế A: Brent biến động gấp bao nhiêu lần"]
-    A --> C["Vế B: VN bằng bao nhiêu phần Mỹ trong cú sốc"]
-    A --> D["Vế C: VN so với Mỹ khi bất ổn tăng cao"]
-    B --> Q1["Q1: Tỷ số volatility sự kiện / đối chứng"]
-    Q1 -.-> Q2["Q2: GPR, VIX và volatility Brent"]
-    Q1 -.-> Q3["Q3: OxCGRT và volatility Brent"]
-    C --> Q4["Q4: Tỷ số tăng giảm VN / Mỹ theo sự kiện"]
-    D --> Q5["Q5: Cùng chiều, trễ 1 tháng, mức phản ứng với GPR, VIX, Stringency"]
-    Q5 -.-> Q4
+    S["6 nguồn dữ liệu · JSON, CSV, Excel"] --> N["Nạp dữ liệu"]
+    N --> L["Làm sạch và hợp nhất"]
+    L --> P["Phân tích Q1–Q5"]
+    P --> B["6 bảng phân tích và 5 biểu đồ"]
+    N -.- N1["Notebook 1.0 · Khảo sát"]
+    L -.- N2["Notebook 2.0 · Kiểm tra bảng sạch"]
+    P -.- N3["Notebook 3.0 · Đối chiếu kết quả"]
+    classDef step fill:#e1f2ef,stroke:#168477,color:#103e39
+    classDef book fill:#edf2ff,stroke:#6277bc,color:#23396b
+    class N,L,P step
+    class N1,N2,N3 book
 ```
 
-<a name="cau-hoi-phan-tich-02"></a>
+## Câu hỏi phân tích
 
-### 2. Đối tượng nghiên cứu
+**Khi thị trường biến động mạnh, giá Brent dao động gấp bao nhiêu lần bình thường và giá bán lẻ ở Việt Nam thay đổi bằng bao nhiêu phần so với giá giao ngay ở Mỹ?**
 
-| Mã chuỗi | Loại sản phẩm | Thị trường | Đơn vị gốc | Số quan sát sạch |
-|---|---|---|---|---:|
-| `brent` | Dầu thô | Quốc tế | USD/thùng | 2.116 |
-| `gasoline_us` | Xăng thành phẩm giao ngay | New York Harbor | USD/gallon Mỹ | 2.093 |
-| `diesel_us` | Diesel thành phẩm giao ngay | New York Harbor | USD/gallon Mỹ | 2.093 |
-| `e5_ron92` | Xăng E5 RON92 bán lẻ | Việt Nam | VND/lít | 319 |
-| `diesel_vn` | Diesel 0.05S bán lẻ | Việt Nam | VND/lít | 319 |
+| Câu | Nội dung phân tích | Bảng và hình |
+|---|---|---|
+| Q1 | So sánh độ biến động Brent trong từng sự kiện với các ngày ngoài 5 sự kiện. | B2 · H2 |
+| Q2 | Đo tương quan giữa độ biến động Brent theo tháng với rủi ro địa chính trị (GPR) và biến động thị trường tài chính (VIX). | B5 · H3 |
+| Q3 | Kiểm tra mối liên hệ giữa độ biến động Brent và mức độ siết chặt chính sách phòng dịch (OxCGRT). | B5 · H3 |
+| Q4 | So sánh mức tăng, giảm của xăng và diesel Việt Nam với Mỹ trong từng sự kiện. | B3 · H4 |
+| Q5 | So sánh thay đổi giá hai thị trường cùng tháng, trễ một tháng và mối liên hệ với ba chỉ số bối cảnh. | B4, B6 · H5 |
 
-Brent là chuẩn giá dầu thô; xăng và diesel là thành phẩm lọc dầu. Giá New York Harbor là giá giao ngay tại một thị trường cụ thể, **không phải giá bán lẻ Mỹ hay giá nhập khẩu Việt Nam**. Giá Việt Nam chỉ thay đổi vào ngày điều chỉnh (trung vị 7 ngày một lần), nên số quan sát ít hơn nhiều so với giá Mỹ theo phiên.
+Bảng B1 và hình H1 tóm tắt đặc điểm và diễn biến của cả 5 chuỗi giá.
 
-<a name="cau-hoi-phan-tich-03"></a>
+### Phạm vi và sự kiện
 
-### 3. Các cửa sổ sự kiện
+Nhóm dùng **giá gốc USD/thùng** để đo độ biến động của Brent, tránh đưa biến động tỷ giá vào Q1–Q3. Khi so sánh giá thành phẩm giữa hai thị trường, nhóm quy đổi cả hai về **VND/lít**.
 
-| Mã sự kiện | Bắt đầu (bao gồm) | Kết thúc (bao gồm) | Số lợi suất Brent |
-|---|---|---|---:|
-| `covid_2020` | 2020-01-30 | 2020-06-30 | 105 |
-| `nga_ukraine_2022` | 2022-02-24 | 2022-08-31 | 130 |
-| `israel_hamas_2023` | 2023-10-07 | 2023-12-31 | 58 |
-| `israel_iran_2025` | 2025-06-13 | 2025-06-24 | 8 |
-| `iran_hormuz_2026` | 2026-02-28 | 2026-12-10 | 197 |
-| `doi_chung` | Các ngày ngoài năm cửa sổ | Trong phạm vi nghiên cứu | 1.603 |
+| Nhóm | Mã chuỗi | Giá quan sát | Tần suất |
+|---|---|---|---|
+| Dầu thô | `brent` | Brent, USD/thùng | Theo phiên |
+| Xăng Mỹ | `gasoline_us` | Xăng giao ngay New York Harbor, USD/gallon Mỹ | Theo phiên |
+| Xăng Việt Nam | `e5_ron92` | E5 RON92, VND/lít | Theo kỳ điều chỉnh |
+| Diesel Mỹ | `diesel_us` | Diesel giao ngay New York Harbor, USD/gallon Mỹ | Theo phiên |
+| Diesel Việt Nam | `diesel_vn` | Diesel 0,05S, VND/lít | Theo kỳ điều chỉnh |
 
-Ba cú sốc chính là COVID-19 (2020), Nga – Ukraine (2022) và Iran – Hormuz (2026); Israel – Hamas (2023) và Israel – Iran (2025) là hai sự kiện phụ dùng cùng phương pháp. Cửa sổ `iran_hormuz_2026` kết thúc ở mốc chốt dữ liệu 10/12/2026, không phải ngày sự kiện chấm dứt. Mọi mốc khai báo trong `cau_hinh.yaml`; `CauHinh.kiem_tra()` chặn cửa sổ chồng lấn hoặc ngày bắt đầu sau ngày kết thúc.
+Các khoảng thời gian dưới đây lấy từ [cau_hinh.yaml](cau_hinh.yaml), tính cả ngày đầu và ngày cuối. Nhóm dùng các ngày còn lại trong phạm vi nghiên cứu làm **đối chứng**.
+
+| Sự kiện | Bắt đầu | Kết thúc | Mã trong dữ liệu |
+|---|---|---|---|
+| COVID-19 | 30/01/2020 | 30/06/2020 | `covid_2020` |
+| Nga – Ukraine | 24/02/2022 | 31/08/2022 | `nga_ukraine_2022` |
+| Israel – Hamas | 07/10/2023 | 31/12/2023 | `israel_hamas_2023` |
+| Israel – Iran | 13/06/2025 | 24/06/2025 | `israel_iran_2025` |
+| Iran – Hormuz | 28/02/2026 | 10/12/2026 | `iran_hormuz_2026` |
+
+Ngày 10/12/2026 là mốc chốt dữ liệu của nhóm. Dữ liệu EIA bắt đầu từ 01/08/2018 để có các phiên trước ngày nghiên cứu đầu tiên khi tính lợi suất và trung bình trượt.
+
+### Ba cách đo biến động
+
+```mermaid
+flowchart TD
+    P["Giá theo thời gian"] --> B["Brent · USD/thùng"]
+    P --> F["Xăng và diesel · VND/lít"]
+    B --> L["Lợi suất log theo phiên"]
+    L --> Q1["Q1 · So với đối chứng"]
+    L --> Q2["Q2–Q3 · So với GPR, VIX, OxCGRT"]
+    F --> E["Mức tăng và giảm từ giá mốc"]
+    F --> T["Thay đổi giá trung bình tháng"]
+    E --> Q4["Q4 · Tỷ số Việt Nam/Mỹ"]
+    T --> Q5["Q5 · Tương quan và độ trễ"]
+```
+
+Q1 đo **độ phân tán** của lợi suất. Q4 đo **mức tăng hoặc giảm lớn nhất** so với giá ngay trước sự kiện. Q5 đo **thay đổi giữa hai tháng liên tiếp**. Vì vậy, Brent biến động gấp 5,44 lần không đồng nghĩa giá Brent tăng 5,44 lần.
 
 ---
 
-<a name="nguon-du-lieu"></a>
+## Nguồn dữ liệu
 
-## Nguon du lieu
-
-<a name="nguon-du-lieu-01"></a>
-
-### 1. Danh sách nguồn và cách lấy
-
-| Dataset / liên kết | Cách lấy | Vị trí cục bộ (tính từ gốc repo) | Kích thước | Vai trò |
-|---|---|---|---:|---|
-| [EIA Open Data](https://www.eia.gov/opendata/) | REST API phân trang, JSON | `data/raw/eia/page_*.json` | 7 trang, 6.302 dòng | 3 chuỗi giá quốc tế theo phiên |
-| [PVOIL – Bảng giá xăng dầu](https://www.pvoil.com.vn/bang-gia-xang-dau) | Playwright + `fetch()` theo ngày, phân tích HTML, pivot, lưu CSV | `data/raw/raw_pvoil_oilprice.csv` | 319 ngày | Giá bán lẻ VN (E5 RON92, diesel 0.05S) |
-| Tỷ giá USD/VND theo ngày | Tải CSV từ [Investing.com](https://vn.investing.com/currencies/usd-vnd-historical-data) | `data/raw/usd_vnd.csv` | 2.338 ngày | Quy đổi giá Mỹ sang VND |
-| [GPR Excel](https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls) | Tải `.xls` | `data/external/gpr_daily_recent.xls` | 3,2 MB | Chỉ số rủi ro địa chính trị ngày |
-| [OxCGRT CSV](https://raw.githubusercontent.com/OxCGRT/covid-policy-dataset/main/data/OxCGRT_compact_national_v1.csv) | Tải trực tiếp | `data/external/OxCGRT_compact_national_v1.csv` | **42 MB** | Stringency Index theo ngày và quốc gia |
-| [FRED VIXCLS](https://fred.stlouisfed.org/series/VIXCLS) | Tải CSV | `data/external/vix.csv` | 9.637 ngày | Chỉ số biến động CBOE VIX theo ngày |
-
-**Nguồn gốc và giấy phép:** EIA là dữ liệu công của chính phủ Mỹ; [GPR – Caldara & Iacoviello](https://www.matteoiacoviello.com/gpr.htm) công bố cho nghiên cứu; [OxCGRT](https://github.com/OxCGRT/covid-policy-dataset) theo giấy phép CC BY 4.0; [FRED – VIXCLS](https://fred.stlouisfed.org/series/VIXCLS) (dữ liệu CBOE, ghi nguồn). Bảng giá PVOIL là thông tin công khai trên website doanh nghiệp, do nhóm tự thu thập. Dữ liệu Investing.com chỉ dùng cho mục đích học tập, không phân phối lại. Không có dữ liệu định danh cá nhân.
-
-<a name="nguon-du-lieu-02"></a>
-
-### 2. Thu thập EIA và PVOIL
-
-Mã thu thập nằm trong [`notebooks/1.0-khao-sat-ban-dau.ipynb`](notebooks/1.0-khao-sat-ban-dau.ipynb) (chỉ chạy khi đặt `THU_THAP_LAI = True`); pipeline `chay.py` **không gọi mạng**, chỉ đọc bản lưu cục bộ (bộ đệm) trong `data/raw/`.
-
-| Series ID EIA | Mã chuẩn | Nội dung |
+| Nguồn | Dữ liệu | Đường dẫn trong `data/` |
 |---|---|---|
-| `RBRTE` | `brent` | Europe Brent Spot Price FOB |
-| `EER_EPMRU_PF4_Y35NY_DPG` | `gasoline_us` | New York Harbor Conventional Gasoline Regular |
-| `EER_EPD2DXL0_PF4_Y35NY_DPG` | `diesel_us` | New York Harbor Ultra-Low Sulfur No. 2 Diesel |
+| [EIA](https://api.eia.gov/v2/petroleum/pri/spt/data/) | Giá Brent, xăng và diesel Mỹ | `raw/eia/page_*.json` |
+| [PVOIL](https://www.pvoil.com.vn/bang-gia-xang-dau) | Giá xăng và diesel Việt Nam | `raw/raw_pvoil_oilprice.csv` |
+| [Investing.com](https://vn.investing.com/currencies/usd-vnd-historical-data) | Tỷ giá USD/VND | `raw/usd_vnd.csv` |
+| [GPR](https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls) | Rủi ro địa chính trị | `external/gpr_daily_recent.xls` |
+| [FRED](https://fred.stlouisfed.org/series/VIXCLS) | Chỉ số VIX | `external/vix.csv` |
+| [OxCGRT](https://github.com/OxCGRT/covid-policy-dataset) | Chính sách phòng dịch theo quốc gia | `external/OxCGRT_compact_national_v1.csv` |
 
-- **EIA:** endpoint `https://api.eia.gov/v2/petroleum/pri/spt/data/`, lọc 3 series, từ 01/08/2018 (lấy dư 3 tuần trước mốc nghiên cứu để tính lợi suất ngày đầu). Phân trang `length = 1000`, tăng `offset` đến khi đủ `response.total`; lưu nguyên JSON từng trang (7 trang). Cần API key miễn phí đặt trong `.env` (`EIA_API_KEY`), không commit key.
-- **PVOIL:** Playwright mở trang bảng giá, lấy danh sách ngày từ `#ddlpricedate option`, gọi `https://www.pvoil.com.vn/api/oilprice/load-view?date=` cho từng ngày, phân tích HTML bằng BeautifulSoup, chuẩn hóa tên mặt hàng thành tên cột không dấu rồi pivot sang bảng ngang (1 ngày × 10 mặt hàng) và lưu CSV. Có nghỉ ngẫu nhiên 1,5–3 giây giữa các lần gọi; dừng khi bị từ chối truy cập (HTTP 401/403/429).
+> **Sau khi clone**, chép `raw/` và `external/` từ bộ dữ liệu của nhóm vào `data/`. Git bỏ qua thư mục này. Bộ mẫu trong `tests/du_lieu_mau/` dùng riêng cho kiểm thử.
 
-<a name="nguon-du-lieu-03"></a>
+### Cấu trúc bảng thô
 
-### 3. Cấu trúc sáu bảng đầu vào
+Sau khi nạp, mỗi dòng của `data/interim/bang_tho.csv` mô tả **một quan sát từ một nguồn**. Bảy cột chung gồm `nguon`, `tep`, `ngay`, `chuoi`, `gia_tri`, `don_vi` và `khu_vuc`. Thông tin tệp và nguồn giúp truy ngược một giá trị bất thường về dữ liệu gốc.
 
-| Nguồn | Cột gốc được đọc | Một dòng biểu diễn | Số dòng thô | Định dạng ngày |
-|---|---|---|---:|---|
-| EIA | `period`, `series`, `value`, `units` | Một giá trong một phiên | 6.302 | `%Y-%m-%d` |
-| PVOIL | `date`, `xang_e5_ron_92_ii`, `dau_do_0_05s_ii` (2 trong 10 cột giá) | Một ngày điều chỉnh giá | 319 → 638 sau `melt` | `%Y-%m-%d` |
-| Tỷ giá | `Ngày`, `Lần cuối` (dấu phẩy hàng nghìn) | Tỷ giá một ngày | 2.338 | `%d/%m/%Y` |
-| GPR | `DAY`, `GPRD` | Chỉ số toàn cầu một ngày | 15.310 | `%Y%m%d` |
-| OxCGRT | `Date`, `CountryCode`, `Jurisdiction`, `StringencyIndex_Average` | Một quốc gia, một ngày (185 nước, 2020–2022) | 202.760 | `%Y%m%d` |
-| VIX | `observation_date`, `VIXCLS` | Chỉ số một ngày (`.` là ngày nghỉ) | 9.637 | `%Y-%m-%d` |
+| Nguồn | Cách đọc và chuẩn bị | Số dòng sau khi nạp |
+|---|---|---:|
+| EIA | Nối trường `response.data` của 7 trang JSON, giữ ba mã giá. | 6.302 |
+| PVOIL | Chuyển 319 kỳ × 2 cột giá thành 638 dòng bằng `melt`. | 638 |
+| Investing.com | Đọc cột `Ngày` và `Lần cuối` dưới dạng văn bản để xử lý dấu phân cách sau. | 2.338 |
+| GPR | Đọc `DAY` và `GPRD` từ `Sheet1` trong tệp Excel. | 15.302 |
+| FRED | Đọc `observation_date` và `VIXCLS`, giữ dấu `.` để đếm giá trị thiếu. | 9.637 |
+| OxCGRT | Chọn dữ liệu cấp quốc gia `NAT_TOTAL` và cột `StringencyIndex_Average`. | 202.760 |
+| **Tổng** | **Bảng thô 7 cột** | **236.977** |
 
-EIA là bảng dọc (mỗi dòng một giá), CSV giá VN là bảng ngang (mỗi loại xăng một cột) nên `NapGiaVietNam` dùng `melt()` để chuyển về dạng dọc. Mọi bộ nạp trả cùng 7 cột `nguon, tep, ngay, chuoi, gia_tri, don_vi, khu_vuc`, giữ giá trị dạng chuỗi gốc để bước làm sạch đếm khuyết tật.
-
-<a name="nguon-du-lieu-04"></a>
-
-### 4. Kiểm tra năm điều kiện dữ liệu
-
-| Điều kiện (mục 3.11) | Đáp ứng | Bằng chứng |
-|---|---|---|
-| ≥ 2 nguồn độc lập hợp nhất bằng mã | 6 nguồn, 4 phép ghép theo khóa ngày | `GhepDuLieu`: `merge_asof` tỷ giá, `merge` GPR, OxCGRT, VIX (mục [Hợp nhất](#quyet-dinh-lam-sach-du-lieu-03)); bỏ tỷ giá thì không quy đổi được giá Mỹ, bỏ GPR/VIX/OxCGRT thì không trả lời được Q2, Q3, Q5 |
-| Tệp ≥ 5 MB hoặc REST API phân trang | Có cả hai | OxCGRT 42 MB; EIA API 7 trang |
-| ≥ 20.000 dòng sau hợp nhất hoặc ghép ≥ 4 bảng | Ghép 5 bảng | Bảng giá 6.940 dòng ghép thêm tỷ giá, GPR, OxCGRT, VIX |
-| ≥ 3/4 khuyết tật | 3/4 có thật, 1/4 đã kiểm tra bằng 0 | Thiếu 302, sai kiểu 2.338, danh mục 13.880, trùng 0 |
-| Có cột ngày/giờ, giấy phép học tập | Có | Mọi nguồn có trường ngày; giấy phép ở mục 1 |
+**Vì sao bảng sạch chỉ có 6.940 dòng?** EIA và PVOIL cung cấp 6.302 + 638 dòng giá. Bốn nguồn còn lại cung cấp tỷ giá và chỉ số để bổ sung **cột** cho từng dòng giá. Chênh lệch giữa tổng dòng thô và dòng giá sạch chủ yếu đến từ cách tổ chức bảng.
 
 ---
 
-<a name="cach-chay"></a>
+## Cách chạy
 
-## Cach chay
+### Cài đặt và chạy toàn bộ dự án
 
-<a name="cach-chay-01"></a>
+Mở terminal ở thư mục gốc. Dùng Python 3.14 theo [requirements.txt](requirements.txt).
 
-### 1. Chuẩn bị môi trường và dữ liệu
-
-Chạy từ thư mục gốc repository. Windows (PowerShell):
-
-```powershell
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Linux/macOS:
-
-```bash
-python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python chay.py --giai-doan tat-ca
 ```
 
-**Dữ liệu thô:** đặt sáu bộ dữ liệu ở mục [Nguon du lieu](#nguon-du-lieu-01) đúng tên tệp vào `data/raw/` và `data/external/` (bản nộp kèm sẵn hai thư mục này). Không sửa tệp thô bằng Excel; pipeline chỉ đọc hai thư mục này. Tệp `.env` chỉ cần khi tải lại EIA bằng notebook thu thập.
+Trên Windows PowerShell, thay dòng kích hoạt bằng `.\.venv\Scripts\Activate.ps1`.
 
-<a name="cach-chay-02"></a>
+Khi thấy `[xong] tat-ca`, mở `ket_qua/tom_tat.json` để xem tóm tắt hoặc `ket_qua/hinh/` để xem biểu đồ.
 
-### 2. Chạy pipeline và kiểm thử
+### Chạy từng giai đoạn
+
+[`chay.py`](chay.py) mặc định chạy `tat-ca`. Khi cần kiểm tra từng bước hoặc vẽ lại hình từ bảng sạch đã có, chọn giai đoạn tương ứng.
 
 ```bash
-python chay.py --giai-doan tat-ca
-
-# Hoặc chạy lần lượt (mỗi giai đoạn đọc kết quả của giai đoạn trước)
 python chay.py --giai-doan nap
 python chay.py --giai-doan lam-sach
 python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
-
-pytest -q
 ```
 
-Kết quả khi chạy `tat-ca` (không cần mạng, khoảng **9 giây**):
-
-```text
-[xong] nap
-[xong] lam-sach
-[xong] phan-tich
-[xong] bieu-do
-[xong] tat-ca
-```
-
-| Tham số | Giá trị | Ghi chú |
+| Giai đoạn | Đầu vào cần có | Đầu ra |
 |---|---|---|
-| `--giai-doan` | `nap`, `lam-sach`, `phan-tich`, `bieu-do`, `tat-ca` | Mặc định `tat-ca`; giá trị khác → argparse báo lỗi, thoát mã 2 |
-| `--cau-hinh` | Đường dẫn YAML | Mặc định `cau_hinh.yaml` |
+| `nap` | 6 nguồn trong `data/raw/` và `data/external/` | `data/interim/bang_tho.csv` |
+| `lam-sach` | `bang_tho.csv` | 3 bảng trong `data/processed/` và báo cáo A1 |
+| `phan-tich` | `data/processed/gia_xang_dau.csv` | 6 bảng B1–B6 |
+| `bieu-do` | `data/processed/gia_xang_dau.csv` | 5 hình H1–H5 |
+| `tat-ca` | 6 nguồn đầu vào | Toàn bộ tệp trên và `ket_qua/tom_tat.json` |
 
-Thành công thoát mã 0. Khi lỗi, chương trình in đúng một dòng `[loi] <thông báo nêu tệp/cột>` ra stderr, thoát mã 1, không để traceback tràn ra màn hình; chi tiết ghi trong `ket_qua/nhat_ky.log`. Xóa `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại sẽ tạo lại đủ. `pytest -q` cho **23 passed**, chỉ dùng dữ liệu mẫu trong `tests/du_lieu_mau/`.
+**Lưu ý** · Chỉ `tat-ca` cập nhật `tom_tat.json`. Nếu đổi dữ liệu đầu vào hoặc mốc sự kiện, hãy chạy lại toàn bộ để các bảng, biểu đồ và bản tóm tắt cùng phản ánh một cấu hình.
 
-<a name="cach-chay-03"></a>
+Tham số `--cau-hinh` cho phép chọn tệp YAML, ví dụ `python chay.py --cau-hinh cau_hinh.yaml --giai-doan tat-ca`. Các đường dẫn dữ liệu trong YAML được tính từ thư mục chứa `chay.py`.
 
-### 3. Notebook khảo sát
+### Chạy notebook
 
-| Notebook | Nội dung |
+Mở notebook trong JupyterLab hoặc VS Code có tiện ích Jupyter, chọn kernel Python của `.venv` rồi chọn **Run All**. Mỗi notebook tự nạp dữ liệu nên có thể chạy độc lập.
+
+| Notebook | Mục đích |
 |---|---|
-| `1.0-khao-sat-ban-dau.ipynb` | Thu thập EIA (API) và PVOIL (Playwright) khi cần tải lại; khảo sát 6 tệp nguồn và thử các lớp nạp đưa về bảng thô 7 cột |
-| `2.0-lam-sach-va-hop-nhat-du-lieu.ipynb` | Khảo sát 4 khuyết tật, nháp từng phép ghép (số dòng trước/sau), đối chiếu với `lam_sach()` |
-| `3.0-phan-tich.ipynb` | Nháp Q1–Q5 bằng pandas, vẽ hình nhanh, đối chiếu với các phương thức của `PhanTichGia` |
+| [1.0 · Khảo sát ban đầu](notebooks/1.0-khao-sat-ban-dau.ipynb) | Kiểm tra cấu trúc, kiểu dữ liệu và giá trị thiếu của 6 nguồn. |
+| [2.0 · Làm sạch và hợp nhất](notebooks/2.0-lam-sach-va-hop-nhat-du-lieu.ipynb) | Ghép các nguồn và đối chiếu bảng thu được với `lam_sach()`. |
+| [3.0 · Phân tích](notebooks/3.0-phan-tich.ipynb) | Tính từng chỉ số Q1–Q5 và kiểm tra kết quả của `PhanTichGia`. |
 
-Notebook là bước nháp trước khi viết hàm, mỗi output có một dòng nhận xét. Mặc định (`THU_THAP_LAI = False` trong notebook 1.0) cả ba notebook chỉ đọc dữ liệu, không cần mạng và không ghi tệp; chỉ khi đổi thành `True` notebook 1.0 mới tải lại và ghi snapshot vào `data/raw/`. Chọn kernel `.venv` rồi chạy **Restart & Run All**.
+**Cách đối chiếu với mã nguồn**
+
+1. Trong notebook **1.0**, giữ `THU_THAP_LAI = False`. Ở mục 2, kiểm tra 6 nguồn và đối chiếu số dòng với bảng thô.
+2. Trong notebook **2.0**, xem bốn nhóm lỗi ở mục 1–4. Tại mục 6, kiểm tra số dòng trước và sau mỗi phép ghép. Mục 7 đối chiếu bảng tự ghép với kết quả `lam_sach()`.
+3. Trong notebook **3.0**, mỗi mục Q1–Q5 tính từng bước bằng pandas rồi so với phương thức tương ứng trong `PhanTichGia`. Để xem kết quả đầy đủ theo sự kiện hoặc thị trường, mở [các tệp đầu ra](#tra-cứu-tệp-kết-quả).
+
+Khi thay đổi mã trong `src/`, khởi động lại kernel và chọn **Run All** để tránh dùng lại lớp đã nạp từ lần chạy trước.
+
+<details>
+<summary>Tùy chọn · Tải lại EIA và PVOIL trong notebook 1.0</summary>
+
+Mặc định `THU_THAP_LAI = False` để đọc dữ liệu ngoại tuyến. Nếu muốn tải lại, hãy sao lưu `data/raw/` vì các tệp hiện có có thể bị ghi đè.
+
+1. Thêm `EIA_API_KEY=<khóa của bạn>` vào `.env` tại thư mục gốc. Giữ tệp này ngoài Git.
+2. Chạy `python -m playwright install chromium` trong môi trường đã kích hoạt.
+3. Trên máy có mạng và giao diện đồ họa, đặt `THU_THAP_LAI = True` rồi chạy notebook 1.0. Đổi lại thành `False` sau khi tải xong.
+
+Chuẩn bị riêng bốn nguồn còn lại theo [bảng nguồn dữ liệu](#nguồn-dữ-liệu).
+
+</details>
 
 ---
 
-<a name="cau-truc-thu-muc"></a>
-
-## Cau truc thu muc
-
-<a name="cau-truc-thu-muc-01"></a>
-
-### 1. Kiến trúc xử lý tổng thể
-
-```mermaid
-flowchart TD
-    A["6 nguồn JSON / CSV / Excel"] --> N["nap.py: 6 bộ nạp → bảng thô 7 cột"]
-    N --> R["data/interim/bang_tho.csv (236.985 dòng)"]
-    R --> C["lam_sach.py: làm sạch từng nguồn (4 bước)"]
-    C --> E["EIA: 3 chuỗi giá"]
-    C --> V["PVOIL: 2 loại giá VN"]
-    C --> T["Tỷ giá USD/VND"]
-    C --> G["GPR"]
-    C --> O["OxCGRT → quốc tế + USA/VNM theo ngày"]
-    C --> X["VIX"]
-    E --> P["concat bảng giá (6.940 dòng)"]
-    V --> P
-    P --> L["phan_loai: thi_truong"]
-    L --> M["Bảng giá + bối cảnh"]
-    T -->|merge_asof ngày| M
-    G -->|merge ngày| M
-    O -->|merge ngày + thị trường| M
-    X -->|merge ngày| M
-    M --> U["Quy đổi VND/lít, gắn sự kiện"]
-    U --> S["gia_xang_dau.csv"]
-    S --> D["gia_dau_tho.csv (2.116)"]
-    S --> H["gia_thanh_pham.csv (4.824)"]
-    D --> Q["Q1 – Q3: Brent và bối cảnh"]
-    H --> W["Q4 – Q5: so sánh Mỹ – VN"]
-    Q --> K["b1–b6 CSV, H1–H5 PNG, tom_tat.json"]
-    W --> K
-```
-
-**Nguyên tắc:** làm sạch riêng từng nguồn, nối dọc hai bảng giá, phân loại theo `ma_chuoi`, ghép bốn bảng tra cứu vào mọi dòng giá, rồi quy đổi và gắn sự kiện. Mọi phép ghép là ghép trái theo khóa ngày nên **số dòng giá giữ nguyên 6.940** qua từng bước. Ba file `processed/` sinh từ cùng một bảng, hai bảng con hợp lại đúng bảng chung.
-
-<a name="cau-truc-thu-muc-02"></a>
-
-### 2. Cây thư mục
+## Cấu trúc thư mục
 
 ```text
 nhom09_phan_tich_gia_xang_dau/
-├── README.md
-├── PHAN_CONG.md
-├── requirements.txt
-├── cau_hinh.yaml
-├── chay.py
-├── .gitignore
+├── chay.py                # Điều phối bốn giai đoạn
+├── cau_hinh.yaml          # Đường dẫn, đơn vị, mốc sự kiện
+├── requirements.txt       # Phiên bản thư viện
 ├── data/
-│   ├── raw/                         # chỉ đọc
-│   │   ├── eia/page_001.json … page_007.json
-│   │   ├── raw_pvoil_oilprice.csv
-│   │   └── usd_vnd.csv
-│   ├── external/                    # chỉ đọc
-│   │   ├── gpr_daily_recent.xls
-│   │   ├── OxCGRT_compact_national_v1.csv
-│   │   └── vix.csv
-│   ├── interim/bang_tho.csv         # sinh từ mã
-│   └── processed/                   # sinh từ mã
-│       ├── gia_xang_dau.csv
-│       ├── gia_dau_tho.csv
-│       └── gia_thanh_pham.csv
+│   ├── raw/               # EIA, PVOIL, tỷ giá
+│   ├── external/          # GPR, VIX, OxCGRT
+│   ├── interim/           # bang_tho.csv
+│   └── processed/         # Bảng chung, dầu thô và thành phẩm
+├── notebooks/             # Ba notebook 1.0–3.0
 ├── src/gia_xang_dau/
-│   ├── __init__.py                  # xuất đúng 6 hàm công khai
-│   ├── lop_co_so.py
-│   ├── cau_hinh.py
-│   ├── nap.py
-│   ├── lam_sach.py
-│   ├── phan_tich.py
-│   └── bieu_do.py
-├── notebooks/
-│   ├── 1.0-khao-sat-ban-dau.ipynb
-│   ├── 2.0-lam-sach-va-hop-nhat-du-lieu.ipynb
-│   └── 3.0-phan-tich.ipynb
-├── tests/
-│   ├── du_lieu_mau/                 # fixture < 100 KB/tệp, cùng cấu trúc raw/ và external/
-│   ├── bang_gia_mau.py              # bảng sạch giả 15 tháng dùng chung cho test phân tích, vẽ
-│   ├── test_nap.py
-│   ├── test_lam_sach.py
-│   ├── test_phan_tich.py
-│   └── test_bieu_do.py
-├── ket_qua/                         # sinh từ mã
-│   ├── bang/                        # a1, b1–b6
-│   ├── hinh/                        # h1–h5
-│   ├── tom_tat.json
-│   └── nhat_ky.log
-└── tai_lieu/
-    ├── BAO_CAO.pdf
-    ├── SLIDE.pdf
-    └── tu_dien_du_lieu.md
+│   ├── __init__.py        # Sáu hàm công khai
+│   ├── cau_hinh.py        # Đọc và kiểm tra YAML
+│   ├── lop_co_so.py       # Lớp nguồn trừu tượng và ngoại lệ
+│   ├── nap.py             # Bộ nạp của từng nguồn
+│   ├── lam_sach.py        # Làm sạch và hợp nhất
+│   ├── phan_tich.py       # Bảng giá và phương pháp Q1–Q5
+│   └── bieu_do.py         # Các biểu đồ H1–H5
+├── tests/                 # Kiểm thử và dữ liệu mẫu
+├── tai_lieu/              # Từ điển dữ liệu
+└── ket_qua/
+    ├── bang/              # Nhật ký làm sạch A1 và các bảng B1–B6
+    ├── hinh/              # Biểu đồ H1–H5 dạng PNG
+    ├── tom_tat.json       # Kết quả tổng hợp
+    └── nhat_ky.log        # Nhật ký thực thi
 ```
 
-| Module | Nhiệm vụ | Đầu ra |
-|---|---|---|
-| `lop_co_so.py` | Lớp ngoại lệ, lớp trừu tượng `NguonDuLieu` | Thành phần dùng chung |
-| `cau_hinh.py` | Đọc, kiểm tra YAML | Đối tượng `CauHinh` |
-| `nap.py` | Đọc JSON/CSV/Excel, chọn cột, `melt`, giữ giá trị gốc | Bảng thô 7 cột |
-| `lam_sach.py` | Làm sạch từng nguồn, concat giá, phân loại, ghép tra cứu, quy đổi | Bảng sạch 22 cột |
-| `phan_tich.py` | Tách lát cắt, thống kê mô tả, Q1–Q5 | Bảng b1–b6, dict kết quả |
-| `bieu_do.py` | Vẽ 5 biểu đồ từ kết quả phân tích | PNG |
-| `chay.py` | Điều phối giai đoạn, ghi tệp, logging, xử lý lỗi | Pipeline tái lập |
-
-`.gitignore` loại `data/`, `ket_qua/`, `.venv/`, `__pycache__/`, `.env`. Mọi đường dẫn trong mã và YAML là đường dẫn tương đối từ gốc repo; `CauHinh.kiem_tra()` từ chối đường dẫn tuyệt đối.
-
-<a name="cau-truc-thu-muc-03"></a>
-
-### 3. Điểm vào `chay.py`
-
-`chay.py` chỉ làm việc với đường dẫn, lưu tệp và logging; mọi phép tính nằm trong các lớp.
-
-| Hàm | Đọc / gọi | Ghi / trả về |
-|---|---|---|
-| `chay_nap` | `BoNapDuLieu.tu_cau_hinh(...).doc_tat_ca()` | `data/interim/bang_tho.csv`, bảng thô |
-| `chay_lam_sach` | Đọc interim; `LamSachDuLieu.bao_cao_lam_sach()`; `BangGia` tách bảng | 3 CSV processed, `a1_cac_buoc_lam_sach.csv` |
-| `chay_phan_tich` | Đọc bảng sạch (`_tao_phan_tich`); 6 phương thức của `PhanTichGia` | `b1`–`b6`, dict kết quả |
-| `chay_bieu_do` | `VeBieuDo.ve_tat_ca()` | 5 PNG |
-| `chay_tat_ca` | 4 giai đoạn theo thứ tự, `thong_ke_lam_sach` | `tom_tat.json` 13 khóa |
-| `main` | `argparse`, `CauHinh`, `logging`, bắt `DoAnError` | Mã thoát 0 / 1 |
-| `_luu_csv` | Ghi CSV, tạo thư mục; **từ chối ghi vào `raw/`, `external/`** | — |
+### Luồng đọc và ghi tệp
 
 ```mermaid
 flowchart TD
-    A["main: argparse + CauHinh + logging"] --> B["chay_nap"]
-    B --> C["interim/bang_tho.csv"]
-    C --> D["chay_lam_sach"]
-    D --> E["processed: 3 CSV"]
-    D --> AU["a1 audit"]
-    E --> H["chay_phan_tich → b1–b6"]
-    E --> I["chay_bieu_do → h1–h5"]
-    H --> L["tom_tat.json"]
-    I --> L
-    AU --> L
+    R["raw/ và external/"] -->|nap| I["interim/bang_tho.csv"]
+    I -->|lam-sach| C["processed/gia_xang_dau.csv"]
+    C --> D["gia_dau_tho.csv"]
+    C --> F["gia_thanh_pham.csv"]
+    C -->|phan-tich| T["bang/ · B1–B6"]
+    C -->|bieu-do| H["hinh/ · H1–H5"]
+    I -.-> A["bang/ · A1"]
+    C -.-> A
+    T --> J["tat-ca · tom_tat.json"]
+    H --> J
+    A --> J
 ```
 
-Mỗi giai đoạn thành công in đúng một dòng `[xong] <giai-doan>`; log ghi thời điểm bắt đầu, số dòng vào/ra, số dòng loại và lý do của từng bước làm sạch, số dòng không khớp khi ghép, thời gian chạy. `tom_tat.json` được tạo từ kết quả của lần chạy hiện tại; giá trị không xác định ghi chuỗi `khong_du_du_lieu`, không ghi NaN/Infinity.
+Cả `phan-tich` và `bieu-do` đều đọc bảng giá chung. Vì vậy, khi chỉ sửa phần trình bày trong `bieu_do.py`, bạn có thể chạy lại `bieu-do` ngay nếu bảng sạch vẫn còn đúng với cấu hình.
 
 ---
 
-<a name="danh-sach-lop"></a>
+## Danh sách lớp
 
-## Danh sach lop
-
-<a name="danh-sach-lop-01"></a>
-
-### 1. Bảng lớp
-
-Dự án có 17 lớp (3 lớp ngoại lệ, 1 lớp trừu tượng, 13 lớp nghiệp vụ). Kế thừa tập trung ở bộ nạp; làm sạch, phân tích và vẽ là các lớp theo trách nhiệm, nối với nhau bằng quan hệ chứa.
-
-| Tên lớp | Tệp | Trách nhiệm |
-|---|---|---|
-| `DoAnError` | `lop_co_so.py` | Ngoại lệ gốc của đồ án; lỗi đọc tệp, cấu hình được chuyển thành lớp này. |
-| `ThieuCotError` | `lop_co_so.py` | Báo bảng thiếu cột bắt buộc, nêu tên nguồn và tên cột. |
-| `DuLieuKhongHopLeError` | `lop_co_so.py` | Báo bảng rỗng, cột bắt buộc toàn thiếu, khóa mâu thuẫn hoặc cấu hình sai. |
-| `NguonDuLieu` | `lop_co_so.py` | Lớp trừu tượng của mọi bộ nạp, quy định phương thức `doc()` trả bảng thô 7 cột. |
-| `CauHinh` | `cau_hinh.py` | Đọc `cau_hinh.yaml`, kiểm tra tính hợp lệ và cung cấp tham số cho các lớp. |
-| `NapEIA` | `nap.py` | Đọc các trang JSON EIA đã lưu và đưa về bảng thô. |
-| `NapGiaVietNam` | `nap.py` | Đọc CSV giá PVOIL dạng ngang và `melt` thành bảng thô dạng dọc. |
-| `NapTyGia` | `nap.py` | Đọc CSV tỷ giá USD/VND, giữ số dạng chuỗi gốc. |
-| `NapGPR` | `nap.py` | Đọc chỉ số GPR theo ngày từ tệp Excel. |
-| `NapOxCGRT` | `nap.py` | Đọc OxCGRT cấp toàn quốc, giữ mã quốc gia. |
-| `NapFRED` | `nap.py` | Đọc một chuỗi CSV tải từ FRED (dùng cho VIX). |
-| `BoNapDuLieu` | `nap.py` | Tạo sáu bộ nạp từ cấu hình, gọi `doc()` của từng bộ và nối thành một bảng thô. |
-| `LamSachDuLieu` | `lam_sach.py` | Làm sạch từng nguồn qua 4 bước, đếm 4 loại khuyết tật và ghi audit. |
-| `GhepDuLieu` | `lam_sach.py` | Nối hai bảng giá, ghép tỷ giá và ba chỉ số bối cảnh theo khóa ngày, quy đổi và gắn sự kiện. |
-| `BangGia` | `phan_tich.py` | Kiểm tra hợp đồng bảng sạch và cung cấp các lát cắt dầu thô, thành phẩm, Mỹ, Việt Nam. |
-| `PhanTichGia` | `phan_tich.py` | Tính thống kê mô tả và trả lời Q1–Q5. |
-| `VeBieuDo` | `bieu_do.py` | Vẽ và lưu năm biểu đồ H1–H5 từ kết quả của `PhanTichGia`. |
-
-<a name="danh-sach-lop-02"></a>
-
-### 2. Phương thức chính của từng lớp
-
-Phương thức bắt đầu bằng `_` là phương thức nội bộ. Mọi phương thức công khai có type hint và docstring theo khuôn học phần (`Tham số`, `Trả về`, `Ngoại lệ`).
-
-**`lop_co_so.py`, `cau_hinh.py`**
-
-| Lớp | Phương thức | Việc làm |
-|---|---|---|
-| `NguonDuLieu` | `doc()` (trừu tượng) | Lớp con bắt buộc cài đè; trả 7 cột `schema.raw`. |
-| | `kiem_tra_file()`, `kiem_tra_cot()` | Báo `DoAnError` nếu thiếu tệp, `ThieuCotError` nếu thiếu cột. |
-| | `__repr__()` | Hiện tên lớp, tên nguồn, đường dẫn; dùng trong log `Đang nạp ...`. |
-| `CauHinh` | `tu_tep()` (classmethod) | Đọc YAML bằng `yaml.safe_load`, tạo đối tượng. |
-| | `kiem_tra()` | Kiểm tra khóa, kiểu, ngưỡng > 0, đường dẫn tương đối, hệ số quy đổi, cửa sổ sự kiện không chồng lấn. |
-| | `__getitem__()`, `seed` (property) | `cau_hinh["phan_tich"]`; seed chỉ đọc, ghi vào `tom_tat.json`. |
-
-**`nap.py`**
-
-| Lớp | Phương thức | Việc làm |
-|---|---|---|
-| `NapEIA` | `doc()`, `_doc_trang()` | Đọc từng trang JSON theo thứ tự, lấy `response.data`, đổi tên cột theo YAML, nối các trang. |
-| `NapGiaVietNam` | `doc()`, `_chuyen_dang_doc()` | Đọc CSV (bỏ BOM), kiểm tra cột ngày + 2 cột giá, `melt` thành bảng dọc. |
-| `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` | `doc()` | Đọc tệp theo cấu hình (dấu phân cách, sheet Excel, lọc `NAT_TOTAL`), chọn cột ngày + giá trị. |
-| `BoNapDuLieu` | `tu_cau_hinh()` (classmethod) | Tạo danh sách 6 bộ nạp từ `cau_hinh["nguon"]`. |
-| | `doc_tat_ca()` | Gọi `doc()` đa hình của từng bộ, chặn nguồn rỗng, nối thành bảng thô. |
-
-**`lam_sach.py`**
-
-| Lớp | Phương thức | Việc làm |
-|---|---|---|
-| `LamSachDuLieu` | `tach_nguon()` | Kiểm tra bảng thô (rỗng, thiếu cột, mã nguồn lạ) và tách theo nguồn. |
-| | `xu_ly_thieu()` → `chuyen_kieu()` → `chuan_hoa()` → `bo_trung()` | 4 bước làm sạch, mỗi bước trả `(bảng, số lỗi đã xử lý)`. |
-| | `lam_sach_tung_nguon()` | Chạy 4 bước cho một nguồn, trả bảng sạch và 4 số đếm. |
-| | `bao_cao_lam_sach()` | Làm sạch 6 nguồn, gọi `GhepDuLieu.ghep_tat_ca()`, trả bảng sạch + thống kê + audit (dùng trong `chay.py`). |
-| | `lam_sach()`, `thong_ke_lam_sach()` | Giao diện cho hai hàm công khai; `thong_ke_lam_sach` chạy lại quy tắc trên `truoc` và đối chiếu với `sau`. |
-| `GhepDuLieu` | `noi_bang_gia()` | `concat` EIA và PVOIL (cùng lược đồ). |
-| | `tong_hop_oxcgrt()` | Gom OxCGRT thành bảng tra cứu khóa `(ngay, thi_truong)`. |
-| | `ghep_ty_gia()` | `merge_asof` backward, giới hạn tuổi tỷ giá từ YAML. |
-| | `ghep_boi_canh()` | 3 phép `merge` trái với `validate="many_to_one"`, kiểm tra số dòng giữ nguyên. |
-| | `phan_loai()`, `quy_doi()`, `gan_su_kien()` | Thêm loại sản phẩm/thị trường, giá VND/lít, mã sự kiện. |
-| | `ghep_tat_ca()` | Chạy toàn bộ các bước, trả đúng 22 cột `schema.sach`. |
-
-**`phan_tich.py`, `bieu_do.py`**
-
-| Lớp | Phương thức | Việc làm |
-|---|---|---|
-| `BangGia` | `kiem_tra()`, `__len__()` | Kiểm tra cột, kiểu, khóa không trùng, mã phân loại hợp lệ; `len(bang_gia)` = số dòng. |
-| | `lay_tat_ca()`, `lay_gia_dau_tho()`, `lay_gia_thanh_pham()`, `lay_gia_my()`, `lay_gia_viet_nam()`, `lay_trong_pham_vi()` | Trả bản sao các lát cắt; giữ dữ liệu đệm, chỉ lọc phạm vi khi được gọi. |
-| `PhanTichGia` | `thong_ke_mo_ta(theo)` | b1: count, mean, median, min, max, std của giá VND/lít theo cột nhóm. |
-| | `tinh_loi_suat_log()`, `tinh_do_bien_dong()`, `bien_dong_theo_su_kien()` | Q1, b2. |
-| | `do_bien_dong_theo_thang()`, `tuong_quan_boi_canh()` | Q2–Q3, b5. |
-| | `tinh_phan_tram()` (staticmethod), `trung_binh_truot()`, `tinh_cuc_tri()`, `xac_dinh_huong_chinh()`, `tinh_ty_so_bien_dong()` | Q4, b3. |
-| | `gia_trung_binh_thang()`, `thay_doi_gia_theo_thang()`, `tuong_quan_gia()`, `tuong_quan_bat_on()` | Q5, b4 và b6. |
-| | `_pearson()` | Hàm Pearson dùng chung cho Q2, Q3, Q5: chỉ giữ cặp tháng đủ hai giá trị, trả trạng thái `khong_du_du_lieu` / `chuoi_hang` / `ok`. |
-| | `tra_loi_cau_hoi()` | Gom các chỉ tiêu Q1–Q5 thành dict số/chuỗi/None. |
-| `VeBieuDo` | `ve_dien_bien_gia()`, `ve_bien_dong_brent()`, `ve_tuong_quan_boi_canh()`, `ve_ty_so_bien_dong()`, `ve_tuong_quan_gia()` | H1–H5. |
-| | `ve_tat_ca()`, `_luu_hinh()` | Vẽ đủ 5 hình; lưu PNG theo tên và dpi trong YAML, luôn đóng figure. |
-
-<a name="danh-sach-lop-03"></a>
-
-### 3. Kỹ thuật OOP theo mục 5.1
-
-| Yêu cầu | Nơi triển khai | Cách dùng thật |
-|---|---|---|
-| ≥ 4 lớp, mỗi lớp một trách nhiệm | 13 lớp nghiệp vụ | Bảng lớp ở mục 1 |
-| ABC + ≥ 2 lớp con cài đè | `NguonDuLieu.doc` + 6 lớp con | `BoNapDuLieu.doc_tat_ca()` gọi `doc()` đa hình, không cần `if isinstance` |
-| ≥ 2 phương thức đặc biệt | `__repr__`, `__getitem__`, `__len__` | Log nguồn đang nạp; đọc YAML `cau_hinh["..."]`; `len(bang_gia)` |
-| Quan hệ chứa | `BoNapDuLieu`–`NguonDuLieu`, `LamSachDuLieu`–`GhepDuLieu`, `PhanTichGia`–`BangGia`, `VeBieuDo`–`PhanTichGia` | Đối tượng nhận qua `__init__` rồi gọi phương thức |
-| staticmethod / classmethod | `PhanTichGia.tinh_phan_tram`; `CauHinh.tu_tep`, `BoNapDuLieu.tu_cau_hinh` | Tính % so với mốc; tạo đối tượng |
-| property | `CauHinh.seed` | Ghi seed vào `tom_tat.json` |
-| Ngoại lệ riêng | 3 lớp ngoại lệ | Mọi `raise` chủ động dùng 3 lớp này; `pytest.raises` kiểm tra |
+[`CauHinh`](src/gia_xang_dau/cau_hinh.py) đọc [cau_hinh.yaml](cau_hinh.yaml) cho cả quy trình. [`BoNapDuLieu`](src/gia_xang_dau/nap.py) gọi cùng phương thức `doc()` trên 6 lớp kế thừa [`NguonDuLieu`](src/gia_xang_dau/lop_co_so.py).
 
 ```mermaid
 classDiagram
-    Exception <|-- DoAnError
-    DoAnError <|-- ThieuCotError
-    DoAnError <|-- DuLieuKhongHopLeError
+    direction LR
+    BoNapDuLieu o-- NguonDuLieu : cac_nguon
     NguonDuLieu <|-- NapEIA
     NguonDuLieu <|-- NapGiaVietNam
     NguonDuLieu <|-- NapTyGia
     NguonDuLieu <|-- NapGPR
-    NguonDuLieu <|-- NapOxCGRT
     NguonDuLieu <|-- NapFRED
-    BoNapDuLieu o-- NguonDuLieu : cac_nguon
+    NguonDuLieu <|-- NapOxCGRT
     LamSachDuLieu o-- GhepDuLieu : bo_ghep
-    PhanTichGia o-- BangGia : bang_gia
     VeBieuDo o-- PhanTichGia : phan_tich
-    BoNapDuLieu ..> CauHinh
-    LamSachDuLieu ..> CauHinh
-    GhepDuLieu ..> CauHinh
-    BangGia ..> CauHinh
-    PhanTichGia ..> CauHinh
-    VeBieuDo ..> CauHinh
-    class NguonDuLieu {
-        <<abstract>>
-        +doc() DataFrame
-        +kiem_tra_file()
-        +kiem_tra_cot()
-        +__repr__() str
-    }
-    class CauHinh {
-        +tu_tep()$
-        +kiem_tra()
-        +__getitem__()
-        +seed
-    }
-    class BoNapDuLieu {
-        +tu_cau_hinh()$
-        +doc_tat_ca()
-    }
-    class LamSachDuLieu {
-        +tach_nguon()
-        +xu_ly_thieu()
-        +chuyen_kieu()
-        +chuan_hoa()
-        +bo_trung()
-        +bao_cao_lam_sach()
-        +lam_sach()
-        +thong_ke_lam_sach()
-    }
-    class GhepDuLieu {
-        +noi_bang_gia()
-        +tong_hop_oxcgrt()
-        +ghep_ty_gia()
-        +ghep_boi_canh()
-        +quy_doi()
-        +gan_su_kien()
-        +ghep_tat_ca()
-    }
-    class BangGia {
-        +kiem_tra()
-        +__len__()
-        +lay_gia_dau_tho()
-        +lay_gia_thanh_pham()
-        +lay_gia_my()
-        +lay_gia_viet_nam()
-    }
-    class PhanTichGia {
-        +thong_ke_mo_ta()
-        +bien_dong_theo_su_kien()
-        +tuong_quan_boi_canh()
-        +tinh_phan_tram()$
-        +tinh_ty_so_bien_dong()
-        +tuong_quan_gia()
-        +tuong_quan_bat_on()
-        +tra_loi_cau_hoi()
-    }
-    class VeBieuDo {
-        +ve_dien_bien_gia()
-        +ve_bien_dong_brent()
-        +ve_tuong_quan_boi_canh()
-        +ve_ty_so_bien_dong()
-        +ve_tuong_quan_gia()
-        +ve_tat_ca()
-    }
+    PhanTichGia o-- BangGia : bang_gia
 ```
 
-<a name="danh-sach-lop-04"></a>
+| Mô-đun | Vai trò | Hàm công khai |
+|---|---|---|
+| [nap.py](src/gia_xang_dau/nap.py) | Đọc 6 nguồn về cùng cấu trúc 7 cột. | `nap_du_lieu` |
+| [lam_sach.py](src/gia_xang_dau/lam_sach.py) | Chuẩn hóa từng nguồn, ghép bảng và đếm lỗi. | `lam_sach`, `thong_ke_lam_sach` |
+| [phan_tich.py](src/gia_xang_dau/phan_tich.py) | Kiểm tra bảng giá, thống kê và trả lời Q1–Q5. | `tong_hop`, `tra_loi_cau_hoi` |
+| [bieu_do.py](src/gia_xang_dau/bieu_do.py) | Vẽ và lưu 5 biểu đồ. | `ve_bieu_do` |
 
-### 4. Sáu hàm công khai
+### Các lớp và phương thức chính
+
+| Lớp | Phương thức tiêu biểu | Trách nhiệm |
+|---|---|---|
+| `CauHinh` | `tu_tep()`, `kiem_tra()` | Đọc YAML, kiểm tra khóa bắt buộc, ngưỡng và khoảng sự kiện. |
+| `NguonDuLieu` | `doc()`, `kiem_tra_file()`, `kiem_tra_cot()` | Quy định cách đọc chung và phát hiện tệp hoặc cột bị thiếu. |
+| `NapEIA`, `NapGiaVietNam` | `doc()` | Đọc các trang JSON của EIA và chuyển bảng giá PVOIL sang dạng dọc. |
+| `NapTyGia`, `NapGPR`, `NapOxCGRT`, `NapFRED` | `doc()` | Đọc lần lượt USD/VND, GPR, chỉ số chính sách và VIX. |
+| `BoNapDuLieu` | `tu_cau_hinh()`, `doc_tat_ca()` | Khởi tạo 6 bộ nạp, gọi từng bộ và nối các dòng. |
+| `LamSachDuLieu` | `tach_nguon()`, `bao_cao_lam_sach()` | Tách nguồn, kiểm đếm lỗi và tạo báo cáo A1. |
+| `GhepDuLieu` | `ghep_tat_ca()`, `quy_doi()`, `gan_su_kien()` | Ghép giá với tỷ giá, chỉ số và mốc sự kiện. |
+| `BangGia` | `kiem_tra()`, `lay_trong_pham_vi()` | Kiểm tra bảng sạch, lọc theo sản phẩm, thị trường và thời gian. |
+| `PhanTichGia` | `thong_ke_mo_ta()`, `tra_loi_cau_hoi()` | Tính thống kê và tổng hợp 36 chỉ tiêu của Q1–Q5. |
+| `VeBieuDo` | `ve_tat_ca()` | Xuất các hình PNG theo tên và độ phân giải trong YAML. |
+
+<details>
+<summary>Thiết kế hướng đối tượng và xử lý ngoại lệ</summary>
+
+- **Kế thừa và đa hình** · `NguonDuLieu` khai báo phương thức trừu tượng `doc()`. Mỗi lớp con biết cách đọc định dạng riêng. `BoNapDuLieu` chỉ cần gọi `doc()` trên từng đối tượng.
+- **Quan hệ giữa các lớp** · `LamSachDuLieu` nhận một `GhepDuLieu`. Tương tự, `PhanTichGia` nhận `BangGia` và `VeBieuDo` nhận `PhanTichGia`. Hình thoi rỗng trong sơ đồ thể hiện các quan hệ này.
+- **Phương thức đặc biệt** · `__getitem__` cho phép đọc `cau_hinh["phan_tich"]`, `__len__` cho phép đếm dòng bằng `len(bang_gia)` và `__repr__` mô tả nguồn trong nhật ký.
+- **Ngoại lệ** · `DoAnError` là lớp lỗi chung. `ThieuCotError` chỉ ra cột bắt buộc bị thiếu và `DuLieuKhongHopLeError` báo dữ liệu không đáp ứng điều kiện xử lý.
+
+</details>
+
+### Ví dụ dùng Python
+
+Ngoài lệnh `chay.py`, bạn có thể gọi trực tiếp sáu hàm do [`__init__.py`](src/gia_xang_dau/__init__.py) công khai. Chạy đoạn sau từ thư mục gốc với dữ liệu đầy đủ.
 
 ```python
-# src/gia_xang_dau/__init__.py
-from .nap import nap_du_lieu
-from .lam_sach import lam_sach, thong_ke_lam_sach
-from .phan_tich import tong_hop, tra_loi_cau_hoi
-from .bieu_do import ve_bieu_do
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("src").resolve()))
+from gia_xang_dau import (
+    nap_du_lieu, lam_sach, thong_ke_lam_sach,
+    tong_hop, tra_loi_cau_hoi, ve_bieu_do,
+)
+
+tho = nap_du_lieu("data")
+sach = lam_sach(tho)
+print(tho.shape, sach.shape)
+print(thong_ke_lam_sach(tho, sach))
+print(tong_hop(sach, ["ma_chuoi", "nguon"]))
+
+ket_qua = tra_loi_cau_hoi(sach)
+print(round(ket_qua["q1_so_lan_covid_2020"], 2))
+hinh = ve_bieu_do(sach, Path("ket_qua/hinh"))
+print(len(hinh))
 ```
 
-| Hàm (module) | Chữ ký | Đối tượng được tạo | Phương thức được gọi |
-|---|---|---|---|
-| `nap_du_lieu` (`nap.py`) | `(duong_dan: str \| Path) -> pd.DataFrame` | `BoNapDuLieu.tu_cau_hinh(...)` | `doc_tat_ca()` |
-| `lam_sach` (`lam_sach.py`) | `(df: pd.DataFrame) -> pd.DataFrame` | `LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))` | `lam_sach(df)` |
-| `thong_ke_lam_sach` (`lam_sach.py`) | `(truoc, sau) -> dict[str, int]` | `LamSachDuLieu(cau_hinh, GhepDuLieu(cau_hinh))` | `thong_ke_lam_sach(truoc, sau)` |
-| `tong_hop` (`phan_tich.py`) | `(df, theo: list[str]) -> pd.DataFrame` | `PhanTichGia(BangGia(df, cau_hinh), cau_hinh)` | `thong_ke_mo_ta(theo)` |
-| `tra_loi_cau_hoi` (`phan_tich.py`) | `(df) -> dict[str, object]` | `PhanTichGia(BangGia(df, cau_hinh), cau_hinh)` | `tra_loi_cau_hoi()` |
-| `ve_bieu_do` (`bieu_do.py`) | `(df, thu_muc_ra: str \| Path) -> list[Path]` | `VeBieuDo(PhanTichGia(...), cau_hinh)` | `ve_tat_ca(thu_muc_ra)` |
-
-Các hàm là **vỏ mỏng**: chỉ đọc `cau_hinh.yaml` (theo vị trí gói, không phụ thuộc thư mục đang đứng), tạo đối tượng và gọi một phương thức. Không hàm nào hard-code tên tệp, số dòng, mốc thời gian hay ngưỡng. `nap_du_lieu` và `lam_sach` không ghi tệp; chỉ `ve_bieu_do` ghi, và chỉ vào `thu_muc_ra`. `lam_sach` không sửa bảng đầu vào, gọi hai lần cho cùng kết quả.
+Với bộ dữ liệu của nhóm, kích thước hai bảng là `(236977, 7)` và `(6940, 22)`. Hai lệnh `print` cuối trả về `5.44` và `5`. Hàm `ve_bieu_do` ghi tệp PNG vào thư mục được truyền vào.
 
 ---
 
-<a name="quyet-dinh-lam-sach-du-lieu"></a>
+## Quyết định làm sạch dữ liệu
 
-## Quyet dinh lam sach du lieu
+### Làm sạch riêng từng nguồn
 
-<a name="quyet-dinh-lam-sach-du-lieu-01"></a>
+`LamSachDuLieu` tách bảng thô theo `nguon` rồi lần lượt gọi `xu_ly_thieu()`, `chuyen_kieu()`, `chuan_hoa()` và `bo_trung()`. Mỗi bước ghi số dòng đầu vào, đầu ra và số ô đã xử lý vào bảng A1.
 
-### 1. Bảng khuyết tật và cách xử lý
+| Vấn đề trong dữ liệu gốc | Số lượng | Cách xử lý và lý do |
+|---|---:|---|
+| Thiếu giá trị | 302 ô | FRED dùng dấu `.` khi thiếu VIX. Loại quan sát thiếu khỏi bảng VIX để tránh tạo mức VIX bằng 0 giả. |
+| Sai kiểu | 2.338 ô | Bỏ dấu phẩy hàng nghìn trong tỷ giá rồi chuyển sang số. Ví dụ, `26,087.5` trở thành `26087.5`. |
+| Mã và đơn vị chưa chuẩn | 13.880 ô | Mỗi dòng giá có một mã chuỗi và một đơn vị cần chuẩn hóa. Ví dụ, `RBRTE` thành `brent` và `$/BBL` thành `usd_thung`. |
+| Bản ghi trùng | 0 dòng | Kiểm tra khóa của từng nguồn. Nếu hai dòng cùng khóa nhưng khác giá trị, chương trình báo lỗi để kiểm tra lại. |
 
-Bốn số trong bảng là kết quả của `thong_ke_lam_sach()` trên dữ liệu thật, trùng với `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`. Chỉ đếm khuyết tật **có trong dữ liệu gốc**; giá trị thiếu sinh ra khi ghép bảng được ghi riêng ở dòng cuối, không cộng vào bốn số.
-
-| Khuyết tật | Cách xử lý | Lý do và hậu quả nếu làm cách khác |
-|---|---|---|
-| **Giá trị thiếu: 302 ô** (toàn bộ ở VIX: ô `.` của FRED) | Đánh dấu thiếu theo token khai báo trong YAML (`gia_tri_na`), loại dòng VIX không có giá trị. Bảng giá EIA giữ dòng thiếu giá làm *marker* phiên lỗi. Không `dropna` toàn bảng, không điền 0 | Điền 0 sẽ tạo ngày "VIX = 0" giả, kéo trung bình tháng xuống và làm sai hệ số tương quan Q2, Q5. `dropna` toàn bảng sẽ xóa luôn dòng giá còn hợp lệ |
-| **Sai kiểu: 2.338 ô** (toàn bộ cột giá của tệp tỷ giá) | Bỏ dấu phẩy hàng nghìn (`dau_hang_nghin` trong YAML) rồi `to_numeric`, ép `float64`. Ngày đọc theo đúng định dạng từng nguồn (`%Y-%m-%d`, `%d/%m/%Y`, `%Y%m%d`) | Số tỷ giá lưu dạng chữ như `"26,087.5"`: ép thẳng thì ra NaN, mất toàn bộ tỷ giá và không quy đổi được giá Brent, giá Mỹ về VND/lít. Đọc ngày sai định dạng sẽ đảo ngày/tháng (`11/12` thành 12/11) |
-| **Chuẩn hóa danh mục: 13.880 ô** (EIA 12.604, PVOIL 1.276) | Đổi 5 mã chuỗi gốc (`RBRTE`, `EER_EPMRU_PF4_Y35NY_DPG`, …, `xang_e5_ron_92_ii`) về 5 mã chuẩn, và 3 nhãn đơn vị (`$/BBL`, `$/GAL`, `VND/lit`) về `usd_thung`, `usd_gallon`, `vnd_lit` theo mapping YAML; nhãn lạ thì báo lỗi. Nhật ký ghi rõ "N nhãn gốc → M mã chuẩn" | Các bước sau tra cứu theo mã chuẩn: quy đổi đơn vị chọn hệ số theo mã đơn vị, phân loại thị trường theo `ma_chuoi`, OxCGRT ghép theo `thi_truong` (`USA → my`, `VNM → viet_nam`). Không chuẩn hóa thì phép ghép không khớp khóa và quy đổi chọn sai hệ số |
-| **Bản ghi trùng: 0 dòng** (đã kiểm tra) | Kiểm tra trùng theo khóa `(ngay, ma_chuoi, nguon, khu_vuc)` của bảng giá và khóa ngày của bảng tra cứu; bản sao giống hệt thì loại, trùng khóa nhưng khác giá thì báo lỗi | Bước kiểm tra vẫn giữ để chặn trường hợp tải lại dữ liệu bị lặp trang. Lấy trung bình hai giá mâu thuẫn sẽ tạo mức giá không có thật |
-| *Thiếu do ghép bảng (không tính vào bốn số trên)* | Ghép trái theo ngày; dòng không khớp khóa để NaN: GPR 19 dòng, VIX 92 dòng, OxCGRT 4.518 dòng (chỉ số dừng sau 2022), tỷ giá 0 dòng | Đây là khác lịch công bố giữa các nguồn, không phải lỗi gốc. Điền 0 hoặc nội suy sẽ tạo chỉ số bất ổn giả cho các ngày không có quan sát |
-
-**Định nghĩa sai kiểu** của nhóm: ô có giá trị nhưng không ép trực tiếp được sang ngày/số. Gồm ô không đổi được dù đã làm sạch, và ô giá là số lưu dạng chữ có dấu phân cách hàng nghìn, phải bỏ dấu mới đổi được. Ngày đúng định dạng nguồn khai báo trong YAML không tính là sai kiểu. Mỗi ô chỉ đếm một lần. Mọi ô đều chuyển kiểu thành công nên không dòng nào bị loại.
-
-<a name="quyet-dinh-lam-sach-du-lieu-02"></a>
-
-### 2. Thứ tự làm sạch từng nguồn
-
-`LamSachDuLieu` làm sạch riêng từng nguồn theo đúng thứ tự sau, mỗi bước ghi một dòng vào `ket_qua/bang/a1_cac_buoc_lam_sach.csv` (số dòng vào, ra, loại, số ô xử lý, lý do):
-
-| Bước | Phương thức | Việc làm | Kết quả trên dữ liệu thật |
-|---|---|---|---|
-| 1 | `xu_ly_thieu` | Đếm ô thiếu gốc ở `ngay`, `gia_tri`; loại dòng thiếu (EIA giữ marker); chặn cột toàn thiếu | VIX: 9.637 → 9.335 dòng |
-| 2 | `chuyen_kieu` | Ép ngày theo định dạng YAML, ép số sau khi bỏ dấu phân cách | Tỷ giá: 2.338 ô dạng chữ |
-| 3 | `chuan_hoa` | Đổi mã chuỗi, đơn vị, vùng về mã chuẩn; chỉ giữ cột cần cho ghép | EIA 12.604, PVOIL 1.276 ô |
-| 4 | `bo_trung` | Loại bản sao giống hệt; trùng khóa nhưng khác giá thì báo lỗi | 0 dòng ở cả 6 nguồn |
-
-Thứ tự này tránh đếm trùng: ô thiếu gốc đã đánh dấu ở bước 1 không bị đếm thêm là sai kiểu ở bước 2. Đổi tên cột kỹ thuật (vd `chuoi` → `ma_chuoi`) không tính là lỗi danh mục.
-
-<a name="quyet-dinh-lam-sach-du-lieu-03"></a>
-
-### 3. Hợp nhất: concat trước, merge sau
-
-**Bước A – Nối hai bảng giá.** EIA và PVOIL sau làm sạch có cùng 6 cột nên nối dọc bằng `concat` (6.302 + 638 = 6.940 dòng). Đây là nối cùng lược đồ, **không tính là ghép hai nguồn**. Gọi `phan_loai()` để tạo `thi_truong` (`quoc_te`, `my`, `viet_nam`) trước khi ghép.
-
-**Bước B – Ghép bốn bảng tra cứu theo khóa ngày.** Bảng giá là bảng bên trái; mọi phép ghép là ghép trái nên không mất dòng giá.
-
-| Bảng phải | Khóa ghép | Kiểu ghép | Trái | Phải | Sau ghép | Không khớp (NaN) |
-|---|---|---|---:|---:|---:|---:|
-| Tỷ giá | `ngay` → `ngay_ty_gia` | `merge_asof` backward, tối đa 120 ngày | 6.940 | 2.338 | 6.940 | 0 |
-| GPR | `ngay` | `merge` left, `validate="many_to_one"` | 6.940 | 15.310 | 6.940 | 19 |
-| OxCGRT tổng hợp | `ngay`, `thi_truong` | `merge` left, `validate="many_to_one"` | 6.940 | 3.288 | 6.940 | 4.518 |
-| VIX | `ngay` | `merge` left, `validate="many_to_one"` | 6.940 | 9.335 | 6.940 | 92 |
+### Ghép bảng và kiểm tra số dòng
 
 ```mermaid
-flowchart LR
-    E["EIA"] --> P["Bảng giá (concat)"]
-    V["PVOIL"] --> P
-    P --> L["phan_loai()"]
-    T["Tỷ giá: 1 dòng / ngày"] -->|merge_asof ngay| J["Bảng giá + bối cảnh"]
-    G["GPR: 1 dòng / ngày"] -->|merge ngay| J
-    C["OxCGRT: 185 nước / ngày"] --> A["Quốc tế + USA + VNM"]
-    A -->|merge ngay + thi_truong| J
-    X["VIX: 1 dòng / ngày"] -->|merge ngay| J
-    L --> J
+flowchart TD
+    E["EIA · 6.302 dòng"] --> G["Nối hai bảng giá"]
+    V["PVOIL · 638 dòng"] --> G
+    G --> M["Ghép trái · Giữ 6.940 dòng giá"]
+    T["USD/VND"] -->|Ngày gần nhất trước hoặc cùng ngày| M
+    I["GPR và VIX"] -->|Cùng ngày| M
+    O["OxCGRT"] -->|Cùng ngày và thị trường| M
+    M --> S["Quy đổi VND/lít và gắn sự kiện"]
+    S --> A["Dầu thô · 2.116 dòng"]
+    S --> B["Thành phẩm · 4.824 dòng"]
+    classDef total fill:#e1f2ef,stroke:#168477,color:#103e39
+    class A,B total
 ```
 
-**Vì sao cùng giá trị khóa là cùng đối tượng?** Mọi bảng tra cứu có đúng một giá trị mỗi ngày (khóa `ngay` không trùng, được `validate` kiểm tra), nên dòng giá ngày t nhận đúng chỉ số của ngày t.
+Hai nguồn giá có cùng cấu trúc nên được nối dọc bằng `concat`. Sau đó, `GhepDuLieu` bổ sung bốn bảng tra cứu bằng phép ghép trái để giữ các ngày có giá ngay cả khi thiếu chỉ số.
 
-**Vì sao `merge_asof()` cho tỷ giá?** Giá Việt Nam có thể điều chỉnh vào cuối tuần, khi không có tỷ giá. `direction="backward"` lấy tỷ giá gần nhất **trước hoặc bằng** ngày giá, không dùng tỷ giá tương lai; trên dữ liệu thật mốc trễ nhiều nhất 2 ngày. Giữ cột `ngay_ty_gia` để kiểm tra.
-
-**Vì sao tổng hợp OxCGRT trước khi ghép?** OxCGRT có 185 dòng mỗi ngày (mỗi nước một dòng); ghép trực tiếp theo ngày sẽ nhân mỗi dòng giá lên 185 lần. `tong_hop_oxcgrt()` tạo bảng 3.288 dòng (1.096 ngày × 3 thị trường), khóa `(ngay, thi_truong)` không trùng:
-
-| Sản phẩm | `thi_truong` | `stringency` | `so_quoc_gia` |
-|---|---|---|---:|
-| Brent | `quoc_te` | Trung bình các quốc gia trong ngày | 185 |
-| Xăng, diesel Mỹ | `my` | Chỉ số USA | 1 |
-| Xăng, diesel VN | `viet_nam` | Chỉ số VNM | 1 |
-
-Ngoài 2020–2022 (OxCGRT ngừng cập nhật) giữ NaN cho cả `stringency` và `so_quoc_gia`; không thay bằng 0 hay trung bình quốc tế.
-
-<a name="quyet-dinh-lam-sach-du-lieu-04"></a>
-
-### 4. Quy đổi đơn vị và phân loại
-
-| Chuỗi giá | Công thức VND/lít |
-|---|---|
-| Brent (USD/thùng) | `gia_goc × ty_gia / 158,987294928` |
-| Xăng, diesel Mỹ (USD/gallon) | `gia_goc × ty_gia / 3,785411784` |
-| Xăng, diesel VN (VND/lít) | `gia_goc` |
-
-Hệ số lít/thùng và lít/gallon khai báo trong `quy_doi` của YAML, `CauHinh.kiem_tra()` yêu cầu > 0. `quy_doi()` chọn hệ số theo **mã đơn vị chuẩn** (`usd_thung`, `usd_gallon`, `vnd_lit`), không theo thứ tự khóa YAML. Q4, Q5 dùng phần trăm thay đổi nên kết quả không phụ thuộc đơn vị; quy đổi giữ lại để đọc giá theo đồng tiền người Việt Nam trả. `phan_loai()` gắn `loai_san_pham`, `nhom_nhien_lieu`, `thi_truong` theo bảng `phan_loai` của YAML; `gan_su_kien()` gắn mã sự kiện, năm, tháng.
-
-<a name="quyet-dinh-lam-sach-du-lieu-05"></a>
-
-### 5. Schema sạch và ba file đầu ra
-
-| Cột | Kiểu / ý nghĩa |
-|---|---|
-| `ngay` | datetime; ngày quan sát thực tế |
-| `ma_chuoi`, `nguon`, `khu_vuc` | Định danh chuỗi, nguồn, vùng giá (`europe`, `new_york_harbor`, `viet_nam`) |
-| `loai_san_pham`, `nhom_nhien_lieu`, `thi_truong` | Phân loại phục vụ lọc và ghép |
-| `gia_goc`, `don_vi` | Giá gốc và mã đơn vị (`usd_thung`, `usd_gallon`, `vnd_lit`) |
-| `ngay_ty_gia`, `ty_gia` | Ngày mốc và tỷ giá VND/USD đã áp dụng |
-| `gia_vnd_lit` | Giá quy đổi VND/lít |
-| `gpr`, `vix` | Chỉ số bối cảnh chung theo ngày; có thể thiếu |
-| `gpr_thang`, `vix_thang`, `stringency_thang` | Trung bình cả tháng của chỉ số, tính trên mọi ngày của nguồn (Stringency theo thị trường); dùng cho Q5 |
-| `stringency`, `so_quoc_gia` | Trung bình quốc tế (Brent) hoặc chỉ số USA/VNM (thành phẩm); NaN ngoài 2020–2022 |
-| `su_kien`, `nam`, `thang` | Mã sự kiện (trống = đối chứng), năm, tháng |
-
-Khóa nghiệp vụ: `(ngay, ma_chuoi, nguon, khu_vuc)`, không trùng (`BangGia.kiem_tra()` xác nhận).
-
-| File | Số dòng | Thành phần | Dùng cho |
-|---|---:|---|---|
-| `gia_xang_dau.csv` | 6.940 | Toàn bộ dòng sạch | Giao diện chung |
-| `gia_dau_tho.csv` | 2.116 | Brent kèm tỷ giá và bối cảnh | Q1, Q2, Q3 |
-| `gia_thanh_pham.csv` | 4.824 | Xăng, diesel Mỹ và VN | Q4, Q5 |
-
-Hai bảng con được `BangGia` tách từ cùng một bảng, không giao nhau và cộng lại đúng 6.940 dòng. Bảng sạch giữ 3 tuần dữ liệu đệm trước 22/08/2018 để tính lợi suất và trung bình trượt; các bảng kết quả chỉ tính trong phạm vi nghiên cứu (`BangGia.lay_trong_pham_vi()`).
-
----
-
-<a name="ket-qua-chinh"></a>
-
-## Ket qua chinh
-
-Kết quả của lần chạy `python chay.py --giai-doan tat-ca` (khoảng 9 giây); mọi số dưới đây trùng với `ket_qua/tom_tat.json` và các bảng trong `ket_qua/bang/`.
-
-| Chỉ số | Giá trị |
-|---|---|
-| Bảng thô `bang_tho.csv` | 236.985 dòng (6 nguồn) |
-| Bảng giá sạch `gia_xang_dau.csv` | 6.940 dòng (EIA 6.302, PVOIL 638) |
-| Khoảng thời gian | 01/08/2018 – 10/12/2026 (phạm vi nghiên cứu từ 22/08/2018) |
-| Thống kê làm sạch | thiếu 302, trùng 0, sai kiểu 2.338, chuẩn hóa danh mục 13.880 |
-
-**Thống kê mô tả (b1, giá VND/lít trong phạm vi nghiên cứu):**
-
-| Chuỗi | Số quan sát | Trung bình | Trung vị | Nhỏ nhất | Lớn nhất | Độ lệch chuẩn |
-|---|---:|---:|---:|---:|---:|---:|
-| Brent | 2.101 | 11.503 | 11.455 | 1.346 | 22.893 | 3.245 |
-| Xăng Mỹ | 2.078 | 14.255 | 14.045 | 2.703 | 27.619 | 4.456 |
-| Diesel Mỹ | 2.078 | 16.199 | 15.149 | 3.730 | 36.847 | 6.253 |
-| Xăng E5 RON92 VN | 319 | 20.843 | 20.490 | 10.940 | 31.300 | 3.262 |
-| Diesel VN | 319 | 20.289 | 19.060 | 9.850 | 44.780 | 5.324 |
-
-Phần lớn thời gian giá bán lẻ Việt Nam cao hơn giá giao ngay Mỹ vì đã gồm thuế, phí (96% số phiên với xăng, 90% với diesel). Giá Mỹ vượt giá VN trong các đợt sốc mạnh: diesel năm 2022 (30% số phiên của năm) và cả hai mặt hàng năm 2026 (xăng 33%, diesel 56%). Độ lệch chuẩn của giá VN nhỏ hơn giá Mỹ ở cả xăng (3.262 so với 4.456) và diesel (5.324 so với 6.253), nhưng mức cao nhất của diesel VN (44.780 VND/lít, năm 2026) vượt cả diesel Mỹ (hình H1).
-
-<a name="ket-qua-chinh-01"></a>
-
-### Q1. Brent biến động gấp bao nhiêu lần trong từng sự kiện
-
-**Cách tính:** lợi suất log giữa hai phiên liên tiếp, độ biến động quy năm của từng nhóm ngày, chia cho nhóm đối chứng:
-
-$$
-r_t=\ln\left(\frac{P_t}{P_{t-1}}\right),\qquad
-\sigma_E=\operatorname{std}_{ddof=1}(r_t\mid E)\sqrt{252}\times100,\qquad
-R_E=\frac{\sigma_E}{\sigma_{doi\_chung}}
-$$
-
-Lợi suất tính trên chuỗi đầy đủ **trước khi** chia nhóm (không nối sai các đoạn đối chứng rời nhau); giá không dương hoặc thiếu thì lợi suất phiên đó và phiên sau để NaN. Nhóm có dưới 5 lợi suất không tính.
-
-| Giai đoạn | Số lợi suất | Độ biến động (%/năm) | **Số lần so với đối chứng** | GPR TB | VIX TB | Stringency TB |
-|---|---:|---:|---:|---:|---:|---:|
-| Đối chứng | 1.603 | 31,9 | 1,00 | 121 | 18,6 | 44,8 |
-| COVID 2020 | 105 | 173,8 | **5,44** | 81 | **36,4** | **51,9** |
-| Nga – Ukraine 2022 | 130 | 56,5 | **1,77** | **193** | **26,1** | 26,6 |
-| Israel – Hamas 2023 | 58 | 38,9 | **1,22** | **188** | 15,1 | – |
-| Israel – Iran 2025 | 8 | 78,1 | **2,45** | **305** | 20,2 | – |
-| Iran – Hormuz 2026 | 197 | 75,4 | **2,36** | **210** | 18,9 | – |
-
-**Nhận xét:** mọi sự kiện đều làm Brent biến động mạnh hơn bình thường, từ **1,2 đến 5,4 lần**. COVID vượt hẳn và là cú sốc tài chính – dịch bệnh (VIX gấp đôi đối chứng); bốn sự kiện còn lại là cú sốc địa chính trị (GPR cao gấp 1,6–2,5 lần). Israel – Iran chỉ có 8 lợi suất (cửa sổ 12 ngày) nên tỷ số 2,45 kém chắc chắn. 5,44 nghĩa là **độ biến động** lớn gấp 5,44 lần, không phải giá tăng gấp 5,44 lần. Hình: `h2_bien_dong_brent.png`.
-
-<a name="ket-qua-chinh-02"></a>
-
-### Q2 và Q3. Biến động Brent có đi kèm GPR, VIX và OxCGRT cao không
-
-**Cách tính:** gom lợi suất Brent theo tháng (tháng có ≥ 10 lợi suất), tính độ biến động tháng và trung bình GPR, VIX, Stringency (quốc tế) trong tháng; Pearson trên các cặp tháng có đủ hai giá trị (≥ 12 cặp), không điền 0 cho tháng thiếu. Kiểm tra độ vững: bỏ 03/2020 và 04/2020 (khai báo `thang_kiem_tra_do_vung` trong YAML) rồi tính lại.
-
-| Chỉ số | Số cặp tháng | r toàn kỳ | r khi bỏ 03–04/2020 |
-|---|---:|---:|---:|
-| GPR (địa chính trị) | 99 → 97 | 0,12 | **0,51** |
-| VIX (tài chính) | 99 → 97 | **0,60** | 0,39 |
-| OxCGRT Stringency (dịch bệnh, 2020–2022) | 36 → 34 | 0,28 | −0,01 |
-
-**Nhận xét:** hai tháng 03–04/2020 có biến động 155% và 335%, vượt xa mọi tháng khác nên chi phối hệ số. Bỏ hai tháng này, GPR tăng từ 0,12 lên **0,51** (COVID có biến động cực lớn nhưng GPR thấp, che mất quan hệ thật), còn VIX giảm từ 0,60 xuống **0,39**. Stringency về gần 0. Kết luận: biến động Brent đi cùng rủi ro địa chính trị và bất ổn tài chính ở mức vừa; mức nghiêm ngặt chống dịch gần như không liên quan khi bỏ cú sốc ban đầu. Đây là kiểm tra độ vững mô tả, không phải kiểm định thống kê. Hình: `h3_tuong_quan_boi_canh.png`.
-
-<a name="ket-qua-chinh-03"></a>
-
-### Q4. Giá Việt Nam tăng giảm bằng bao nhiêu phần giá Mỹ trong từng sự kiện
-
-**Cách tính** (cùng đơn vị VND/lít):
-
-1. Giá Mỹ làm mượt bằng trung bình 7 phiên (đủ 7 phiên mới tính); giá VN giữ nguyên vì là giá điều hành.
-2. Mốc `P0` = quan sát gần nhất **trước** ngày bắt đầu sự kiện; mốc cũ quá 7 ngày (Mỹ) hoặc 30 ngày (VN) thì không tính.
-3. Trong sự kiện, $\Delta_t=(P_t/P_0-1)\times100$; mức tăng $U=\max(0,\max\Delta_t)$, mức giảm $D=\max(0,-\min\Delta_t)$.
-4. Ghép cực trị Mỹ và VN theo khóa `(su_kien, nhom_nhien_lieu, huong)` (`merge`, `validate="one_to_one"`), tỷ số = mức VN / mức Mỹ. Mỹ biến động dưới 2% (kể cả 0) thì không chia (`mau_so_qua_nho`, `mau_so_bang_0`), tránh tỷ số phóng đại. Cột phụ `gap_pp` = mức VN − mức Mỹ (điểm %).
-5. Số trả lời chính là hướng chính của Brent trong sự kiện (`la_huong_chinh = True`, 10 dòng); bảng `b3` lưu cả hai hướng.
-
-| Sự kiện | Hướng chính Brent | Sản phẩm | Mỹ | VN | **Tỷ số** | Chênh (điểm %) | Lần điều chỉnh giá VN |
-|---|---|---|---:|---:|---:|---:|---:|
-| COVID 2020 | Giảm | Xăng | 67,0% | 44,9% | **0,67** | −22,2 | 11 |
-| COVID 2020 | Giảm | Diesel | 59,8% | 40,4% | **0,68** | −19,4 | 11 |
-| Nga – Ukraine 2022 | Tăng | Xăng | 62,7% | 22,6% | **0,36** | −40,1 | 18 |
-| Nga – Ukraine 2022 | Tăng | Diesel | 82,7% | 44,3% | **0,54** | −38,4 | 18 |
-| Israel – Hamas 2023 | Giảm | Xăng | 16,1% | 12,7% | **0,79** | −3,4 | 9 |
-| Israel – Hamas 2023 | Giảm | Diesel | 18,8% | 19,4% | **1,03** | +0,6 | 9 |
-| Israel – Iran 2025 | Tăng | Xăng | 14,7% | 6,0% | **0,41** | −8,7 | 1 |
-| Israel – Iran 2025 | Tăng | Diesel | 14,2% | 8,2% | **0,58** | −6,0 | 1 |
-| Iran – Hormuz 2026 | Tăng | Xăng | 86,4% | 54,3% | **0,63** | −32,2 | 52 |
-| Iran – Hormuz 2026 | Tăng | Diesel | 91,3% | 132,4% | **1,45** | +41,1 | 52 |
-
-**Nhận xét:** trong các cú sốc, giá bán lẻ VN thường chỉ tăng/giảm bằng **0,36–0,79 phần** giá giao ngay Mỹ (8/10 dòng). Hai ngoại lệ đều là diesel: Israel – Hamas (1,03) và Iran – Hormuz (1,45, diesel VN tăng 132%). Mức "êm" nhất là xăng trong Nga – Ukraine 2022 (0,36). Israel – Iran chỉ có 1 lần điều chỉnh giá VN trong cửa sổ nên ghi kèm "ít mẫu". Tỷ số 0,67 nghĩa là mức giảm của VN bằng 67% mức giảm của Mỹ, không có nghĩa giá VN bằng 67% giá Mỹ và không phải hệ số truyền dẫn nhân quả. Hình: `h4_muc_tang_giam.png` (★ đánh dấu hướng chính).
-
-<a name="ket-qua-chinh-04"></a>
-
-### Q5. Giá Việt Nam đi cùng chiều Mỹ và phản ứng với bất ổn thế nào theo tháng
-
-**Cách tính:** giá Mỹ lấy trung bình các phiên trong tháng; giá VN là giá có hiệu lực tới lần điều chỉnh sau nên kéo ra theo ngày (`reindex` + `ffill`) rồi mới lấy trung bình tháng. Bỏ tháng đầu và tháng cuối không trọn. % thay đổi tháng tính bằng `pct_change(fill_method=None) × 100` (tháng khuyết giữ NaN, không nối qua). Q5 gồm hai phần:
-
-**Phần 1 – Cùng chiều (b4):** Pearson của %Mỹ và %VN cùng tháng, và khi Mỹ đi trước 1 tháng.
-
-| Cặp | Số cặp tháng | r cùng tháng | r trễ 1 tháng |
-|---|---:|---:|---:|
-| Xăng Mỹ – E5 RON92 VN | 98 | **0,68** | 0,50 |
-| Diesel Mỹ – diesel VN | 98 | **0,77** | 0,51 |
-
-**Phần 2 – Mức phản ứng với bất ổn (b6):** Pearson của \|%VN\| và \|%Mỹ\| với chỉ số tháng. Chỉ số tháng là trung bình trên **mọi ngày** của nguồn (GPR có cả cuối tuần, VIX theo ngày giao dịch, Stringency mọi ngày), không chỉ những ngày có giá, vì giá VN chỉ có 2–3 ngày mỗi tháng. GPR, VIX dùng chung cho hai nước; Stringency dùng chỉ số của chính nước đó (USA cho Mỹ, VNM cho VN, chỉ 36 tháng 2020–2022).
-
-| Chỉ số | Xăng Mỹ | Xăng VN | Diesel Mỹ | Diesel VN |
-|---|---:|---:|---:|---:|
-| Biến động trung bình mỗi tháng (98 tháng) | 8,7% | 5,2% | 8,3% | 5,9% |
-| r với GPR | 0,17 | 0,22 | 0,34 | **0,44** |
-| r với VIX | **0,61** | 0,42 | 0,46 | 0,28 |
-| r với Stringency của chính nước đó | 0,15 | 0,06 | −0,11 | 0,14 |
-
-**Nhận xét:** theo tháng, giá VN đi khá sát giá Mỹ (r = 0,68–0,77) và chủ yếu phản ứng ngay trong tháng (r trễ 1 tháng chỉ khoảng 0,50). Biến động tháng của giá VN chỉ bằng **0,59** (xăng) và **0,71** (diesel) lần giá Mỹ, cùng hướng với Q4. Giá VN nhạy với rủi ro địa chính trị ngang hoặc hơn Mỹ (diesel 0,44 so với 0,34) nhưng ít nhạy với bất ổn tài chính hơn (xăng 0,42 so với 0,61); chính sách chống dịch của từng nước gần như không đi kèm biến động giá nước đó. Hình: `h5_tuong_quan_gia.png`.
-
-<a name="ket-qua-chinh-05"></a>
-
-### Trả lời câu hỏi chính
-
-| Vế | Trả lời bằng số |
-|---|---|
-| (A) Brent biến động gấp bao nhiêu lần bình thường | **1,22–5,44 lần**; COVID 5,44, Israel – Iran 2,45, Iran – Hormuz 2,36, Nga – Ukraine 1,77, Israel – Hamas 1,22 |
-| (B) Trong cú sốc, giá VN biến động bằng bao nhiêu phần giá NY Harbor | Thường **0,36–0,79 phần** (8/10 trường hợp); diesel có lúc bằng hoặc vượt (1,03; 1,45) |
-| (C) Khi bất ổn tăng cao, giá VN phản ứng khác Mỹ thế nào | Theo tháng giá VN biến động bằng **0,59–0,71 phần** Mỹ; nhạy với GPR ngang/hơn Mỹ, kém nhạy với VIX hơn Mỹ, không liên quan rõ với Stringency |
-
-<a name="ket-qua-chinh-06"></a>
-
-### Giới hạn của kết quả
-
-- Giá New York Harbor là giá giao ngay bán buôn chưa thuế; giá VN là giá bán lẻ có thuế, phí cố định và quỹ bình ổn. Vì vậy tỷ số Q4 thiên về dưới 1 ngay cả khi VN chuyển đủ biến động thế giới vào giá.
-- Giá VN chỉ có ở ngày điều chỉnh (khoảng 7–15 ngày một lần) nên cực trị quan sát có thể bỏ sót cực trị thực; Israel – Iran chỉ có 1 lần điều chỉnh và 8 lợi suất Brent.
-- Cửa sổ sự kiện được chọn khi đã biết giá biến động, nên tỷ số Q1 lớn hơn 1 một phần do cách chọn; bảng GPR, VIX theo sự kiện kiểm tra cửa sổ bằng dữ liệu độc lập với giá.
-- OxCGRT chỉ có 2020–2022 (36 tháng, gần như một đợt dịch); GPR dừng ở 01/12/2026.
-- Năm sự kiện là mẫu nhỏ; mọi kết quả là tương quan mô tả, không khẳng định nhân quả, không có kiểm định thống kê.
-
-<a name="ket-qua-chinh-07"></a>
-
-### Bảng kết quả, biểu đồ và tom_tat.json
-
-| CSV trong `ket_qua/bang/` | Nội dung |
-|---|---|
-| `a1_cac_buoc_lam_sach.csv` | Audit: số dòng vào/ra/loại và số ô xử lý từng bước, từng nguồn; số dòng không khớp khi ghép |
-| `b1_thong_ke_mo_ta.csv` | Thống kê mô tả giá VND/lít theo `ma_chuoi`, `nguon` |
-| `b2_bien_dong_su_kien.csv` | Q1: số lợi suất, độ biến động, số lần, GPR/VIX/Stringency trung bình, trạng thái |
-| `b3_ty_so_bien_dong.csv` | Q4: mốc, cực trị, mức Mỹ/VN, tỷ số, `gap_pp`, trạng thái, hướng chính (20 dòng) |
-| `b4_tuong_quan_gia.csv` | Q5 phần 1: r cùng tháng, trễ 1 tháng, số cặp tháng |
-| `b5_tuong_quan_boi_canh.csv` | Q2–Q3: r toàn kỳ, r khi bỏ 03–04/2020, số cặp, tháng đầu/cuối |
-| `b6_bien_dong_bat_on.csv` | Q5 phần 2: r của \|%Mỹ\|, \|%VN\| với GPR, VIX, Stringency; biến động trung bình |
-
-| PNG trong `ket_qua/hinh/` | Loại biểu đồ | Phục vụ |
-|---|---|---|
-| `h1_dien_bien_gia.png` | Đường giá VND/lít, 2 ô xăng và diesel, giá VN dạng bậc thang, nền xám = sự kiện | Tổng quan |
-| `h2_bien_dong_brent.png` | Cột độ biến động theo sự kiện, đường đối chứng, ghi × số lần và n | Q1 |
-| `h3_tuong_quan_boi_canh.png` | Cột r toàn kỳ và r khi bỏ 03–04/2020, ghi số cặp tháng | Q2, Q3 |
-| `h4_muc_tang_giam.png` | Cột ghép 2 × 2 (tăng/giảm × xăng/diesel), ★ hướng chính, ghi tỷ số | Q4 |
-| `h5_tuong_quan_gia.png` | Heatmap r của chỉ số với biến động giá Mỹ/VN, kèm r của b4 | Q5 |
-
-Mọi hình lưu 150 dpi, có tiêu đề, nhãn trục, đơn vị, chú giải; trục tung của biểu đồ cột bắt đầu từ 0; không dùng hai trục tung; ô thiếu để trống, không vẽ thành 0.
-
-`ket_qua/tom_tat.json` có đúng 13 khóa: `nhom`, `thanh_vien`, `cau_hoi`, `nguon_du_lieu` (danh sách `{ten, loai, duong_dan}`), `so_dong_tho` (236.985), `so_dong_sach` (6.940), `thong_ke_lam_sach`, `ket_qua`, `hinh`, `bang`, `seed` (20262), `phien_ban_python`, `thoi_gian_chay_giay`. `ket_qua` có 36 chỉ tiêu, đặt tên theo câu hỏi:
-
-| Nhóm khóa | Ví dụ | Giá trị |
+| Bảng tra cứu | Khóa và quy tắc | Dòng giá không khớp |
 |---|---|---:|
-| `q1_so_lan_<su_kien>` | `q1_so_lan_covid_2020` | 5,44 |
-| `q2_q3_<chi_so>_pearson_r`, `..._pearson_bo_covid` | `q2_q3_gpr_pearson_bo_covid` | 0,51 |
-| `q4_<su_kien>_<nhom>` (chỉ hướng chính) | `q4_nga_ukraine_2022_xang` | 0,36 |
-| `q5_<chuoi_my>_<chuoi_vn>_pearson_r`, `..._tre_1_thang` | `q5_diesel_us_diesel_vn_pearson_r` | 0,77 |
-| `q5_<chi_so>_<nhom>_<thi_truong>_pearson_r` | `q5_gpr_diesel_viet_nam_pearson_r` | 0,44 |
-| `q5_ty_le_bien_dong_<nhom>_vn_my` | `q5_ty_le_bien_dong_xang_vn_my` | 0,59 |
+| USD/VND | `merge_asof` lấy tỷ giá gần nhất tại hoặc trước ngày giá. Khoảng cách lớn nhất quan sát được là 2 ngày. | 0 |
+| GPR | Ghép theo `ngay`. | 37 |
+| OxCGRT | Tổng hợp theo `ngay` và `thi_truong` trước khi ghép. | 4.518 |
+| VIX | Ghép theo `ngay`. Ngày giao dịch có thể khác lịch công bố giá. | 92 |
+
+**Vì sao phải tổng hợp OxCGRT?** Một ngày có nhiều dòng quốc gia. Nếu ghép trực tiếp bằng ngày, một dòng giá sẽ lặp lại theo số quốc gia. Nhóm tính trung bình quốc tế cho Brent và lấy riêng chỉ số Mỹ, Việt Nam cho giá thành phẩm. Cách này tạo một giá trị duy nhất cho mỗi cặp ngày và thị trường.
+
+Các ô không khớp sau khi ghép giữ giá trị thiếu. Chúng được ghi riêng trong `ket_qua/bang/a1_bao_cao_lam_sach.csv`, tách khỏi 302 ô thiếu ban đầu của VIX.
+
+### Quy đổi đơn vị
+
+| Giá gốc | Công thức tính `gia_vnd_lit` |
+|---|---|
+| Brent, USD/thùng | Giá gốc × tỷ giá USD/VND ÷ 158,987294928 |
+| Xăng và diesel Mỹ, USD/gallon Mỹ | Giá gốc × tỷ giá USD/VND ÷ 3,785411784 |
+| Xăng và diesel Việt Nam, VND/lít | Giữ nguyên giá gốc |
+
+**Ví dụ** · Ngày 01/08/2018, diesel Mỹ có giá 2,096 USD/gallon và tỷ giá là 23.290 VND/USD. Giá quy đổi bằng `2,096 × 23.290 ÷ 3,785411784 ≈ 12.896 VND/lít`. Bảng sạch giữ cả giá gốc, tỷ giá và ngày áp dụng để kiểm tra lại phép tính.
+
+### Bảng giá sau khi hợp nhất
+
+| Tệp trong `data/processed/` | Số dòng | Nội dung |
+|---|---:|---|
+| `gia_xang_dau.csv` | 6.940 | Toàn bộ 5 chuỗi giá |
+| `gia_dau_tho.csv` | 2.116 | Giá dầu Brent |
+| `gia_thanh_pham.csv` | 4.824 | 2.093 phiên cho mỗi chuỗi Mỹ và 319 kỳ cho mỗi chuỗi Việt Nam |
+
+Bảng chung có **22 cột**. Hai bảng con được tách theo loại sản phẩm nên tổng số dòng bằng bảng chung.
+
+<details>
+<summary>Tra nhanh 22 cột theo nhóm</summary>
+
+| Nhóm | Tên cột |
+|---|---|
+| Nhận diện | `ngay`, `ma_chuoi`, `nguon`, `khu_vuc` |
+| Phân loại | `loai_san_pham`, `nhom_nhien_lieu`, `thi_truong` |
+| Giá và quy đổi | `gia_goc`, `don_vi`, `ngay_ty_gia`, `ty_gia`, `gia_vnd_lit` |
+| Chỉ số ngày | `gpr`, `vix`, `stringency`, `so_quoc_gia` |
+| Sự kiện và thời gian | `su_kien`, `nam`, `thang` |
+| Chỉ số tháng | `gpr_thang`, `vix_thang`, `stringency_thang` |
+
+Xem [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) để tra ý nghĩa, kiểu và đơn vị từng cột.
+
+</details>
 
 ---
 
-<a name="moi-truong"></a>
+## Kết quả chính
 
-## Moi truong
+### Thống kê mô tả
 
-<a name="moi-truong-01"></a>
+Bảng B1 thống kê giá quy đổi theo VND/lít, làm tròn đến đồng. Có **6.895 quan sát** trong phạm vi nghiên cứu. Chênh lệch 45 dòng so với bảng sạch là các phiên EIA trước 22/08/2018 dùng làm dữ liệu đệm.
 
-### 1. Phiên bản và thư viện
+| Chuỗi giá | Số quan sát | Trung bình | Trung vị | Thấp nhất | Cao nhất |
+|---|---:|---:|---:|---:|---:|
+| Brent | 2.101 | 11.503 | 11.455 | 1.346 | 22.893 |
+| Xăng Mỹ | 2.078 | 14.255 | 14.045 | 2.703 | 27.619 |
+| E5 RON92 Việt Nam | 319 | 20.843 | 20.490 | 10.940 | 31.300 |
+| Diesel Mỹ | 2.078 | 16.199 | 15.149 | 3.730 | 36.847 |
+| Diesel Việt Nam | 319 | 20.289 | 19.060 | 9.850 | 44.780 |
 
-Môi trường đã chạy: **Python 3.14.7**, **Windows 11 Pro 64-bit**, môi trường ảo `.venv`, pip. Phiên bản thư viện ghim bằng `==` trong `requirements.txt` theo `pip freeze` của `.venv`.
+Mỗi kỳ điều chỉnh của Việt Nam đóng góp một quan sát vào B1. Riêng Q5 tính theo số ngày mà giá có hiệu lực, nên mức trung bình trong hai phép tính có thể khác nhau.
 
-| Thư viện | Phiên bản | Mục đích |
+<a name="q1"></a>
+
+### Q1 · Độ biến động Brent so với giai đoạn đối chứng
+
+**Phương pháp** · `bien_dong_theo_su_kien()` sắp xếp giá theo ngày, tính lợi suất log giữa hai phiên liên tiếp rồi nhóm theo sự kiện. Nhóm tính lợi suất trước khi lọc thời gian để giữ được phiên liền trước ngày bắt đầu nghiên cứu.
+
+```text
+Lợi suất phiên t    = ln(giá Brent phiên t / giá Brent phiên trước)
+Độ biến động quy năm = độ lệch chuẩn mẫu của lợi suất × √252 × 100%
+Số lần so với mốc    = độ biến động sự kiện / độ biến động đối chứng
+```
+
+Mỗi nhóm cần ít nhất 5 lợi suất hợp lệ. Nếu giá không hợp lệ, chương trình giữ chỗ trống để tránh tính lợi suất xuyên qua phiên thiếu dữ liệu.
+
+| Giai đoạn | Số lợi suất | Độ biến động quy năm | So với đối chứng |
+|---|---:|---:|---:|
+| Đối chứng | 1.603 | 31,92% | 1,00× |
+| COVID-19 | 105 | 173,79% | **5,44×** |
+| Nga – Ukraine | 130 | 56,49% | 1,77× |
+| Israel – Hamas | 58 | 38,94% | 1,22× |
+| Israel – Iran | 8 | 78,06% | 2,45× |
+| Iran – Hormuz | 197 | 75,44% | 2,36× |
+
+```text
+Đối chứng             █████                        1,00×
+COVID-19       2020   ███████████████████████████  5,44×
+Nga – Ukraine  2022   █████████                    1,77×
+Israel – Hamas 2023   ██████                       1,22×
+Israel – Iran  2025   ████████████                 2,45×
+Iran – Hormuz  2026   ████████████                 2,36×
+```
+
+**Cách đọc** · Trong giai đoạn COVID-19, lấy 173,79% chia cho 31,92% được khoảng **5,44 lần**. Đây là mức cao nhất trong 5 giai đoạn. Israel – Iran đứng thứ hai nhưng chỉ có 8 lợi suất, nên ước lượng dễ bị ảnh hưởng bởi một phiên biến động mạnh.
+
+<a name="q2"></a>
+
+### Q2–Q3 · Brent và các chỉ số bối cảnh
+
+`do_bien_dong_theo_thang()` tính độ biến động Brent cho từng tháng có ít nhất 10 lợi suất. Các chỉ số bối cảnh được lấy trung bình trên những ngày có giá Brent. `tuong_quan_boi_canh()` ghép theo tháng và tính hệ số tương quan Pearson trên các cặp có đủ hai giá trị.
+
+Hệ số Pearson nằm trong khoảng **−1 đến 1**. Giá trị dương cho biết hai đại lượng có xu hướng tăng giảm cùng nhau. Giá trị gần 0 cho thấy liên hệ tuyến tính yếu.
+
+| Chỉ số | Giai đoạn | Số tháng | Pearson | Bỏ tháng 3 và 4/2020 |
+|---|---|---:|---:|---:|
+| GPR · Rủi ro địa chính trị | 09/2018–11/2026 | 99 | 0,12 | **0,50** |
+| VIX · Biến động tài chính | 09/2018–11/2026 | 99 | **0,60** | 0,39 |
+| OxCGRT · Chính sách phòng dịch quốc tế | 01/2020–12/2022 | 36 | 0,28 | −0,01 |
+
+**Q2** · Trong toàn mẫu, độ biến động Brent có tương quan với VIX cao hơn GPR. Khi loại hai tháng 3 và 4/2020, thứ tự đảo ngược. Kết luận về chỉ số nào liên hệ chặt hơn với Brent phụ thuộc vào việc có tính hai tháng này hay không.
+
+**Q3** · Hệ số với chỉ số chính sách phòng dịch giảm từ 0,28 xuống gần 0 sau khi bỏ hai tháng trên. OxCGRT chỉ có 36 tháng dữ liệu nên cần chú ý khác biệt về thời gian khi so với GPR và VIX.
+
+<a name="q4"></a>
+
+### Q4 · So sánh mức tăng và giảm giá trong sự kiện
+
+Nhóm so sánh xăng với xăng, diesel với diesel. Mỗi cặp có hai kết quả riêng cho chiều tăng và chiều giảm. Bảng B3 giữ cả hai chiều, còn bảng dưới đây chọn chiều mà Brent biến động mạnh hơn so với giá trước sự kiện.
+
+```mermaid
+flowchart TD
+    M["Giá Mỹ · Trung bình trượt 7 phiên"] --> A["Lấy giá mốc riêng cho mỗi thị trường"]
+    V["Giá Việt Nam · Theo kỳ điều chỉnh"] --> A
+    A --> B["Tính phần trăm thay đổi từ mốc"]
+    B --> C["Tìm mức tăng và giảm lớn nhất"]
+    C --> D["Ghép theo sự kiện, nhiên liệu và chiều"]
+    D --> E["Tính tỷ số Việt Nam/Mỹ và chênh lệch"]
+    F["Chiều biến động lớn hơn của Brent"] --> G["Chọn 10 kết quả chính"]
+    E --> G
+```
+
+**Quy tắc chọn mốc và cực trị**
+
+1. Chọn giá hợp lệ gần nhất **trước** sự kiện. Tuổi mốc tối đa là 7 ngày với Mỹ và 30 ngày với Việt Nam.
+2. Tính phần trăm thay đổi so với mốc. Tìm mức tăng lớn nhất và độ lớn của mức giảm lớn nhất trong từng thị trường. Cần ít nhất 2 quan sát Mỹ và 1 quan sát Việt Nam.
+3. Chia mức biến động Việt Nam cho mức tương ứng ở Mỹ. Nếu mức Mỹ bằng 0 hoặc dưới 2%, bảng B3 ghi trạng thái và để trống tỷ số để tránh phép chia không ổn định.
+
+| Sự kiện | Chiều chính | Xăng VN | Xăng Mỹ | VN/Mỹ | Diesel VN | Diesel Mỹ | VN/Mỹ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| COVID-19 | Giảm | 44,86% | 67,04% | 0,67 | 40,45% | 59,80% | 0,68 |
+| Nga – Ukraine | Tăng | 22,60% | 62,70% | 0,36 | 44,28% | 82,71% | 0,54 |
+| Israel – Hamas | Giảm | 12,72% | 16,08% | 0,79 | 19,42% | 18,82% | **1,03** |
+| Israel – Iran | Tăng | 6,01% | 14,73% | 0,41 | 8,19% | 14,18% | 0,58 |
+| Iran – Hormuz | Tăng | 54,25% | 86,40% | 0,63 | 132,38% | 91,30% | **1,45** |
+
+**Ví dụ với xăng trong giai đoạn COVID-19** · Giá E5 RON92 từ 19.840 đồng/lít ngày 15/01/2020 xuống 10.940 đồng/lít ngày 28/04/2020. Mức giảm là `(19.840 − 10.940) / 19.840 × 100% = 44,86%`. So với mức giảm 67,04% ở Mỹ, tỷ số là **0,67** và chênh lệch là **−22,18 điểm phần trăm**.
+
+Trong **8/10** trường hợp, mức thay đổi ở Việt Nam nhỏ hơn Mỹ. Hai ngoại lệ đều là diesel. Đáng chú ý, trong giai đoạn Iran – Hormuz, giá diesel Việt Nam tăng mạnh hơn Mỹ trong khi mức tăng của xăng Việt Nam chỉ bằng 0,63 lần Mỹ.
+
+<a name="q5"></a>
+
+### Q5 · Tương quan giá theo tháng và các chỉ số bất ổn
+
+#### So sánh cùng tháng và trễ một tháng
+
+`gia_trung_binh_thang()` lấy trung bình các phiên giao dịch Mỹ. Với Việt Nam, chương trình giữ giá công bố gần nhất cho từng ngày đến kỳ điều chỉnh kế tiếp rồi mới lấy trung bình. Ví dụ, một mức giá áp dụng 20 ngày có trọng số gấp đôi mức giá áp dụng 10 ngày.
+
+Hai bảng được ghép theo tháng. Sau khi loại tháng biên không đầy đủ, `bang_thay_doi_gia_theo_thang()` tính `(giá tháng này / giá tháng trước − 1) × 100%`.
+
+| Cặp so sánh | Khoảng tháng của Việt Nam | Số cặp | Xăng | Diesel |
+|---|---|---:|---:|---:|
+| Việt Nam tháng t và Mỹ tháng t | 10/2018–11/2026 | 98 | **0,68** | **0,77** |
+| Việt Nam tháng t và Mỹ tháng t−1 | 11/2018–11/2026 | 97 | 0,50 | 0,51 |
+
+Tương quan cùng tháng cao hơn ở cả hai nhiên liệu. So sánh này chưa xác định được giá Việt Nam thay đổi sau giá Mỹ bao nhiêu ngày.
+
+#### So sánh độ lớn thay đổi với GPR, VIX và OxCGRT
+
+`tuong_quan_bat_on()` lấy **giá trị tuyệt đối** của phần trăm thay đổi giá để đo độ lớn, bất kể tăng hay giảm. Chỉ số tháng được tính từ tất cả ngày có dữ liệu của từng nguồn. Với OxCGRT, mỗi thị trường dùng chỉ số chính sách của chính quốc gia đó.
+
+| Chỉ tiêu | Xăng Mỹ | Xăng Việt Nam | Diesel Mỹ | Diesel Việt Nam |
+|---|---:|---:|---:|---:|
+| Thay đổi tuyệt đối trung bình mỗi tháng | 8,70% | 5,17% | 8,27% | 5,87% |
+| Tương quan với GPR · 98 tháng | 0,16 | 0,21 | 0,34 | 0,44 |
+| Tương quan với VIX · 98 tháng | 0,61 | 0,42 | 0,46 | 0,28 |
+| Tương quan với OxCGRT · 36 tháng | 0,15 | 0,06 | −0,11 | 0,14 |
+
+Xét trên 98 tháng, mức thay đổi tuyệt đối trung bình ở Việt Nam bằng **0,59 lần** Mỹ đối với xăng và **0,71 lần** đối với diesel. Với cả hai nhiên liệu, tương quan với GPR cao hơn ở Việt Nam, còn tương quan với VIX cao hơn ở Mỹ.
+
+### Giới hạn của phân tích
+
+- **Khác loại giá** · Giá giao ngay tại New York Harbor và giá bán lẻ Việt Nam khác nhau về thị trường và cách hình thành giá. Tỷ số Q4 so sánh mức thay đổi của hai chuỗi quan sát.
+- **Khác tần suất** · Giá Việt Nam chỉ ghi nhận theo kỳ điều chỉnh. Hai thị trường có thể đạt cực trị vào các ngày khác nhau. Riêng giai đoạn Israel – Iran chỉ có một kỳ điều chỉnh tại Việt Nam.
+- **Phạm vi mẫu** · Nhóm chọn 5 khoảng sự kiện cụ thể. Đổi ngày bắt đầu hoặc kết thúc có thể thay đổi mức cực trị và nhóm đối chứng.
+- **Diễn giải tương quan** · Q2, Q3 và Q5 mô tả quan hệ tuyến tính. Các kết quả này chưa đủ để kết luận một chỉ số gây ra thay đổi giá.
+
+### Tra cứu tệp kết quả
+
+Các bảng nằm trong `ket_qua/bang/`, hình PNG nằm trong `ket_qua/hinh/`. Tên tệp được khai báo trong [cau_hinh.yaml](cau_hinh.yaml).
+
+| Nội dung | Bảng CSV | Biểu đồ PNG |
 |---|---|---|
-| `pandas` | 3.1.2 | DataFrame, merge, groupby, chuỗi thời gian, thống kê |
-| `numpy` | 2.5.5 | Lợi suất log, căn bậc hai, kiểm tra vô cực |
-| `matplotlib` | 3.11.2 | Vẽ biểu đồ |
-| `PyYAML` | 6.0.4 | Đọc `cau_hinh.yaml` |
-| `python-calamine` | 0.10.0 | Đọc GPR `.xls` (pandas đã ngừng khuyến nghị `xlrd`) |
-| `requests` | 2.34.2 | Gọi EIA API trong notebook thu thập |
-| `python-dotenv` | 1.2.4 | Đọc `EIA_API_KEY` từ `.env` trong notebook thu thập |
-| `pytest` | 9.2.0 | Kiểm thử |
-| `ipykernel` | 7.4.0 | Chạy notebook bằng kernel `.venv` |
+| Kiểm tra làm sạch | `a1_bao_cao_lam_sach.csv` | — |
+| Thống kê và diễn biến giá | `b1_thong_ke_mo_ta_gia.csv` | `h1_dien_bien_gia.png` |
+| Q1 | `b2_bien_dong_brent_theo_su_kien.csv` | `h2_bien_dong_brent.png` |
+| Q2–Q3 | `b5_tuong_quan_boi_canh_brent.csv` | `h3_tuong_quan_boi_canh_brent.png` |
+| Q4 | `b3_ty_so_tang_giam_vn_us.csv` | `h4_muc_tang_giam_vn_us.png` |
+| Q5 · Tương quan giá | `b4_tuong_quan_gia_vn_us.csv` | Ghi chú dưới H5 |
+| Q5 · Mức độ bất ổn | `b6_tuong_quan_boi_canh_vn_us.csv` | `h5_tuong_quan_boi_canh_vn_us.png` |
 
-Thư viện chuẩn dùng cho hạ tầng: `abc`, `argparse`, `pathlib`, `json`, `logging`, `time`. Không dùng database, mô hình học máy hay framework điều phối. `cau_hinh.yaml` chứa mọi đường dẫn, mapping cột/sản phẩm/đơn vị, cửa sổ sự kiện, ngưỡng và seed (`20262`); đổi ngưỡng không cần mở tệp `.py`.
+Tệp `ket_qua/tom_tat.json` có 13 khóa cấp cao nhất. Mở `thong_ke_lam_sach` để xem bốn nhóm lỗi, `ket_qua` để tra 36 chỉ tiêu và `bang`, `hinh` để tìm đường dẫn đầu ra.
 
-<a name="moi-truong-02"></a>
+---
 
-### 2. Kiểm thử
+## Môi trường
 
-`pytest -q` cho **23 passed**, không cần mạng và không cần thư mục `data/`: test nạp dùng `tests/du_lieu_mau/` (fixture nhỏ cùng cấu trúc `raw/`, `external/`), test phân tích và vẽ dùng bảng giả 15 tháng trong `tests/bang_gia_mau.py`; đầu ra ghi vào `tmp_path`. Mỗi hàm công khai có ít nhất 2 test (thường + ca biên).
+[requirements.txt](requirements.txt) ghim phiên bản thư viện theo Python 3.14.7. Lần kiểm tra trên máy hiện tại dùng môi trường có sẵn với Python 3.12.3.
 
-| Tệp test | Hàm test | Điều kiểm tra |
+| Nhóm | Thư viện | Công việc |
 |---|---|---|
-| `test_nap.py` | `test_nap_du_lieu_hop_le` | Đúng 7 cột, đủ 6 nguồn, tổng số dòng, giữ token gốc (`.`, `""`, `23,170.0`) |
-| | `test_nap_du_lieu_thieu_tep` | Thiếu thư mục hoặc thiếu từng nguồn → `DoAnError` |
-| | `test_nap_du_lieu_thieu_cot` | Tệp PVOIL thiếu cột giá → `ThieuCotError` nêu tên cột |
-| `test_lam_sach.py` | `test_lam_sach_hop_le` | Đúng schema sạch, đơn vị chuẩn, khóa không trùng, quy đổi Brent tính tay; không sửa bảng đầu vào |
-| | `test_lam_sach_bang_rong` | **Ca biên 1:** bảng rỗng → `DuLieuKhongHopLeError` |
-| | `test_lam_sach_thieu_cot` | **Ca biên 2:** thiếu cột `gia_tri` → `ThieuCotError` |
-| | `test_lam_sach_cot_toan_thieu` | **Ca biên 3:** cột giá PVOIL toàn trống → `DuLieuKhongHopLeError` |
-| | `test_lam_sach_merge_khong_nhan_dong` | OxCGRT nhiều nước cùng ngày không nhân dòng giá; mỗi thị trường đúng chỉ số |
-| | `test_lam_sach_khong_dung_ty_gia_tuong_lai` | `merge_asof` chỉ lấy mốc tỷ giá trước ngày giá |
-| | `test_thong_ke_lam_sach_tinh_tay` | **Bất biến:** 4 số khuyết tật khớp số tính tay (1, 1, 2, 10) |
-| | `test_thong_ke_lam_sach_vix_thieu_giu_nan` | VIX `.` đếm 1 ô thiếu, cột `vix` để NaN, không mất dòng giá |
-| `test_phan_tich.py` | `test_bien_dong_theo_su_kien_ty_so` | Volatility tính tay; COVID gấp đôi đối chứng; sự kiện không có dữ liệu không có tỷ số |
-| | `test_tuong_quan_boi_canh_bo_covid` | Pearson khớp pandas trước/sau khi bỏ tháng COVID; OxCGRT thiếu mẫu → NaN |
-| | `test_tinh_cuc_tri_tinh_tay` | Mốc 100, giá 110/80/100 → tăng 10%, giảm 20%; thiếu cột → `ThieuCotError` |
-| | `test_tinh_ty_so_bien_dong_mau_so_bang_0` | Mỹ không giảm → không chia, `mau_so_bang_0`, không ra vô cực |
-| | `test_tong_hop_hop_le` | count, mean, min, max khớp số tính tay |
-| | `test_tong_hop_thieu_cot` | Cột nhóm không tồn tại → `ThieuCotError` |
-| | `test_tuong_quan_gia_tinh_tay` | Pearson cùng tháng và trễ 1 tháng khớp số tính tay |
-| | `test_tra_loi_cau_hoi_hop_le` | Dict chỉ gồm số/chuỗi/None, không NaN/vô cực, ≥ 3 chỉ tiêu; chạy lại cho cùng kết quả |
-| | `test_tra_loi_cau_hoi_bang_rong` | Bảng rỗng → `DuLieuKhongHopLeError` |
-| `test_bieu_do.py` | `test_ve_bieu_do_tao_png` | Đủ 5 PNG đúng tên YAML, chỉ ghi trong thư mục được truyền |
-| | `test_ve_bieu_do_du_lieu_rong` | Bảng rỗng → `DuLieuKhongHopLeError`, không tạo hình |
-| | `test_ve_ty_so_bien_dong_tao_png` | H4 lưu đúng một PNG, tự tạo thư mục |
+| Xử lý dữ liệu | pandas, NumPy, python-calamine | Đọc CSV, Excel, xử lý chuỗi thời gian và tính thống kê |
+| Cấu hình | PyYAML, python-dotenv | Đọc YAML và khóa EIA khi tải lại dữ liệu |
+| Thu thập | requests, Playwright, Beautiful Soup, lxml | Gọi API và thu thập bảng giá trong notebook 1.0 |
+| Trực quan và khảo sát | Matplotlib, ipykernel | Vẽ biểu đồ và chạy mã Python trong notebook |
+| Kiểm thử | pytest | Kiểm tra từng mô-đun bằng dữ liệu mẫu |
 
-<a name="moi-truong-03"></a>
+### Kiểm thử
 
-### 3. Kiểm tra tái lập
+```bash
+python -m pytest -q
+```
 
-| Kiểm tra | Kết quả |
+Bộ kiểm thử dùng [dữ liệu mẫu](tests/du_lieu_mau/) và chạy độc lập với `data/`. Kết quả lần kiểm tra gần nhất là **29/29 kiểm thử đạt**.
+
+| Tệp | Số kiểm thử | Nội dung tiêu biểu |
+|---|---:|---|
+| [test_nap.py](tests/test_nap.py) | 4 | Tệp thiếu, cột thiếu và ký hiệu thiếu của VIX |
+| [test_lam_sach.py](tests/test_lam_sach.py) | 11 | Giữ số dòng, tránh tỷ giá tương lai và kiểm tra tính lặp lại |
+| [test_phan_tich.py](tests/test_phan_tich.py) | 9 | Đối chiếu phép tính thủ công, cực trị, tương quan và mẫu số bằng 0 |
+| [test_bieu_do.py](tests/test_bieu_do.py) | 5 | Dữ liệu rỗng, bảng giá dạng dọc, tên PNG theo cấu hình và ghi chú H5 |
+
+Để kiểm tra riêng một mô-đun, dùng `python -m pytest tests/test_phan_tich.py -q`. Khi chạy với dữ liệu đầy đủ, đối chiếu thêm số dòng trong `tom_tat.json`, 7 tệp CSV và 5 hình PNG với [bảng đầu ra](#tra-cứu-tệp-kết-quả).
+
+### Xử lý lỗi thường gặp
+
+| Dấu hiệu | Cách kiểm tra |
 |---|---|
-| `pytest -q` | 23 passed |
-| `python chay.py --giai-doan tat-ca` | Thoát mã 0, khoảng 9 giây, stderr trống |
-| `python chay.py --giai-doan sai` | argparse báo lỗi, thoát mã 2 |
-| Xóa `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại | Tạo lại đủ 3 CSV processed, 7 CSV kết quả, 5 PNG, `tom_tat.json`, `nhat_ky.log` |
-| Chạy 2 lần liên tiếp | Các CSV và `tom_tat.json` giống hệt nhau (trừ `thoi_gian_chay_giay`) |
-| SHA-256 của `data/raw/`, `data/external/` trước và sau khi chạy | Không đổi byte nào |
-| Đường dẫn tuyệt đối trong mã, YAML | Không có; `CauHinh.kiem_tra()` từ chối đường dẫn tuyệt đối |
+| Báo thiếu tệp khi chạy `nap` | Đối chiếu 6 đường dẫn trong [nguồn dữ liệu](#nguồn-dữ-liệu), đặc biệt các tệp `page_*.json`. |
+| Không đọc được `bang_tho.csv` hoặc `gia_xang_dau.csv` | Chạy lại `nap` rồi `lam-sach`, hoặc chạy `tat-ca` để tạo lại các bảng. |
+| Báo thiếu `gasoline_us` hoặc `diesel_us` | Kiểm tra bộ EIA có đủ 3 chuỗi. Dữ liệu mẫu trong `tests/` thiếu hai chuỗi giá Mỹ để chạy toàn bộ Q5. |
+| Notebook không tìm thấy mô-đun | Mở từ thư mục gốc hoặc `notebooks/`, chọn kernel của `.venv` và chạy lại ô thiết lập đầu tiên. |
+| Kết quả cũ sau khi sửa cấu hình | Chạy `tat-ca` và kiểm tra thời điểm ghi trong `ket_qua/nhat_ky.log`. |
+
+[↑ Về đầu trang](#dau-trang)

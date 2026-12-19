@@ -13,7 +13,7 @@ duong_dan:
   hinh: ket_qua/hinh
   tom_tat: ket_qua/tom_tat.json
   nhat_ky: ket_qua/nhat_ky.log
-  audit: ket_qua/bang/a1_cac_buoc_lam_sach.csv
+  audit: ket_qua/bang/a1_bao_cao_lam_sach.csv
 nguon:
   eia:
     tep: raw/eia
@@ -194,9 +194,9 @@ bieu_do:
   ten_tep:
     dien_bien: h1_dien_bien_gia.png
     brent: h2_bien_dong_brent.png
-    boi_canh: h3_tuong_quan_boi_canh.png
-    ty_so: h4_muc_tang_giam.png
-    tuong_quan_gia: h5_tuong_quan_gia.png
+    boi_canh: h3_tuong_quan_boi_canh_brent.png
+    ty_so: h4_muc_tang_giam_vn_us.png
+    tuong_quan_gia: h5_tuong_quan_boi_canh_vn_us.png
 cau_hoi: >-
   Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến
   động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại
@@ -273,9 +273,9 @@ mapping_don_vi:
   $/GAL: usd_gallon
   VND/lit: vnd_lit
 bang_ket_qua:
-  mo_ta: b1_thong_ke_mo_ta.csv
-  bien_dong: b2_bien_dong_su_kien.csv
-  ty_so: b3_ty_so_bien_dong.csv
-  tuong_quan_gia: b4_tuong_quan_gia.csv
-  tuong_quan_boi_canh: b5_tuong_quan_boi_canh.csv
-  bat_on: b6_bien_dong_bat_on.csv
+  mo_ta: b1_thong_ke_mo_ta_gia.csv
+  bien_dong: b2_bien_dong_brent_theo_su_kien.csv
+  ty_so: b3_ty_so_tang_giam_vn_us.csv
+  tuong_quan_gia: b4_tuong_quan_gia_vn_us.csv
+  tuong_quan_boi_canh: b5_tuong_quan_boi_canh_brent.csv
+  bat_on: b6_tuong_quan_boi_canh_vn_us.csv
