@@ -1,0 +1,115 @@
+{
+  "nhom": "09",
+  "thanh_vien": [
+    "24280078",
+    "24280054",
+    "24280057"
+  ],
+  "cau_hoi": "Trong giai đoạn 22/08/2018–10/12/2026, các cú sốc kinh tế – địa chính trị làm giá dầu Brent biến động mạnh gấp bao nhiêu lần giai đoạn bình thường, và giá bán lẻ xăng E5 RON92, diesel 0.05S tại Việt Nam biến động bằng bao nhiêu phần so với giá giao ngay tương ứng tại New York Harbor, trong các cú sốc cũng như khi mức bất ổn địa chính trị, tài chính và dịch bệnh tăng cao?",
+  "nguon_du_lieu": [
+    {
+      "ten": "eia",
+      "loai": "raw",
+      "duong_dan": "data/raw/eia"
+    },
+    {
+      "ten": "pvoil",
+      "loai": "raw",
+      "duong_dan": "data/raw/raw_pvoil_oilprice.csv"
+    },
+    {
+      "ten": "treasury",
+      "loai": "raw",
+      "duong_dan": "data/raw/usd_vnd.csv"
+    },
+    {
+      "ten": "gpr",
+      "loai": "external",
+      "duong_dan": "data/external/gpr_daily_recent.xls"
+    },
+    {
+      "ten": "oxcgrt",
+      "loai": "external",
+      "duong_dan": "data/external/OxCGRT_compact_national_v1.csv"
+    },
+    {
+      "ten": "vix",
+      "loai": "external",
+      "duong_dan": "data/external/vix.csv"
+    }
+  ],
+  "so_dong_tho": 236977,
+  "so_dong_sach": 6940,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 302,
+    "ban_ghi_trung": 0,
+    "kieu_sai": 2338,
+    "danh_muc_chuan_hoa": 13880
+  },
+  "ket_qua": {
+    "q1_so_lan_doi_chung": 1.0,
+    "q1_so_lan_covid_2020": 5.444506300568387,
+    "q1_so_lan_nga_ukraine_2022": 1.76974382068688,
+    "q1_so_lan_israel_hamas_2023": 1.2200276717135905,
+    "q1_so_lan_israel_iran_2025": 2.445250992398227,
+    "q1_so_lan_iran_hormuz_2026": 2.3634264933057163,
+    "q2_q3_gpr_pearson_r": 0.1177485387986482,
+    "q2_q3_gpr_pearson_bo_covid": 0.50320478808219,
+    "q2_q3_vix_pearson_r": 0.5980965825845417,
+    "q2_q3_vix_pearson_bo_covid": 0.3852471419209217,
+    "q2_q3_stringency_pearson_r": 0.28427816951415935,
+    "q2_q3_stringency_pearson_bo_covid": -0.012927095024785971,
+    "q4_covid_2020_diesel": 0.6763301497661468,
+    "q4_covid_2020_xang": 0.6691187181544938,
+    "q4_iran_hormuz_2026_diesel": 1.4500033504274903,
+    "q4_iran_hormuz_2026_xang": 0.6279076044467061,
+    "q4_israel_hamas_2023_diesel": 1.0315395568777759,
+    "q4_israel_hamas_2023_xang": 0.7912513475383303,
+    "q4_israel_iran_2025_diesel": 0.5776760412424604,
+    "q4_israel_iran_2025_xang": 0.40824380409606303,
+    "q4_nga_ukraine_2022_diesel": 0.535354001225193,
+    "q4_nga_ukraine_2022_xang": 0.36046220847833377,
+    "q5_gasoline_us_e5_ron92_pearson_r": 0.6803989769397134,
+    "q5_gasoline_us_e5_ron92_pearson_tre_1_thang": 0.4997091683375063,
+    "q5_diesel_us_diesel_vn_pearson_r": 0.7737933542278105,
+    "q5_diesel_us_diesel_vn_pearson_tre_1_thang": 0.5086891046095539,
+    "q5_gpr_xang_my_pearson_r": 0.16445492836850722,
+    "q5_gpr_xang_viet_nam_pearson_r": 0.21444017685001276,
+    "q5_gpr_diesel_my_pearson_r": 0.3366342082763035,
+    "q5_gpr_diesel_viet_nam_pearson_r": 0.4402273504258561,
+    "q5_vix_xang_my_pearson_r": 0.6119736686500031,
+    "q5_vix_xang_viet_nam_pearson_r": 0.4210689316664695,
+    "q5_vix_diesel_my_pearson_r": 0.45965211303413683,
+    "q5_vix_diesel_viet_nam_pearson_r": 0.2833695599055168,
+    "q5_ty_le_bien_dong_xang_vn_my": 0.5946503845732377,
+    "q5_ty_le_bien_dong_diesel_vn_my": 0.7094548448721782,
+    "q5_vn_my_gpr_cao_xang": 0.6433122260090355,
+    "q5_vn_my_gpr_binh_thuong_xang": 0.573585262854071,
+    "q5_vn_my_gpr_cao_diesel": 0.749468139768264,
+    "q5_vn_my_gpr_binh_thuong_diesel": 0.689903083755762,
+    "q5_vn_my_vix_cao_xang": 0.5514564428328144,
+    "q5_vn_my_vix_binh_thuong_xang": 0.6303205953247603,
+    "q5_vn_my_vix_cao_diesel": 0.6209357656436931,
+    "q5_vn_my_vix_binh_thuong_diesel": 0.7806000655201193
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_dien_bien_gia.png",
+    "ket_qua/hinh/h2_bien_dong_brent.png",
+    "ket_qua/hinh/h3_tuong_quan_boi_canh_brent.png",
+    "ket_qua/hinh/h4_muc_tang_giam_vn_us.png",
+    "ket_qua/hinh/h5_bat_on_cao_vn_us.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b1_thong_ke_mo_ta_gia.csv",
+    "ket_qua/bang/b2_bien_dong_brent_theo_su_kien.csv",
+    "ket_qua/bang/b3_ty_so_tang_giam_vn_us.csv",
+    "ket_qua/bang/b4_tuong_quan_gia_vn_us.csv",
+    "ket_qua/bang/b5_tuong_quan_boi_canh_brent.csv",
+    "ket_qua/bang/b6_tuong_quan_boi_canh_vn_us.csv",
+    "ket_qua/bang/b7_bat_on_cao_binh_thuong_vn_us.csv",
+    "ket_qua/bang/a1_bao_cao_lam_sach.csv"
+  ],
+  "seed": 20262,
+  "phien_ban_python": "3.12.3",
+  "thoi_gian_chay_giay": 8.494
+}

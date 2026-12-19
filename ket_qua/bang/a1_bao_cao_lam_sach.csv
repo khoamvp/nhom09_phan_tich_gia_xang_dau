@@ -1,0 +1,35 @@
+nguon,buoc,so_dong_vao,so_dong_ra,so_dong_loai,so_o_xu_ly,ly_do
+eia,xu_ly_thieu,6302,6302,0,0,Xu ly gia tri thieu goc
+eia,chuyen_kieu,6302,6302,0,0,Xu ly o sai kieu
+eia,chuan_hoa,6302,6302,0,12604,Chuan hoa danh muc va don vi
+eia,bo_trung,6302,6302,0,0,Loai ban ghi trung
+eia,tong_hop_lam_sach,6302,6302,0,12604,Tong hop lam sach tung nguon
+gpr,xu_ly_thieu,15302,15302,0,0,Xu ly gia tri thieu goc
+gpr,chuyen_kieu,15302,15302,0,0,Xu ly o sai kieu
+gpr,chuan_hoa,15302,15302,0,0,Chuan hoa danh muc va don vi
+gpr,bo_trung,15302,15302,0,0,Loai ban ghi trung
+gpr,tong_hop_lam_sach,15302,15302,0,0,Tong hop lam sach tung nguon
+oxcgrt,xu_ly_thieu,202760,202760,0,0,Xu ly gia tri thieu goc
+oxcgrt,chuyen_kieu,202760,202760,0,0,Xu ly o sai kieu
+oxcgrt,chuan_hoa,202760,202760,0,0,Chuan hoa danh muc va don vi
+oxcgrt,bo_trung,202760,202760,0,0,Loai ban ghi trung
+oxcgrt,tong_hop_lam_sach,202760,202760,0,0,Tong hop lam sach tung nguon
+pvoil,xu_ly_thieu,638,638,0,0,Xu ly gia tri thieu goc
+pvoil,chuyen_kieu,638,638,0,0,Xu ly o sai kieu
+pvoil,chuan_hoa,638,638,0,1276,Chuan hoa danh muc va don vi
+pvoil,bo_trung,638,638,0,0,Loai ban ghi trung
+pvoil,tong_hop_lam_sach,638,638,0,1276,Tong hop lam sach tung nguon
+treasury,xu_ly_thieu,2338,2338,0,0,Xu ly gia tri thieu goc
+treasury,chuyen_kieu,2338,2338,0,2338,Xu ly o sai kieu
+treasury,chuan_hoa,2338,2338,0,0,Chuan hoa danh muc va don vi
+treasury,bo_trung,2338,2338,0,0,Loai ban ghi trung
+treasury,tong_hop_lam_sach,2338,2338,0,2338,Tong hop lam sach tung nguon
+vix,xu_ly_thieu,9637,9335,302,302,Xu ly gia tri thieu goc
+vix,chuyen_kieu,9335,9335,0,0,Xu ly o sai kieu
+vix,chuan_hoa,9335,9335,0,0,Chuan hoa danh muc va don vi
+vix,bo_trung,9335,9335,0,0,Loai ban ghi trung
+vix,tong_hop_lam_sach,9637,9335,302,302,Tong hop lam sach tung nguon
+treasury,ghep_tra_cuu,6940,6940,0,0,So dong khong khop: 0; so dong thieu gia tri tra cuu: 0
+gpr,ghep_tra_cuu,6940,6940,0,0,So dong khong khop: 37; so dong thieu gia tri tra cuu: 37
+oxcgrt,ghep_tra_cuu,6940,6940,0,0,So dong khong khop: 4518; so dong thieu gia tri tra cuu: 4518
+vix,ghep_tra_cuu,6940,6940,0,0,So dong khong khop: 92; so dong thieu gia tri tra cuu: 92

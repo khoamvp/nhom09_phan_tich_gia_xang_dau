@@ -1,0 +1,14 @@
+nguon,tep,ngay,chuoi,gia_tri,don_vi,khu_vuc
+eia,eia.json,2020-04-01,RBRTE,80,$/BBL,europe
+eia,eia.json,2020-04-01,EER_EPMRU_PF4_Y35NY_DPG,2,$/GAL,new_york_harbor
+eia,eia.json,2020-04-01,EER_EPD2DXL0_PF4_Y35NY_DPG,3,$/GAL,new_york_harbor
+pvoil,pvoil.csv,2020-04-01,xang_e5_ron_92_ii,20000,VND/lit,viet_nam
+pvoil,pvoil.csv,2020-04-01,dau_do_0_05s_ii,18000,VND/lit,viet_nam
+treasury,usd_vnd.csv,31/03/2020,usd_vnd,"25,000.0",VND/USD,VietNam
+gpr,gpr_daily.xls,20200401,GPRD,100,index,toan_cau
+oxcgrt,oxcgrt.csv,20200401,StringencyIndex_Average,60,index,VNM
+oxcgrt,oxcgrt.csv,20200401,StringencyIndex_Average,80,index,USA
+vix,vix.csv,2020-04-01,VIXCLS,57.06,index,toan_cau
+gpr,gpr_daily.xls,20200401,GPRD,100,index,toan_cau
+gpr,gpr_daily.xls,20200402,GPRD,,index,toan_cau
+gpr,gpr_daily.xls,20200403,GPRD,abc,index,toan_cau
