@@ -119,15 +119,15 @@ class NapGiaVietNam(NguonDuLieu):
         """Khởi tạo đối tượng và lưu các phụ thuộc.
 
         Tham số:
-            ten: Mã nguồn hoặc tên giai đoạn.
-            duong_dan: Đường dẫn tệp hoặc thư mục đầu vào, lấy từ cấu hình hoặc người gọi.
+            ten: Mã nguồn khai báo trong cau_hinh.yaml (ví dụ "pvoil").
+            duong_dan: Đường dẫn tệp CSV giá Việt Nam.
             cau_hinh: Đối tượng CauHinh dùng chung.
 
         Trả về:
             Không trả về giá trị.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi tham số cần kiểm tra không hợp lệ.
+            DuLieuKhongHopLeError: Khi đường dẫn không phải Path (NguonDuLieu kiểm tra).
         """
         super().__init__(ten, duong_dan)
         self.cau_hinh = cau_hinh
@@ -171,6 +171,9 @@ class NapGiaVietNam(NguonDuLieu):
 
         Trả về:
             DataFrame raw dạng dọc, đúng thứ tự cột schema.raw.
+
+        Ngoại lệ:
+            Không có ngoại lệ riêng (doc() đã kiểm tra cột và bảng rỗng trước khi gọi).
         """
         cfg_nguon = self.cau_hinh["nguon"][self.ten]
         cot_ngay = str(cfg_nguon["cot_ngay"])
@@ -205,17 +208,17 @@ class NapTyGia(NguonDuLieu):
         self.cau_hinh = cau_hinh
 
     def doc(self) -> pd.DataFrame:
-        """Đọc tệp tỷ giá theo ngày (phân cách bằng dấu ';').
+        """Đọc tệp tỷ giá USD/VND theo ngày (dấu phân cách khai báo ở phan_cach trong YAML).
 
         Tham số:
             Không có tham số bổ sung.
 
         Trả về:
-            DataFrame raw tỷ giá, mỗi ngày một dòng, giá trị lấy từ cột Close.
+            DataFrame raw tỷ giá, mỗi ngày một dòng, giá trị lấy từ cột giá khai báo trong YAML.
 
         Ngoại lệ:
-            DoAnError: Khi đọc tệp lỗi.
-            DuLieuKhongHopLeError: Khi tệp không có dòng dữ liệu.
+            DoAnError: Khi không tìm thấy hoặc không đọc được tệp.
+            ThieuCotError: Khi thiếu cột ngày hoặc cột giá.
         """
         self.kiem_tra_file()
         thong_tin = self.cau_hinh["nguon"][self.ten]
@@ -388,26 +391,26 @@ class NapOxCGRT(NguonDuLieu):
 
 
 class NapFRED(NguonDuLieu):
-    """Nạp một chuỗi CSV tải từ FRED (hai cột: ngày và giá trị). Dùng lại được cho mọi mã FRED,
-    giữ nguyên token thiếu gốc để khâu làm sạch kiểm đếm.
+    """Nạp chuỗi VIX tải từ FRED (hai cột: ngày và giá trị), giữ nguyên token thiếu gốc để khâu
+    làm sạch kiểm đếm.
     """
 
     def __init__(self, duong_dan: Path, cau_hinh: CauHinh) -> None:
         """Khởi tạo đối tượng và lưu các phụ thuộc.
 
         Tham số:
-            ten: Mã nguồn khai báo trong cau_hinh.yaml (ví dụ "vix").
-            duong_dan: Đường dẫn tệp CSV của nguồn.
+            duong_dan: Đường dẫn tệp CSV VIX (mã nguồn cố định là "vix" trong cau_hinh.yaml).
             cau_hinh: Đối tượng CauHinh dùng chung.
 
         Trả về:
             Không trả về giá trị.
 
         Ngoại lệ:
-            DuLieuKhongHopLeError: Khi cấu hình không hợp lệ hoặc nguồn chưa khai báo.
+            DuLieuKhongHopLeError: Khi đường dẫn không phải Path (NguonDuLieu kiểm tra).
         """
         super().__init__("vix", duong_dan)
         self.cau_hinh = cau_hinh
+
     def doc(self) -> pd.DataFrame:
         """Đọc CSV FRED và đưa về bảy cột schema.raw.
 

@@ -6,6 +6,8 @@ Bảng tháng 15 tháng (01/2021 - 03/2022), đủ 5 chuỗi giá, giá trị ch
 - Việt Nam (e5_ron92, diesel_vn): điều chỉnh ngày đầu tháng, giữ nguyên cả tháng.
 - Brent: một dòng giữa tháng.
 - GPR, VIX: một giá trị mỗi tháng. Stringency: chỉ dòng Mỹ của 6 tháng đầu (không đủ mẫu).
+- gpr_thang, vix_thang, stringency_thang: trung bình tháng do bước ghép tính sẵn, mọi dòng
+  cùng tháng mang cùng giá trị; stringency_thang chỉ có 6 tháng đầu.
 """
 
 from __future__ import annotations
@@ -94,7 +96,14 @@ def tao_bang_thang(cau_hinh) -> pd.DataFrame:
     for ma_chuoi, gia in [("e5_ron92", GIA_XANG_VN[-1]), ("diesel_vn", GIA_DIESEL_VN[-1])]:
         cac_dong.append(tao_dong(cau_hinh, "2022-03-31", ma_chuoi, gia))
 
-    return pd.DataFrame(cac_dong)
+    df = pd.DataFrame(cac_dong)
+
+    # Cột trung bình tháng: thứ tự tháng i = 0..14 tính từ 01/2021
+    thu_tu_thang = (df["ngay"].dt.year - 2021) * 12 + df["ngay"].dt.month - 1
+    df["gpr_thang"] = thu_tu_thang.map(lambda i: GPR_THANG[i])
+    df["vix_thang"] = thu_tu_thang.map(lambda i: VIX_THANG[i])
+    df["stringency_thang"] = thu_tu_thang.map(lambda i: 50.0 + i if i < 6 else float("nan"))
+    return df
 
 
 def phan_tram_thay_doi(gia: list[float]) -> pd.Series:

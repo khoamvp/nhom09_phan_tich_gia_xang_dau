@@ -255,12 +255,13 @@ class PhanTichGia:
         """Tổng hợp thống kê mô tả theo cột nhóm.
 
         Tham số:
-            theo: Các cột nhóm. Nếu bỏ qua, dùng nhom_mo_ta trong cấu hình.
+            theo: Các cột nhóm (pipeline truyền nhom_mo_ta trong cấu hình).
 
         Trả về:
             DataFrame một dòng mỗi nhóm.
 
         Ngoại lệ:
+            DuLieuKhongHopLeError: Khi danh sách cột nhóm rỗng.
             ThieuCotError: Khi cột nhóm không tồn tại.
 
         """
@@ -508,7 +509,8 @@ class PhanTichGia:
 
         # 1. Loại tháng 03 và 04/2020 để kiểm tra độ vững.
         thang_loai = self.cau_hinh["phan_tich"]["thang_kiem_tra_do_vung"]
-        bo_covid = bang_thang.drop(pd.PeriodIndex(thang_loai, freq="M"))
+        # errors="ignore": dữ liệu không có tháng nào trong danh sách thì giữ nguyên, không báo lỗi
+        bo_covid = bang_thang.drop(pd.PeriodIndex(thang_loai, freq="M"), errors="ignore")
 
         # 2. Tính tương quan Pearson cho từng chỉ số bối cảnh.
         ket_qua = []
