@@ -6,6 +6,12 @@
 
 **Nhóm 09 · MTH10605 – Python cho Khoa học Dữ liệu**
 
+| MSSV | Họ tên | Nhiệm vụ chính |
+|:---:|---|---|
+| 24280078 | Phạm Minh Khoa | Cấu hình, nạp EIA, điều phối làm sạch, Q1–Q3, H2–H3 và CLI |
+| 24280054 | Lưu Thành Danh | Giá PVOIL, bốn bước làm sạch, `BangGia`, Q4 (B3) và H4 |
+| 24280057 | Lê Viết Khánh Đạt | Bốn nguồn tra cứu, ghép dữ liệu, thống kê, Q5 (B1, B4, B6, B7), H1 và H5 |
+
 Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng và diesel giao ngay tại New York Harbor (Mỹ) và giá bán lẻ E5 RON92, diesel 0,05S tại Việt Nam.
 
 | Nguồn dữ liệu | Dòng thô | Dòng giá sạch | Chuỗi giá | Sự kiện |
@@ -14,7 +20,7 @@ Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng 
 
 **Kết quả nổi bật** · Trong 5 giai đoạn khảo sát, độ biến động Brent cao gấp **1,22–5,44 lần** giai đoạn đối chứng. Giá xăng và diesel Việt Nam thường thay đổi cùng chiều với giá Mỹ. Xét theo tháng, độ lớn thay đổi trung bình của giá Việt Nam bằng khoảng **59% mức của Mỹ với xăng** và **71% với diesel**.
 
-[Chạy dự án](#cách-chạy) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
+[Chạy dự án](#cách-chạy) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công chi tiết](PHAN_CONG.md)
 
 **Mục lục**
 
