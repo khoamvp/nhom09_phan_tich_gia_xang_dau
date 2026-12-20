@@ -189,6 +189,51 @@ def test_tong_hop_thieu_cot() -> None:
         tong_hop(df, ["khong_co_cot_nay"])
 
 
+def test_so_sanh_thang_bat_on_cao_tinh_tay() -> None:
+    """b7: trung bình |% thay đổi| ở tháng GPR cao / bình thường và tỷ số VN / Mỹ khớp tính tay."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["min_thang_nhom"] = 2  # dữ liệu mẫu chỉ có 14 tháng thay đổi
+    b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
+                     cau_hinh).so_sanh_thang_bat_on_cao()
+
+    # Tính tay: tháng 2..15 có % thay đổi; GPR của các tháng đó là GPR_THANG[1:]
+    my = phan_tram_thay_doi(GIA_XANG_MY).abs().iloc[1:].reset_index(drop=True)
+    vn = phan_tram_thay_doi(GIA_XANG_VN).abs().iloc[1:].reset_index(drop=True)
+    gpr = pd.Series(GPR_THANG[1:])
+    cao = gpr > gpr.quantile(cau_hinh["phan_tich"]["phan_vi_bat_on"])
+
+    dong = b7[(b7["chi_so"] == "gpr") & (b7["nhom_nhien_lieu"] == "xang")]
+    dong = dong.set_index("nhom_thang")
+    assert dong.loc["cao", "so_thang_my"] == cao.sum()
+    assert dong.loc["cao", "bien_dong_my_pct"] == pytest.approx(my[cao].mean())
+    assert dong.loc["cao", "bien_dong_vn_pct"] == pytest.approx(vn[cao].mean())
+    assert dong.loc["cao", "ty_so_vn_my"] == pytest.approx(vn[cao].mean() / my[cao].mean())
+    assert dong.loc["binh_thuong", "ty_so_vn_my"] == pytest.approx(
+        vn[~cao].mean() / my[~cao].mean()
+    )
+
+
+def test_so_sanh_thang_bat_on_cao_it_thang() -> None:
+    """Nhóm tháng ít hơn min_thang_nhom -> trạng thái không đủ dữ liệu, giá trị NaN (không 0)."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["min_thang_nhom"] = 100
+    b7 = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh),
+                     cau_hinh).so_sanh_thang_bat_on_cao()
+
+    assert (b7["trang_thai"] == "khong_du_du_lieu").all()
+    assert b7[["bien_dong_my_pct", "bien_dong_vn_pct", "ty_so_vn_my"]].isna().all().all()
+
+
+def test_so_sanh_thang_bat_on_cao_phan_vi_sai() -> None:
+    """phan_vi_bat_on ngoài khoảng (0, 1) -> DuLieuKhongHopLeError."""
+    cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
+    cau_hinh["phan_tich"]["phan_vi_bat_on"] = 75
+    phan_tich = PhanTichGia(BangGia(tao_bang_thang(cau_hinh), cau_hinh), cau_hinh)
+
+    with pytest.raises(DuLieuKhongHopLeError):
+        phan_tich.so_sanh_thang_bat_on_cao()
+
+
 def test_tra_loi_cau_hoi_hop_le() -> None:
     """Kiểm tra kết quả tổng hợp, tính lặp lại và hai hệ số tương quan giá xăng Q5."""
     df = tao_bang_thang(CAU_HINH)

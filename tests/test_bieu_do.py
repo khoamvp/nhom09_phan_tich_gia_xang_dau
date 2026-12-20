@@ -69,31 +69,17 @@ def test_ve_dien_bien_gia_bang_doc(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_ve_bieu_do_tao_png(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Vẽ đủ năm PNG theo YAML trong thư mục mới và kiểm tra ghi chú H5."""
-    ghi_chu = []
-    luu_hinh = VeBieuDo._luu_hinh
-
-    def ghi_nhan(self, fig, thu_muc_ra, ma_hinh):
-        if ma_hinh == "tuong_quan_gia":
-            ghi_chu.extend(fig.axes[0].get_xlabel().splitlines()[1:])
-        return luu_hinh(self, fig, thu_muc_ra, ma_hinh)
-
-    monkeypatch.setattr(VeBieuDo, "_luu_hinh", ghi_nhan)
+    """Tự tạo thư mục và lưu đúng năm PNG theo tên trong YAML, bao gồm H4."""
     monkeypatch.chdir(tmp_path)
     thu_muc = tmp_path / "hinh"
     cac_hinh = ve_bieu_do(tao_bang_thang(CAU_HINH), thu_muc)
 
-    assert sorted(p.name for p in cac_hinh) == sorted(CAU_HINH["bieu_do"]["ten_tep"].values())
+    mong_doi = {thu_muc / ten for ten in CAU_HINH["bieu_do"]["ten_tep"].values()}
+    assert len(cac_hinh) == len(mong_doi) == 5
     assert set(tmp_path.iterdir()) == {thu_muc}
-    assert set(thu_muc.iterdir()) == set(cac_hinh)
+    assert set(cac_hinh) == set(thu_muc.iterdir()) == mong_doi
     for tep in cac_hinh:
         assert tep.read_bytes().startswith(DAU_TEP_PNG)
-
-    # Hệ số Q5 làm tròn hai chữ số từ bộ mẫu 15 tháng.
-    assert set(ghi_chu) == {
-        "Xăng: Cùng tháng (r = 0.98) | Việt Nam tháng này và Mỹ tháng trước (r = -0.35)",
-        "Dầu diesel: Cùng tháng (r = 0.98) | Việt Nam tháng này và Mỹ tháng trước (r = -0.34)",
-    }
 
 
 def test_ve_bieu_do_du_lieu_rong(tmp_path: Path) -> None:
@@ -105,46 +91,33 @@ def test_ve_bieu_do_du_lieu_rong(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-# =====================================================================================
-# KIỂM THỬ H4: BIỂU ĐỒ MỨC TĂNG, GIẢM VIỆT NAM - MỸ
-# =====================================================================================
-
-
-def test_ve_ty_so_bien_dong_tao_png(tmp_path: Path) -> None:
-    """H4 lưu đúng một PNG, đúng tên tệp trong YAML; tự tạo thư mục nếu chưa có."""
-    phan_tich = PhanTichGia(BangGia(tao_bang_thang(CAU_HINH), CAU_HINH), CAU_HINH)
-    thu_muc_ra = tmp_path / "hinh"  # thư mục chưa tồn tại
-
-    duong_dan = VeBieuDo(phan_tich, CAU_HINH).ve_ty_so_bien_dong(thu_muc_ra)
-
-    assert duong_dan == thu_muc_ra / CAU_HINH["bieu_do"]["ten_tep"]["ty_so"]
-    assert duong_dan.read_bytes()[:8] == DAU_TEP_PNG
-
-
-def test_h5_ten_tep_va_ghi_chu(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """H5 dùng tên tệp cấu hình và gắn đúng tên nhiên liệu cho từng dòng B4."""
+def test_ve_bat_on_bien_dong_gia_nhan_ty_so(tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """H5 lưu đúng tên tệp cấu hình; ghi VN/Mỹ bình thường -> cao, và không chia khi tháng
+    cao của hai nước khác nhau."""
     cau_hinh = CauHinh.tu_tep(THU_MUC_GOC / "cau_hinh.yaml")
-    cau_hinh["bieu_do"]["ten_tep"]["tuong_quan_gia"] = "tuong_quan_thu.png"
-    b4 = pd.DataFrame([
-        ("diesel_us", 0.77, 0.51),
-        ("gasoline_us", 0.68, 0.50),
-    ], columns=["chuoi_my", "pearson_r", "pearson_tre_1_thang"])
-    b6 = pd.DataFrame([("gpr", "xang", "my", 0.16)],
-                      columns=["chi_so", "nhom_nhien_lieu", "thi_truong", "pearson_r"])
-    ve = VeBieuDo(SimpleNamespace(tuong_quan_gia=lambda: b4, tuong_quan_bat_on=lambda: b6),
-                  cau_hinh)
+    cau_hinh["bieu_do"]["ten_tep"]["bat_on_cao"] = "bat_on_thu.png"
+    cot = ["chi_so", "nhom_nhien_lieu", "nhom_thang", "so_thang_my", "so_thang_vn",
+           "bien_dong_my_pct", "bien_dong_vn_pct", "ty_so_vn_my", "trang_thai"]
+    b7 = pd.DataFrame([
+        ("gpr", "xang", "cao", 25, 25, 10.0, 6.4, 0.64, "ok"),
+        ("gpr", "xang", "binh_thuong", 73, 73, 8.0, 4.56, 0.57, "ok"),
+        ("stringency", "xang", "cao", 9, 9, 18.0, 5.0, float("nan"), "thang_cao_khac_nhau"),
+        ("stringency", "xang", "binh_thuong", 27, 27, 9.0, 6.0, float("nan"),
+         "thang_cao_khac_nhau"),
+    ], columns=cot)
+    ve = VeBieuDo(SimpleNamespace(so_sanh_thang_bat_on_cao=lambda: b7), cau_hinh)
     luu_hinh = ve._luu_hinh
-    ghi_chu = []
+    cac_chu = []
 
     def ghi_nhan(fig, *args, **kwargs):
-        ghi_chu.extend(fig.axes[0].get_xlabel().splitlines())
+        cac_chu.extend(t.get_text() for o in fig.axes for t in o.texts)
         return luu_hinh(fig, *args, **kwargs)
 
     monkeypatch.setattr(ve, "_luu_hinh", ghi_nhan)
-    tep = ve.ve_tuong_quan_gia(tmp_path)
-    assert tep == tmp_path / "tuong_quan_thu.png"
-    assert tep.is_file()
-    assert ghi_chu[1:] == [
-        "Dầu diesel: Cùng tháng (r = 0.77) | Việt Nam tháng này và Mỹ tháng trước (r = 0.51)",
-        "Xăng: Cùng tháng (r = 0.68) | Việt Nam tháng này và Mỹ tháng trước (r = 0.50)",
-    ]
+    tep = ve.ve_bat_on_bien_dong_gia(tmp_path)
+
+    assert tep == tmp_path / "bat_on_thu.png"
+    assert tep.read_bytes()[:8] == DAU_TEP_PNG
+    assert any("VN/Mỹ 0,57 → 0,64 ↑" in chu for chu in cac_chu)
+    assert any("khác nhau" in chu for chu in cac_chu)
