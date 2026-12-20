@@ -6,6 +6,12 @@
 
 **Nhóm 09 · MTH10605 – Python cho Khoa học Dữ liệu**
 
+| MSSV | Họ tên | Nhiệm vụ chính |
+|:---:|---|---|
+| 24280078 | Phạm Minh Khoa | Cấu hình, nạp EIA, điều phối làm sạch, Q1–Q3, H2–H3 và CLI |
+| 24280054 | Lưu Thành Danh | Giá PVOIL, bốn bước làm sạch, `BangGia`, Q4 (B3) và H4 |
+| 24280057 | Lê Viết Khánh Đạt | Bốn nguồn tra cứu, ghép dữ liệu, thống kê, Q5 (B1, B4, B6, B7), H1 và H5 |
+
 Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng và diesel giao ngay tại New York Harbor (Mỹ) và giá bán lẻ E5 RON92, diesel 0,05S tại Việt Nam.
 
 | Nguồn dữ liệu | Dòng thô | Dòng giá sạch | Chuỗi giá | Sự kiện |
@@ -19,14 +25,6 @@ Từ 22/08/2018 đến 10/12/2026, nhóm theo dõi giá dầu Brent, giá xăng 
 - Khi so các tháng bất ổn cao với các tháng bình thường, tỷ số Việt Nam/Mỹ tăng với GPR và giảm với VIX ở cả hai nhiên liệu. Xem [bảng B7 và cách đọc H5](#tháng-bất-ổn-cao-và-tháng-bình-thường).
 
 [Chạy dự án](#cach-chay) · [Mở notebook](#chạy-notebook) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Phân công](PHAN_CONG.md)
-
-**Thành viên nhóm 09**
-
-| MSSV | Họ và tên | Phần phụ trách |
-|---|---|---|
-| 24280078 | Phạm Minh Khoa | Cấu hình, điều phối xử lý dữ liệu, Q1–Q3 và H2–H3 |
-| 24280054 | Lưu Thành Danh | Giá PVOIL, làm sạch, Q4, H4. Bổ sung B7 và cập nhật H5. |
-| 24280057 | Lê Viết Khánh Đạt | Ghép dữ liệu, thống kê, Q5, H1 và H5 |
 
 **Mục lục**
 
